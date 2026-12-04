@@ -16,7 +16,9 @@
             width: 100%;
             min-height: 100%;
             overflow-x: hidden;
+            overflow-y: auto;
             scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
             -webkit-text-size-adjust: 100%;
         }
         body {
@@ -25,6 +27,9 @@
             width: 100%;
             min-height: 100dvh;
             overflow-x: hidden;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
             font-family: "Segoe UI", Tahoma, Arial, sans-serif;
             background-color: #f8fafc;
             color: #0f172a;
@@ -44,18 +49,43 @@
             max-width: 100%;
             min-height: 100dvh;
             margin: 0;
-            padding: 4px 6px 88px 6px;
+            padding: 4px 6px calc(84px + env(safe-area-inset-bottom)) 6px;
         }
         @media (min-width: 640px) {
             .portal-shell {
-                padding: 12px 14px 96px 14px;
+                padding: 12px 14px 92px 14px;
             }
+        }
+        .portal-fab-bar {
+            position: fixed;
+            left: 12px;
+            bottom: calc(14px + env(safe-area-inset-bottom));
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .portal-fab-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 42px;
+            padding: 8px 13px;
+            border-radius: 9999px;
+            font-size: 12px;
+            font-weight: 800;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            cursor: pointer;
+            transition: transform 0.15s ease, opacity 0.2s ease, background-color 0.15s ease;
+        }
+        .portal-fab-btn:active {
+            transform: scale(0.96);
         }
     </style>
 </head>
 <body>
-
-    <div id="portal-top-anchor"></div>
 
     <div id="portal-shell" class="portal-shell space-y-3.5">
 
@@ -171,8 +201,8 @@
                     </div>
                 </div>
 
-                <!-- بطاقات الأرقام المالية -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+                <!-- بطاقات الأرقام المالية وعدد الأقساط -->
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
                     <div class="p-3 sm:p-3.5 rounded-xl bg-slate-50 border border-slate-200 min-w-0">
                         <div class="text-xs text-slate-500 font-bold">إجمالي العقد</div>
                         <div id="portal-grand-total" class="money-nowrap font-mono text-sm sm:text-base font-extrabold text-slate-900 mt-1">0.00 ج.م</div>
@@ -188,6 +218,29 @@
                     <div class="p-3 sm:p-3.5 rounded-xl bg-blue-50 border border-blue-200 min-w-0">
                         <div class="text-xs text-blue-700 font-bold">الأقساط المسددة</div>
                         <div id="portal-paid-count" class="money-nowrap font-mono text-sm sm:text-base font-extrabold text-blue-700 mt-1">0 / 0</div>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1 p-3 sm:p-3.5 rounded-xl bg-amber-50 border border-amber-300 min-w-0">
+                        <div class="text-xs text-amber-900 font-extrabold">باقي الأقساط</div>
+                        <div id="portal-remaining-count" class="money-nowrap font-mono text-sm sm:text-base font-black text-amber-950 mt-1">0 قسط</div>
+                    </div>
+                </div>
+
+                <!-- ملخص صريح لباقي الأقساط -->
+                <div id="portal-remaining-banner" class="p-3.5 rounded-xl bg-amber-50/90 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                    <div class="font-extrabold text-amber-950">
+                        <span id="portal-remaining-headline">باقي عليك: 0 قسط من أصل 0</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="portal-remaining-amount-pill" class="money-nowrap px-2.5 py-1 rounded-lg bg-white border border-amber-300 font-mono font-extrabold text-red-700">
+                            المتبقي: 0.00 ج.م
+                        </span>
+                        <button
+                            type="button"
+                            onclick="setInstallmentFilter('unpaid')"
+                            class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold transition"
+                        >
+                            عرض الباقي فقط
+                        </button>
                     </div>
                 </div>
 
@@ -221,44 +274,54 @@
             <div id="portal-schedule-section" class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h3 class="text-sm sm:text-lg font-extrabold text-slate-900">جدول الأقساط التفصيلي (عرض فقط)</h3>
-                    <div class="flex items-center gap-2">
-                        <span id="portal-schedule-summary" class="text-xs font-bold text-slate-500">-</span>
-                        <button
-                            type="button"
-                            onclick="scrollToLastInstallment()"
-                            class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition"
-                        >
-                            آخر قسط ↓
-                        </button>
-                    </div>
+                    <span id="portal-schedule-summary" class="text-xs font-bold text-slate-600">-</span>
                 </div>
+
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" id="filter-inst-all" onclick="setInstallmentFilter('all')" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold transition">
+                        الكل (<span id="count-inst-all">0</span>)
+                    </button>
+                    <button type="button" id="filter-inst-unpaid" onclick="setInstallmentFilter('unpaid')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                        باقي الأقساط (<span id="count-inst-unpaid">0</span>)
+                    </button>
+                    <button type="button" id="filter-inst-paid" onclick="setInstallmentFilter('paid')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                        المسددة (<span id="count-inst-paid">0</span>)
+                    </button>
+                </div>
+
                 <div id="portal-installments-cards" class="space-y-2.5"></div>
             </div>
 
-            <div id="portal-bottom-anchor"></div>
+            <!-- نقطة نهاية الصفحة للنزول السريع -->
+            <div id="portal-bottom-anchor" class="pt-1 text-center text-xs text-slate-400 font-semibold">
+                نهاية جدول الأقساط — Pure store
+            </div>
+
         </div>
 
     </div>
 
-    <!-- أزرار سريعة للانتقال لأعلى أو لآخر قسط عند كثرة الأقساط -->
-    <div id="portal-scroll-nav" class="hidden fixed bottom-4 left-4 z-40 flex flex-col gap-2">
+    <!-- أزرار النزول لآخر الصفحة والصعود للأعلى -->
+    <div id="portal-fab-bar" class="portal-fab-bar hidden" aria-label="أزرار التنقل السريع">
         <button
             type="button"
-            onclick="scrollToPortalTop()"
-            aria-label="الانتقال إلى الأعلى"
-            title="الانتقال إلى الأعلى"
-            class="w-11 h-11 rounded-full bg-white hover:bg-slate-100 text-slate-900 border border-slate-300 shadow-lg flex items-center justify-center font-extrabold text-base transition active:scale-95"
+            id="portal-scroll-bottom-btn"
+            onclick="scrollPortalToBottom()"
+            class="portal-fab-btn bg-blue-600 hover:bg-blue-700 text-white"
+            title="النزول لآخر الصفحة"
         >
-            ↑
+            <span>آخر الصفحة</span>
+            <span>↓</span>
         </button>
         <button
             type="button"
-            onclick="scrollToLastInstallment()"
-            aria-label="الانتقال إلى آخر قسط"
-            title="الانتقال إلى آخر قسط"
-            class="w-11 h-11 rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow-lg flex items-center justify-center font-extrabold text-base transition active:scale-95"
+            id="portal-scroll-top-btn"
+            onclick="scrollPortalToTop()"
+            class="portal-fab-btn bg-slate-900 hover:bg-slate-800 text-white"
+            title="الصعود لأعلى الصفحة"
         >
-            ↓
+            <span>للأعلى</span>
+            <span>↑</span>
         </button>
     </div>
 
@@ -266,11 +329,14 @@
         const CONTRACTS_STORAGE_KEY = 'pure_store_contracts_clean_v1';
         const DEFAULT_CLOUD_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbymkZtIBJnZAGNWYoPAaVgRhaBD2YMnYREn14mcxFEvxasyeLGsKzA69RV8Hw_SHfZBXQ/exec';
 
+        let activeContractRecord = null;
+        let currentInstallmentFilter = 'all';
+
         function syncIframeContainerHeight() {
             try {
                 const shell = document.getElementById('portal-shell');
                 const contentHeight = shell ? shell.offsetHeight : document.body.scrollHeight;
-                const targetHeight = Math.max(contentHeight + 28, 360);
+                const targetHeight = Math.max(contentHeight + 36, 380);
 
                 if (window.frameElement) {
                     window.frameElement.style.width = '100%';
@@ -286,45 +352,42 @@
             } catch (e) {}
         }
 
-        function updateScrollNavVisibility() {
-            const detailsVisible = !document.getElementById('portal-contract-details').classList.contains('hidden');
-            const nav = document.getElementById('portal-scroll-nav');
-            if (!nav) return;
-            const cardsCount = document.querySelectorAll('#portal-installments-cards > div').length;
-            if (detailsVisible && cardsCount > 3) {
-                nav.classList.remove('hidden');
-            } else {
-                nav.classList.add('hidden');
+        function scrollPortalToBottom() {
+            syncIframeContainerHeight();
+            const anchor = document.getElementById('portal-bottom-anchor');
+            if (anchor && typeof anchor.scrollIntoView === 'function') {
+                anchor.scrollIntoView({ behavior: 'smooth', block: 'end' });
             }
-        }
-
-        function scrollToPortalTop() {
-            const topEl = document.getElementById('portal-top-anchor');
-            if (topEl) {
-                topEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            } else {
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            }
+            const maxScroll = Math.max(
+                document.documentElement.scrollHeight - window.innerHeight,
+                document.body.scrollHeight - window.innerHeight,
+                0
+            );
+            window.scrollTo({ top: maxScroll + 40, behavior: 'smooth' });
             try {
                 if (window.parent && window.parent !== window) {
-                    window.parent.postMessage({ type: 'pure_portal_scroll', target: 'top' }, '*');
+                    window.parent.postMessage({ type: 'pure_portal_scroll_bottom' }, '*');
                 }
             } catch (e) {}
         }
 
-        function scrollToLastInstallment() {
-            const cards = document.querySelectorAll('#portal-installments-cards > div');
-            const lastCard = cards.length ? cards[cards.length - 1] : document.getElementById('portal-bottom-anchor');
-            if (lastCard) {
-                lastCard.scrollIntoView({ behavior: 'smooth', block: 'end' });
-            } else {
-                window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
-            }
+        function scrollPortalToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
             try {
                 if (window.parent && window.parent !== window) {
-                    window.parent.postMessage({ type: 'pure_portal_scroll', target: 'bottom' }, '*');
+                    window.parent.postMessage({ type: 'pure_portal_scroll_top' }, '*');
                 }
             } catch (e) {}
+        }
+
+        function updatePortalFabVisibility(show) {
+            const fab = document.getElementById('portal-fab-bar');
+            if (!fab) return;
+            if (show) {
+                fab.classList.remove('hidden');
+            } else {
+                fab.classList.add('hidden');
+            }
         }
 
         function formatMoney(num) {
@@ -476,6 +539,7 @@
                 return;
             }
 
+            currentInstallmentFilter = 'all';
             renderPortal(match);
         }
 
@@ -493,9 +557,38 @@
             });
         }
 
+        function setInstallmentFilter(filterMode) {
+            currentInstallmentFilter = filterMode || 'all';
+            const allBtn = document.getElementById('filter-inst-all');
+            const unpaidBtn = document.getElementById('filter-inst-unpaid');
+            const paidBtn = document.getElementById('filter-inst-paid');
+
+            if (allBtn) {
+                allBtn.className = currentInstallmentFilter === 'all'
+                    ? 'px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold transition'
+                    : 'px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition';
+            }
+            if (unpaidBtn) {
+                unpaidBtn.className = currentInstallmentFilter === 'unpaid'
+                    ? 'px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold transition'
+                    : 'px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition';
+            }
+            if (paidBtn) {
+                paidBtn.className = currentInstallmentFilter === 'paid'
+                    ? 'px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold transition'
+                    : 'px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition';
+            }
+
+            if (activeContractRecord) {
+                renderPortal(activeContractRecord);
+            }
+        }
+
         function renderPortal(c) {
+            activeContractRecord = c;
             document.getElementById('portal-auth-card').classList.add('hidden');
             document.getElementById('portal-contract-details').classList.remove('hidden');
+            updatePortalFabVisibility(true);
 
             const fin = computeTotals(c);
             const sched = buildSchedule(c, fin);
@@ -504,17 +597,29 @@
             let paidCount = 0;
             let nextDueText = 'تم سداد الكل ✓';
 
-            sched.forEach(function (it) {
-                const amt = getPaidAmount(c, it);
-                paidSum += amt;
-                const isPaid = (c.paidMap && c.paidMap[it.seq]) || (it.amount > 0 && amt >= it.amount - 0.01);
+            const enriched = sched.map(function (it) {
+                const paidAmt = getPaidAmount(c, it);
+                const remAmt = Math.max(0, it.amount - paidAmt);
+                const isPaid = (c.paidMap && c.paidMap[it.seq]) || (it.amount > 0 && paidAmt >= it.amount - 0.01);
+                paidSum += paidAmt;
                 if (isPaid) {
                     paidCount++;
                 } else if (nextDueText === 'تم سداد الكل ✓') {
-                    nextDueText = `${formatDateDisplay(it.dueDate)} (${formatMoney(Math.max(0, it.amount - amt))} ج.م)`;
+                    nextDueText = `${formatDateDisplay(it.dueDate)} (${formatMoney(remAmt)} ج.م)`;
                 }
+                return {
+                    seq: it.seq,
+                    title: it.title,
+                    dueDate: it.dueDate,
+                    amount: it.amount,
+                    paidAmt: paidAmt,
+                    remAmt: remAmt,
+                    isPaid: isPaid,
+                    isOverdue: !isPaid && it.dueDate && it.dueDate < todayIso
+                };
             });
 
+            const remainingCount = Math.max(0, enriched.length - paidCount);
             const remainingTotal = Math.max(0, fin.grandTotal - paidSum);
             const pct = fin.grandTotal > 0 ? Math.min(100, Math.round((paidSum / fin.grandTotal) * 100)) : 0;
 
@@ -531,7 +636,13 @@
             document.getElementById('portal-grand-total').textContent = `${formatMoney(fin.grandTotal)} ج.م`;
             document.getElementById('portal-paid-total').textContent = `${formatMoney(paidSum)} ج.م`;
             document.getElementById('portal-remaining-total').textContent = `${formatMoney(remainingTotal)} ج.م`;
-            document.getElementById('portal-paid-count').textContent = `${paidCount} / ${sched.length}`;
+            document.getElementById('portal-paid-count').textContent = `${paidCount} / ${enriched.length}`;
+            document.getElementById('portal-remaining-count').textContent = `${remainingCount} قسط`;
+
+            document.getElementById('portal-remaining-headline').textContent = remainingCount > 0
+                ? `باقي عليك: ${remainingCount} قسط من أصل ${enriched.length} (مسدد ${paidCount})`
+                : `تم سداد جميع الأقساط (${enriched.length} من ${enriched.length}) بالكامل ✓`;
+            document.getElementById('portal-remaining-amount-pill').textContent = `المتبقي: ${formatMoney(remainingTotal)} ج.م`;
 
             document.getElementById('portal-down-payment').textContent = `${formatMoney(fin.downPayment)} ج.م`;
             document.getElementById('portal-regular-installment').textContent = `${formatMoney(c.scheduleMode === 'weekly' ? fin.weeklyInstallment : fin.monthlyInstallment)} ج.م`;
@@ -547,56 +658,67 @@
                 }).join('')
                 : `<div class="bg-white px-3 py-2 rounded-lg border border-blue-100">أجهزة وإلكترونيات (${pDate})</div>`;
 
-            document.getElementById('portal-schedule-summary').textContent = `إجمالي الأقساط: ${sched.length} • مسدد: ${paidCount}`;
+            document.getElementById('portal-schedule-summary').textContent = `إجمالي: ${enriched.length} • مسدد: ${paidCount} • متبقي: ${remainingCount}`;
+            document.getElementById('count-inst-all').textContent = enriched.length;
+            document.getElementById('count-inst-unpaid').textContent = remainingCount;
+            document.getElementById('count-inst-paid').textContent = paidCount;
 
-            document.getElementById('portal-installments-cards').innerHTML = sched.map(function (it) {
-                const paidAmt = getPaidAmount(c, it);
-                const remAmt = Math.max(0, it.amount - paidAmt);
-                const isPaid = (c.paidMap && c.paidMap[it.seq]) || (it.amount > 0 && paidAmt >= it.amount - 0.01);
-                const isOverdue = !isPaid && it.dueDate && it.dueDate < todayIso;
+            const filteredRows = enriched.filter(function (row) {
+                if (currentInstallmentFilter === 'unpaid') return !row.isPaid;
+                if (currentInstallmentFilter === 'paid') return row.isPaid;
+                return true;
+            });
 
-                let badge = '<span class="money-nowrap px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">مستحق</span>';
-                let cardStyle = 'bg-slate-50 border-slate-200';
-                let extraNote = '';
+            const cardsContainer = document.getElementById('portal-installments-cards');
+            if (!filteredRows.length) {
+                cardsContainer.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs font-bold text-slate-600">لا توجد أقساط مطابقة للتصنيف المختار</div>`;
+            } else {
+                cardsContainer.innerHTML = filteredRows.map(function (it) {
+                    let badge = '<span class="money-nowrap px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">متبقي / مستحق</span>';
+                    let cardStyle = 'bg-slate-50 border-slate-200';
+                    let extraNote = '';
 
-                if (isPaid) {
-                    badge = '<span class="money-nowrap px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">مدفوع ✓</span>';
-                    cardStyle = 'bg-emerald-50/60 border-emerald-200';
-                } else if (paidAmt > 0) {
-                    badge = `<span class="money-nowrap px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold">مدفوع جزئي (${formatMoney(paidAmt)})</span>`;
-                    cardStyle = 'bg-indigo-50/50 border-indigo-200';
-                    extraNote = `<div class="text-xs font-mono font-bold text-indigo-800">متبقي من القسط: ${formatMoney(remAmt)} ج.م</div>`;
-                } else if (isOverdue) {
-                    badge = '<span class="money-nowrap px-2.5 py-1 rounded-full bg-red-100 text-red-800 text-xs font-extrabold">متأخر</span>';
-                    cardStyle = 'bg-red-50/50 border-red-200';
-                }
+                    if (it.isPaid) {
+                        badge = '<span class="money-nowrap px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">مدفوع ✓</span>';
+                        cardStyle = 'bg-emerald-50/60 border-emerald-200';
+                    } else if (it.paidAmt > 0) {
+                        badge = `<span class="money-nowrap px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold">مدفوع جزئي (${formatMoney(it.paidAmt)})</span>`;
+                        cardStyle = 'bg-indigo-50/50 border-indigo-200';
+                        extraNote = `<div class="text-xs font-mono font-bold text-indigo-800">متبقي من القسط: ${formatMoney(it.remAmt)} ج.م</div>`;
+                    } else if (it.isOverdue) {
+                        badge = '<span class="money-nowrap px-2.5 py-1 rounded-full bg-red-100 text-red-800 text-xs font-extrabold">متأخر</span>';
+                        cardStyle = 'bg-red-50/50 border-red-200';
+                    }
 
-                return `
-                    <div class="p-3.5 rounded-xl border ${cardStyle} flex flex-wrap items-center justify-between gap-2.5">
-                        <div class="space-y-1 min-w-0 flex-1">
-                            <div class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug break-words">#${it.seq} - ${it.title}</div>
-                            <div class="text-xs font-mono text-slate-600">تاريخ الاستحقاق: ${formatDateDisplay(it.dueDate)}</div>
-                            ${extraNote}
+                    return `
+                        <div class="p-3.5 rounded-xl border ${cardStyle} flex flex-wrap items-center justify-between gap-2.5">
+                            <div class="space-y-1 min-w-0 flex-1">
+                                <div class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug break-words">#${it.seq} - ${it.title}</div>
+                                <div class="text-xs font-mono text-slate-600">تاريخ الاستحقاق: ${formatDateDisplay(it.dueDate)}</div>
+                                ${extraNote}
+                            </div>
+                            <div class="text-left space-y-1 shrink-0">
+                                <div class="money-nowrap font-mono text-xs sm:text-sm font-extrabold text-slate-900">${formatMoney(it.amount)} ج.م</div>
+                                <div>${badge}</div>
+                            </div>
                         </div>
-                        <div class="text-left space-y-1 shrink-0">
-                            <div class="money-nowrap font-mono text-xs sm:text-sm font-extrabold text-slate-900">${formatMoney(it.amount)} ج.م</div>
-                            <div>${badge}</div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
+                    `;
+                }).join('');
+            }
 
-            updateScrollNavVisibility();
             syncIframeContainerHeight();
             setTimeout(syncIframeContainerHeight, 100);
             setTimeout(syncIframeContainerHeight, 350);
         }
 
         function lockCustomerPortalAgain() {
+            activeContractRecord = null;
+            currentInstallmentFilter = 'all';
             document.getElementById('portal-contract-details').classList.add('hidden');
             document.getElementById('portal-auth-card').classList.remove('hidden');
             document.getElementById('portal-ref-input').value = '';
-            updateScrollNavVisibility();
+            updatePortalFabVisibility(false);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
             syncIframeContainerHeight();
         }
 
@@ -609,6 +731,18 @@
                 if (shell) ro.observe(shell);
             }
 
+            ['portal-ref-input', 'portal-nid-input', 'portal-phone-input'].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.addEventListener('keydown', function (e) {
+                        if (e.key === 'Enter') {
+                            e.preventDefault();
+                            verifyAndShowCustomerPortal(false);
+                        }
+                    });
+                }
+            });
+
             const params = new URLSearchParams(window.location.search);
             const urlToken = (params.get('token') || params.get('ref') || params.get('code') || '').trim();
             if (urlToken) {
@@ -616,7 +750,6 @@
                 verifyAndShowCustomerPortal(true);
             }
 
-            updateScrollNavVisibility();
             syncIframeContainerHeight();
             window.addEventListener('resize', syncIframeContainerHeight);
         });
