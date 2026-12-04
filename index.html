@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>بوابة متابعة الأقساط - Pure store</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+        html {
+            width: 100%;
+            min-height: 100%;
+            overflow-x: hidden;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            -webkit-text-size-adjust: 100%;
+            scroll-behavior: smooth;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100dvh;
+            overflow-x: hidden;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+        }
+        input {
+            font-size: 16px;
+            max-width: 100%;
+        }
+        .money-nowrap {
+            white-space: nowrap;
+            display: inline-block;
+            direction: rtl;
+        }
+        .portal-shell {
+            width: 100%;
+            max-width: 1040px;
+            min-height: 100dvh;
+            margin: 0 auto;
+            padding: 12px 12px 48px 12px;
+        }
+        @media (min-width: 640px) {
+            .portal-shell {
+                padding: 20px 20px 56px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="portal-shell" class="portal-shell space-y-4">
+
+        <!-- بطاقة الدخول إلى بوابة متابعة الأقساط -->
+        <div id="portal-auth-card" class="bg-white rounded-2xl p-5 sm:p-7 shadow-sm border border-slate-200 space-y-4 w-full">
+            <div class="text-center space-y-1.5 pb-3 border-b border-slate-100">
+                <div class="w-12 h-12 mx-auto rounded-2xl bg-blue-600 text-white font-black text-lg flex items-center justify-center shadow-sm">
+                    PS
+                </div>
+                <h1 class="text-lg sm:text-2xl font-extrabold text-slate-900 leading-snug">
+                    بوابة متابعة الأقساط
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-500 font-semibold">
+                    Pure store . للاجهزة الكهربائية والموبايلات
+                </p>
+            </div>
+
+            <div class="space-y-1">
+                <label for="portal-ref-input" class="block text-xs sm:text-sm font-extrabold text-slate-800">
+                    رمز المتابعة (مثال: PT-AZ4AUB)
+                </label>
+                <p class="text-xs text-slate-500">
+                    أدخل رمز المتابعة الخاص بعقدك لعرض المنتجات وجدول الأقساط
+                </p>
+            </div>
+
+            <div>
+                <input
+                    type="text"
+                    id="portal-ref-input"
+                    dir="ltr"
+                    autocomplete="off"
+                    autocapitalize="characters"
+                    placeholder="PT-XXXXXX"
+                    class="w-full min-h-[52px] px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-center font-mono font-extrabold tracking-wider text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                >
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label for="portal-nid-input" class="block text-xs font-bold text-slate-700 mb-1">
+                        الرقم القومي (اختياري)
+                    </label>
+                    <input
+                        type="text"
+                        id="portal-nid-input"
+                        maxlength="14"
+                        inputmode="numeric"
+                        oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                        placeholder="14 رقم"
+                        class="w-full min-h-[48px] px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-mono text-center focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    >
+                </div>
+                <div>
+                    <label for="portal-phone-input" class="block text-xs font-bold text-slate-700 mb-1">
+                        رقم الموبايل (اختياري)
+                    </label>
+                    <input
+                        type="tel"
+                        id="portal-phone-input"
+                        maxlength="15"
+                        inputmode="tel"
+                        oninput="this.value = this.value.replace(/[^0-9+]/g, '')"
+                        placeholder="010xxxxxxxx"
+                        class="w-full min-h-[48px] px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-mono text-center focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    >
+                </div>
+            </div>
+
+            <div id="portal-auth-error" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-700 text-center"></div>
+
+            <button
+                type="button"
+                id="portal-submit-btn"
+                onclick="verifyAndShowCustomerPortal()"
+                class="w-full min-h-[52px] py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-sm sm:text-base font-extrabold shadow-sm transition"
+            >
+                عرض أقساطي
+            </button>
+        </div>
+
+        <!-- تفاصيل العقد وجدول الأقساط (تظهر بعد التحقق) -->
+        <div id="portal-contract-details" class="hidden space-y-4 w-full">
+
+            <!-- شريط ثابت يرافقك أثناء التمرير حتى آخر قسط -->
+            <div id="portal-sticky-tracker" class="sticky top-2 z-20 bg-slate-900/95 backdrop-blur text-white rounded-2xl px-4 py-2.5 shadow-md border border-slate-700 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <span id="sticky-rem-count" class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-black">باقي: 0 قسط</span>
+                    <span id="sticky-rem-money" class="money-nowrap font-mono font-extrabold text-amber-200">متبقي: 0.00 ج.م</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button
+                        type="button"
+                        onclick="setInstallmentFilter('unpaid'); scrollToInstallmentsSection(true);"
+                        class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold transition"
+                    >
+                        باقي الأقساط
+                    </button>
+                    <button
+                        type="button"
+                        onclick="setInstallmentFilter('all'); scrollToInstallmentsSection(false);"
+                        class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold border border-slate-600 transition"
+                    >
+                        كل الأقساط
+                    </button>
+                </div>
+            </div>
+
+            <!-- بطاقة ملخص العقد والعميل ونسبة السداد -->
+            <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-4">
+                <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+                    <div class="min-w-0 space-y-1">
+                        <h2 id="portal-client-title" class="text-base sm:text-xl font-extrabold text-slate-900 break-words">-</h2>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span id="portal-contract-code-badge" class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-mono font-bold">-</span>
+                            <span id="portal-token-badge" class="px-2.5 py-0.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-mono font-bold">-</span>
+                            <span id="portal-system-badge" class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">-</span>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        onclick="lockCustomerPortalAgain()"
+                        class="shrink-0 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+                    >
+                        تغيير الرمز
+                    </button>
+                </div>
+
+                <!-- شريط نسبة الإنجاز والسداد -->
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                        <span class="font-extrabold text-slate-700">نسبة السداد المكتملة</span>
+                        <span id="portal-progress-percent" class="money-nowrap font-mono font-extrabold text-emerald-700">0%</span>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
+                        <div id="portal-progress-bar" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: 0%;"></div>
+                    </div>
+                </div>
+
+                <!-- بطاقات الأرقام المالية وعدد الأقساط -->
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
+                    <div class="p-3 sm:p-3.5 rounded-xl bg-slate-50 border border-slate-200 min-w-0">
+                        <div class="text-xs text-slate-500 font-bold">إجمالي العقد</div>
+                        <div id="portal-grand-total" class="money-nowrap font-mono text-sm sm:text-base font-extrabold text-slate-900 mt-1">0.00 ج.م</div>
+                    </div>
+                    <div class="p-3 sm:p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 min-w-0">
+                        <div class="text-xs text-emerald-700 font-bold">إجمالي المدفوع</div>
+                        <div id="portal-paid-total" class="money-nowrap font-mono text-sm sm:text-base font-extrabold text-emerald-700 mt-1">0.00 ج.م</div>
+                    </div>
+                    <div class="p-3 sm:p-3.5 rounded-xl bg-red-50 border border-red-200 min-w-0">
+                        <div class="text-xs text-red-700 font-bold">المتبقي عليك</div>
+                        <div id="portal-remaining-total" class="money-nowrap font-mono text-sm sm:text-base font-extrabold text-red-700 mt-1">0.00 ج.م</div>
+                    </div>
+                    <div class="p-3 sm:p-3.5 rounded-xl bg-blue-50 border border-blue-200 min-w-0">
+                        <div class="text-xs text-blue-700 font-bold">الأقساط المسددة</div>
+                        <div id="portal-paid-count" class="money-nowrap font-mono text-sm sm:text-base font-extrabold text-blue-700 mt-1">0 / 0</div>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1 p-3 sm:p-3.5 rounded-xl bg-amber-50 border border-amber-300 min-w-0">
+                        <div class="text-xs text-amber-900 font-extrabold">باقي الأقساط</div>
+                        <div id="portal-remaining-count" class="money-nowrap font-mono text-sm sm:text-base font-black text-amber-950 mt-1">0 قسط</div>
+                    </div>
+                </div>
+
+                <!-- ملخص صريح لباقي الأقساط -->
+                <div id="portal-remaining-banner" class="p-3.5 rounded-xl bg-amber-50/90 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                    <div class="font-extrabold text-amber-950">
+                        <span id="portal-remaining-headline">باقي عليك: 0 قسط من أصل 0</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="portal-remaining-amount-pill" class="money-nowrap px-2.5 py-1 rounded-lg bg-white border border-amber-300 font-mono font-extrabold text-red-700">
+                            المتبقي: 0.00 ج.م
+                        </span>
+                        <button
+                            type="button"
+                            onclick="setInstallmentFilter('unpaid'); scrollToInstallmentsSection(true);"
+                            class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold transition"
+                        >
+                            عرض الباقي فقط
+                        </button>
+                    </div>
+                </div>
+
+                <!-- تفاصيل مالية إضافية واضحة للعميل -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs bg-slate-50/80 p-3 rounded-xl border border-slate-200/80">
+                    <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-2 rounded-lg border border-slate-100">
+                        <span class="text-slate-500 font-bold">المقدم المدفوع:</span>
+                        <span id="portal-down-payment" class="money-nowrap font-mono font-extrabold text-slate-800">0.00 ج.م</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-2 rounded-lg border border-slate-100">
+                        <span class="text-slate-500 font-bold">قيمة القسط المعتاد:</span>
+                        <span id="portal-regular-installment" class="money-nowrap font-mono font-extrabold text-slate-800">0.00 ج.م</span>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1 flex items-center justify-between gap-2 bg-white px-2.5 py-2 rounded-lg border border-slate-100">
+                        <span class="text-slate-500 font-bold">القسط القادم:</span>
+                        <span id="portal-next-due" class="money-nowrap font-mono font-extrabold text-amber-800">-</span>
+                    </div>
+                </div>
+
+                <!-- المنتجات المشتراة -->
+                <div class="p-3.5 sm:p-4 rounded-xl bg-blue-50/70 border border-blue-200 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                        <strong class="text-xs sm:text-sm font-extrabold text-blue-950">المنتجات المشتراة:</strong>
+                        <span id="portal-purchase-date" class="money-nowrap px-2.5 py-0.5 rounded bg-white border border-blue-200 text-xs font-mono font-extrabold text-blue-800">-</span>
+                    </div>
+                    <div id="portal-products-list" class="space-y-1.5 text-xs sm:text-sm text-slate-800"></div>
+                </div>
+            </div>
+
+            <!-- جدول الأقساط التفصيلي -->
+            <div id="portal-schedule-section" class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-sm sm:text-lg font-extrabold text-slate-900">جدول الأقساط التفصيلي (عرض فقط)</h3>
+                    <span id="portal-schedule-summary" class="text-xs font-bold text-slate-600">-</span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" id="filter-inst-all" onclick="setInstallmentFilter('all')" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold transition">
+                        الكل (<span id="count-inst-all">0</span>)
+                    </button>
+                    <button type="button" id="filter-inst-unpaid" onclick="setInstallmentFilter('unpaid')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                        باقي الأقساط (<span id="count-inst-unpaid">0</span>)
+                    </button>
+                    <button type="button" id="filter-inst-paid" onclick="setInstallmentFilter('paid')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                        المسددة (<span id="count-inst-paid">0</span>)
+                    </button>
+                </div>
+
+                <div id="portal-installments-cards" class="space-y-2.5"></div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        const CONTRACTS_STORAGE_KEY = 'pure_store_contracts_clean_v1';
+        const DEFAULT_CLOUD_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbymkZtIBJnZAGNWYoPAaVgRhaBD2YMnYREn14mcxFEvxasyeLGsKzA69RV8Hw_SHfZBXQ/exec';
+
+        let activeContractRecord = null;
+        let currentInstallmentFilter = 'all';
+
+        function formatMoney(num) {
+            const val = parseFloat(num);
+            if (!isFinite(val)) return '0.00';
+            return val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function formatDateDisplay(isoStr) {
+            if (!isoStr) return '-';
+            const parts = String(isoStr).split('-');
+            if (parts.length !== 3) return String(isoStr);
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        function toIsoDateLocal(dt) {
+            const y = dt.getFullYear();
+            const m = String(dt.getMonth() + 1).padStart(2, '0');
+            const d = String(dt.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function addMonthsSafely(isoDateStr, monthsToAdd) {
+            const parts = (isoDateStr || toIsoDateLocal(new Date())).split('-');
+            const year = parseInt(parts[0], 10);
+            const monthIndex = parseInt(parts[1], 10) - 1;
+            const day = parseInt(parts[2], 10);
+            const targetMonthFirst = new Date(year, monthIndex + monthsToAdd, 1);
+            const maxDay = new Date(targetMonthFirst.getFullYear(), targetMonthFirst.getMonth() + 1, 0).getDate();
+            return toIsoDateLocal(new Date(targetMonthFirst.getFullYear(), targetMonthFirst.getMonth(), Math.min(day, maxDay)));
+        }
+
+        function addDaysSafely(isoDateStr, daysToAdd) {
+            const parts = (isoDateStr || toIsoDateLocal(new Date())).split('-');
+            const dt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+            dt.setDate(dt.getDate() + daysToAdd);
+            return toIsoDateLocal(dt);
+        }
+
+        function scrollToInstallmentsSection(focusFirstUnpaid) {
+            setTimeout(function () {
+                const targetEl = focusFirstUnpaid
+                    ? (document.querySelector('[data-first-unpaid="1"]') || document.getElementById('portal-schedule-section'))
+                    : document.getElementById('portal-schedule-section');
+                if (targetEl && typeof targetEl.scrollIntoView === 'function') {
+                    targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }, 60);
+        }
+
+        function readLocalContracts() {
+            try {
+                const raw = localStorage.getItem(CONTRACTS_STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        async function fetchCloudContracts() {
+            try {
+                const res = await fetch(DEFAULT_CLOUD_WEBHOOK_URL, { method: 'GET' });
+                if (!res.ok) return [];
+                const data = await res.json();
+                const list = Array.isArray(data) ? data : (data && Array.isArray(data.contracts) ? data.contracts : []);
+                if (list.length) {
+                    localStorage.setItem(CONTRACTS_STORAGE_KEY, JSON.stringify(list));
+                    return list;
+                }
+            } catch (e) {}
+            return [];
+        }
+
+        function computeTotals(c) {
+            const totalProducts = (c.products || []).reduce(function (s, p) { return s + (parseFloat(p.price) || 0); }, 0);
+            const dp = Math.min(Math.max(0, parseFloat(c.downPayment) || 0), totalProducts);
+            const net = Math.max(0, totalProducts - dp);
+            const grand = net + (net * ((c.interestRate || 0) / 100));
+            const months = c.durationMonths || 3;
+            const monthly = grand / months;
+            const weekly = monthly / 4;
+            return {
+                totalProducts: totalProducts,
+                downPayment: dp,
+                grandTotal: grand,
+                months: months,
+                monthlyInstallment: monthly,
+                weeklyInstallment: weekly
+            };
+        }
+
+        function getPaidAmount(c, item) {
+            const paidMap = (c && c.paidMap) || {};
+            const partials = (c && c.partialPaymentsMap && c.partialPaymentsMap[item.seq]) || [];
+            const partialSum = partials.reduce(function (s, p) { return s + (parseFloat(p.amount) || 0); }, 0);
+            if (paidMap[item.seq]) return Math.max(item.amount, partialSum);
+            return Math.min(item.amount, partialSum);
+        }
+
+        function buildSchedule(c, fin) {
+            const startIso = c.startDate || toIsoDateLocal(new Date());
+            const rows = [];
+            if (c.scheduleMode === 'weekly') {
+                let seq = 0;
+                for (let m = 0; m < fin.months; m++) {
+                    const mStart = addMonthsSafely(startIso, m);
+                    for (let w = 1; w <= 4; w++) {
+                        seq++;
+                        const base = { seq: seq, title: `الشهر ${m + 1} - الأسبوع ${w} (من 4)`, dueDate: addDaysSafely(mStart, (w - 1) * 7), amount: fin.weeklyInstallment };
+                        const custom = (c.customInstallmentsMap && c.customInstallmentsMap[seq]) || null;
+                        rows.push(custom ? { seq: seq, title: custom.title || base.title, dueDate: custom.dueDate || base.dueDate, amount: isFinite(parseFloat(custom.amount)) ? parseFloat(custom.amount) : base.amount } : base);
+                    }
+                }
+            } else {
+                for (let i = 1; i <= fin.months; i++) {
+                    const base = { seq: i, title: `القسط الشهري رقم ${i}`, dueDate: addMonthsSafely(startIso, i - 1), amount: fin.monthlyInstallment };
+                    const custom = (c.customInstallmentsMap && c.customInstallmentsMap[i]) || null;
+                    rows.push(custom ? { seq: i, title: custom.title || base.title, dueDate: custom.dueDate || base.dueDate, amount: isFinite(parseFloat(custom.amount)) ? parseFloat(custom.amount) : base.amount } : base);
+                }
+            }
+            return rows;
+        }
+
+        async function verifyAndShowCustomerPortal(silent) {
+            const ref = (document.getElementById('portal-ref-input').value || '').trim().toUpperCase();
+            const nid = (document.getElementById('portal-nid-input').value || '').trim();
+            const phone = (document.getElementById('portal-phone-input').value || '').replace(/[^0-9]/g, '');
+            const errEl = document.getElementById('portal-auth-error');
+            const btn = document.getElementById('portal-submit-btn');
+            errEl.classList.add('hidden');
+
+            if (!ref && !nid && !phone) {
+                if (!silent) {
+                    errEl.textContent = 'يرجى إدخال رمز المتابعة أولاً';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'جاري التحقق...';
+            let list = readLocalContracts();
+            let match = findContract(list, ref, nid, phone);
+
+            if (!match) {
+                list = await fetchCloudContracts();
+                match = findContract(list, ref, nid, phone);
+            }
+
+            btn.disabled = false;
+            btn.textContent = 'عرض أقساطي';
+
+            if (!match) {
+                if (!silent) {
+                    errEl.textContent = 'لم يتم العثور على عقد مطابق، تأكد من رمز المتابعة';
+                    errEl.classList.remove('hidden');
+                }
+                return;
+            }
+
+            currentInstallmentFilter = 'all';
+            renderPortal(match);
+        }
+
+        function findContract(list, ref, nid, phone) {
+            return (list || []).find(function (entry) {
+                const c = (entry && entry.contract) ? entry.contract : entry;
+                if (!c) return false;
+                const cToken = String(c.portalToken || '').trim().toUpperCase();
+                const cCode = String(c.contractCode || '').trim().toUpperCase();
+                const cNid = String((c.client && c.client.nationalId) || '').trim();
+                const cM1 = String((c.client && c.client.mobile1) || '').replace(/[^0-9]/g, '');
+                const cM2 = String((c.client && c.client.mobile2) || '').replace(/[^0-9]/g, '');
+                if (ref) return ref === cToken || ref === cCode;
+                if (nid && cNid === nid) return true;
+                if (phone && (phone === cM1 || (cM2 && phone === cM2))) return true;
+                return false;
+            });
+        }
+
+        function setInstallmentFilter(filterMode) {
+            currentInstallmentFilter = filterMode || 'all';
+            const allBtn = document.getElementById('filter-inst-all');
+            const unpaidBtn = document.getElementById('filter-inst-unpaid');
+            const paidBtn = document.getElementById('filter-inst-paid');
+
+            if (allBtn) {
+                allBtn.className = currentInstallmentFilter === 'all'
+                    ? 'px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold transition'
+                    : 'px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition';
+            }
+            if (unpaidBtn) {
+                unpaidBtn.className = currentInstallmentFilter === 'unpaid'
+                    ? 'px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold transition'
+                    : 'px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition';
+            }
+            if (paidBtn) {
+                paidBtn.className = currentInstallmentFilter === 'paid'
+                    ? 'px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold transition'
+                    : 'px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition';
+            }
+
+            if (activeContractRecord) {
+                renderPortal(activeContractRecord);
+            }
+        }
+
+        function renderPortal(c) {
+            activeContractRecord = c;
+            document.getElementById('portal-auth-card').classList.add('hidden');
+            document.getElementById('portal-contract-details').classList.remove('hidden');
+
+            const fin = computeTotals(c);
+            const sched = buildSchedule(c, fin);
+            const todayIso = toIsoDateLocal(new Date());
+            let paidSum = 0;
+            let paidCount = 0;
+            let nextDueText = 'تم سداد الكل ✓';
+
+            const enriched = sched.map(function (it) {
+                const paidAmt = getPaidAmount(c, it);
+                const remAmt = Math.max(0, it.amount - paidAmt);
+                const isPaid = (c.paidMap && c.paidMap[it.seq]) || (it.amount > 0 && paidAmt >= it.amount - 0.01);
+                paidSum += paidAmt;
+                if (isPaid) {
+                    paidCount++;
+                } else if (nextDueText === 'تم سداد الكل ✓') {
+                    nextDueText = `${formatDateDisplay(it.dueDate)} (${formatMoney(remAmt)} ج.م)`;
+                }
+                return {
+                    seq: it.seq,
+                    title: it.title,
+                    dueDate: it.dueDate,
+                    amount: it.amount,
+                    paidAmt: paidAmt,
+                    remAmt: remAmt,
+                    isPaid: isPaid,
+                    isOverdue: !isPaid && it.dueDate && it.dueDate < todayIso
+                };
+            });
+
+            const remainingCount = Math.max(0, enriched.length - paidCount);
+            const remainingTotal = Math.max(0, fin.grandTotal - paidSum);
+            const pct = fin.grandTotal > 0 ? Math.min(100, Math.round((paidSum / fin.grandTotal) * 100)) : 0;
+
+            document.getElementById('sticky-rem-count').textContent = `باقي: ${remainingCount} من ${enriched.length} قسط`;
+            document.getElementById('sticky-rem-money').textContent = `متبقي: ${formatMoney(remainingTotal)} ج.م`;
+
+            document.getElementById('portal-client-title').textContent = `العميل: ${(c.client && c.client.name) ? c.client.name : 'عميل'}`;
+            document.getElementById('portal-contract-code-badge').textContent = `عقد ${c.contractCode || '-'}`;
+            document.getElementById('portal-token-badge').textContent = `رمز ${c.portalToken || '-'}`;
+            document.getElementById('portal-system-badge').textContent = c.scheduleMode === 'weekly'
+                ? `نظام أسبوعي (${fin.months} شهر)`
+                : `نظام شهري (${fin.months} شهر)`;
+
+            document.getElementById('portal-progress-percent').textContent = `${pct}%`;
+            document.getElementById('portal-progress-bar').style.width = `${pct}%`;
+
+            document.getElementById('portal-grand-total').textContent = `${formatMoney(fin.grandTotal)} ج.م`;
+            document.getElementById('portal-paid-total').textContent = `${formatMoney(paidSum)} ج.م`;
+            document.getElementById('portal-remaining-total').textContent = `${formatMoney(remainingTotal)} ج.م`;
+            document.getElementById('portal-paid-count').textContent = `${paidCount} / ${enriched.length}`;
+            document.getElementById('portal-remaining-count').textContent = `${remainingCount} قسط`;
+
+            document.getElementById('portal-remaining-headline').textContent = remainingCount > 0
+                ? `باقي عليك: ${remainingCount} قسط من أصل ${enriched.length} (مسدد ${paidCount})`
+                : `تم سداد جميع الأقساط (${enriched.length} من ${enriched.length}) بالكامل ✓`;
+            document.getElementById('portal-remaining-amount-pill').textContent = `المتبقي: ${formatMoney(remainingTotal)} ج.م`;
+
+            document.getElementById('portal-down-payment').textContent = `${formatMoney(fin.downPayment)} ج.م`;
+            document.getElementById('portal-regular-installment').textContent = `${formatMoney(c.scheduleMode === 'weekly' ? fin.weeklyInstallment : fin.monthlyInstallment)} ج.م`;
+            document.getElementById('portal-next-due').textContent = nextDueText;
+
+            const pDate = formatDateDisplay(c.createdDate || c.startDate);
+            document.getElementById('portal-purchase-date').textContent = `تاريخ الشراء: ${pDate}`;
+
+            const validProds = (c.products || []).filter(function (p) { return p && (p.name || parseFloat(p.price) > 0); });
+            document.getElementById('portal-products-list').innerHTML = validProds.length
+                ? validProds.map(function (p, i) {
+                    return `<div class="flex flex-wrap items-center justify-between gap-2 bg-white px-3 py-2 rounded-lg border border-blue-100"><span class="font-bold leading-snug break-words min-w-0 flex-1">${i + 1}- ${p.name || 'منتج'}</span><span class="money-nowrap font-mono font-bold text-slate-800 shrink-0">${formatMoney(p.price || 0)} ج.م</span></div>`;
+                }).join('')
+                : `<div class="bg-white px-3 py-2 rounded-lg border border-blue-100">أجهزة وإلكترونيات (${pDate})</div>`;
+
+            document.getElementById('portal-schedule-summary').textContent = `إجمالي: ${enriched.length} • مسدد: ${paidCount} • متبقي: ${remainingCount}`;
+            document.getElementById('count-inst-all').textContent = enriched.length;
+            document.getElementById('count-inst-unpaid').textContent = remainingCount;
+            document.getElementById('count-inst-paid').textContent = paidCount;
+
+            const filteredRows = enriched.filter(function (row) {
+                if (currentInstallmentFilter === 'unpaid') return !row.isPaid;
+                if (currentInstallmentFilter === 'paid') return row.isPaid;
+                return true;
+            });
+
+            let firstUnpaidMarked = false;
+            const cardsContainer = document.getElementById('portal-installments-cards');
+            if (!filteredRows.length) {
+                cardsContainer.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs font-bold text-slate-600">لا توجد أقساط مطابقة للتصنيف المختار</div>`;
+            } else {
+                cardsContainer.innerHTML = filteredRows.map(function (it) {
+                    let badge = '<span class="money-nowrap px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">متبقي / مستحق</span>';
+                    let cardStyle = 'bg-slate-50 border-slate-200';
+                    let extraNote = '';
+                    let firstUnpaidAttr = '';
+
+                    if (!it.isPaid && !firstUnpaidMarked) {
+                        firstUnpaidMarked = true;
+                        firstUnpaidAttr = 'data-first-unpaid="1"';
+                    }
+
+                    if (it.isPaid) {
+                        badge = '<span class="money-nowrap px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">مدفوع ✓</span>';
+                        cardStyle = 'bg-emerald-50/60 border-emerald-200';
+                    } else if (it.paidAmt > 0) {
+                        badge = `<span class="money-nowrap px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold">مدفوع جزئي (${formatMoney(it.paidAmt)})</span>`;
+                        cardStyle = 'bg-indigo-50/50 border-indigo-200';
+                        extraNote = `<div class="text-xs font-mono font-bold text-indigo-800">متبقي من القسط: ${formatMoney(it.remAmt)} ج.م</div>`;
+                    } else if (it.isOverdue) {
+                        badge = '<span class="money-nowrap px-2.5 py-1 rounded-full bg-red-100 text-red-800 text-xs font-extrabold">متأخر</span>';
+                        cardStyle = 'bg-red-50/50 border-red-200';
+                    }
+
+                    return `
+                        <div ${firstUnpaidAttr} class="p-3.5 rounded-xl border ${cardStyle} flex flex-wrap items-center justify-between gap-2.5">
+                            <div class="space-y-1 min-w-0 flex-1">
+                                <div class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug break-words">#${it.seq} - ${it.title}</div>
+                                <div class="text-xs font-mono text-slate-600">تاريخ الاستحقاق: ${formatDateDisplay(it.dueDate)}</div>
+                                ${extraNote}
+                            </div>
+                            <div class="text-left space-y-1 shrink-0">
+                                <div class="money-nowrap font-mono text-xs sm:text-sm font-extrabold text-slate-900">${formatMoney(it.amount)} ج.م</div>
+                                <div>${badge}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function lockCustomerPortalAgain() {
+            activeContractRecord = null;
+            currentInstallmentFilter = 'all';
+            document.getElementById('portal-contract-details').classList.add('hidden');
+            document.getElementById('portal-auth-card').classList.remove('hidden');
+            document.getElementById('portal-ref-input').value = '';
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const params = new URLSearchParams(window.location.search);
+            const urlToken = (params.get('token') || params.get('ref') || params.get('code') || '').trim();
+            if (urlToken) {
+                document.getElementById('portal-ref-input').value = urlToken;
+                verifyAndShowCustomerPortal(true);
+            }
+        });
+    </script>
+</body>
+</html>
