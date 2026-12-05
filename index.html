@@ -1435,6 +1435,11 @@
 
         document.addEventListener('DOMContentLoaded', function () {
             try {
+                const initParams = new URLSearchParams(window.location.search);
+                if (initParams.get('portal') === '1' || initParams.has('token') || initParams.has('ref')) {
+                    const hdrImmediate = document.querySelector('header');
+                    if (hdrImmediate) hdrImmediate.classList.add('hidden');
+                }
                 setupPwaManifestAndWorker();
 
                 const todayIso = getTodayIsoLocal();
@@ -1487,13 +1492,26 @@
             }
         });
 
+        function applyPortalOnlyVisibility(isPortal) {
+            const hdr = document.querySelector('header');
+            const adminMain = document.getElementById('admin-main-container');
+            const portalView = document.getElementById('customer-portal-view');
+            if (isPortal) {
+                if (hdr) hdr.classList.add('hidden');
+                if (adminMain) adminMain.classList.add('hidden');
+                if (portalView) portalView.classList.remove('hidden');
+            } else {
+                if (hdr) hdr.classList.remove('hidden');
+                if (portalView) portalView.classList.add('hidden');
+            }
+        }
+
         function initCustomerPortalIfRequested() {
             const params = new URLSearchParams(window.location.search);
             const isPortal = params.get('portal') === '1' || params.has('token') || params.has('ref');
             if (!isPortal) return;
 
-            document.getElementById('admin-main-container').classList.add('hidden');
-            document.getElementById('customer-portal-view').classList.remove('hidden');
+            applyPortalOnlyVisibility(true);
 
             const urlToken = (params.get('token') || params.get('ref') || params.get('code') || '').trim();
             const urlNid = (params.get('nid') || '').trim();
@@ -1596,6 +1614,7 @@
         }
 
         function renderReadOnlyCustomerPortal(c) {
+            applyPortalOnlyVisibility(true);
             document.getElementById('portal-auth-card').classList.add('hidden');
             document.getElementById('portal-contract-details').classList.remove('hidden');
 
