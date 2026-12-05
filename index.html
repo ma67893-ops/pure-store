@@ -556,7 +556,7 @@
                 <span class="w-9 h-9 rounded-xl bg-blue-600 text-white font-extrabold flex items-center justify-center shadow-sm">1</span>
                 <div>
                     <h2 class="text-base sm:text-lg font-extrabold text-slate-900">أولاً: بيانات العميل</h2>
-                    <p class="text-xs text-slate-500 no-print">الاسم الكامل، الرقم القومي، أرقام الموبايل، وصورة وجه وظهر البطاقة الشخصية</p>
+                    <p class="text-xs text-slate-500 no-print">الاسم الكامل، الرقم القومي، أرقام الموبايل، وصورة وجه وظهر البطاقة الشخصية (تُرفع تلقائياً إلى مجلد بطايق العملاء في Google Drive)</p>
                 </div>
             </div>
 
@@ -638,7 +638,7 @@
                 <span class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-extrabold flex items-center justify-center shadow-sm">2</span>
                 <div>
                     <h2 class="text-base sm:text-lg font-extrabold text-slate-900">ثانياً: بيانات الضامن</h2>
-                    <p class="text-xs text-slate-500 no-print">الاسم الكامل، الرقم القومي، أرقام الموبايل، وصورة وجه وظهر البطاقة الشخصية</p>
+                    <p class="text-xs text-slate-500 no-print">الاسم الكامل، الرقم القومي، أرقام الموبايل، وصورة وجه وظهر البطاقة الشخصية (تُرفع تلقائياً إلى مجلد بطايق العملاء في Google Drive)</p>
                 </div>
             </div>
 
@@ -1164,6 +1164,7 @@
         const AUTO_WA_STORAGE_KEY = 'pure_store_auto_whatsapp_v1';
         const DEFAULT_CLOUD_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbymkZtIBJnZAGNWYoPAaVgRhaBD2YMnYREn14mcxFEvxasyeLGsKzA69RV8Hw_SHfZBXQ/exec';
         const DEFAULT_PORTAL_BASE_URL = 'https://ma67893-ops.github.io/pure-store/';
+        const CUSTOMER_IDS_DRIVE_FOLDER = 'بطايق العملاء';
 
         function getActiveWebhookUrl() {
             const saved = (localStorage.getItem(WEBHOOK_STORAGE_KEY) || '').trim();
@@ -1369,7 +1370,9 @@
                     mobile1: '',
                     mobile2: '',
                     photoData: '',
-                    backPhotoData: ''
+                    backPhotoData: '',
+                    frontDriveUrl: '',
+                    backDriveUrl: ''
                 },
                 guarantor: {
                     name: '',
@@ -1377,8 +1380,11 @@
                     mobile1: '',
                     mobile2: '',
                     photoData: '',
-                    backPhotoData: ''
+                    backPhotoData: '',
+                    frontDriveUrl: '',
+                    backDriveUrl: ''
                 },
+                idCardsFolder: CUSTOMER_IDS_DRIVE_FOLDER,
                 products: [
                     { id: Date.now(), name: '', price: '' }
                 ],
@@ -2097,29 +2103,31 @@
                 img.onload = function () {
                     try {
                         const canvas = document.createElement('canvas');
-                        const maxWidth = 850;
+                        const maxWidth = 1280;
                         let w = img.width;
                         let h = img.height;
                         if (w > maxWidth) {
-                            h = (h * maxWidth) / w;
+                            h = Math.round((h * maxWidth) / w);
                             w = maxWidth;
                         }
                         canvas.width = w;
                         canvas.height = h;
                         const ctx = canvas.getContext('2d');
                         ctx.drawImage(img, 0, 0, w, h);
-                        const compressed = canvas.toDataURL('image/jpeg', 0.72);
+                        const compressed = canvas.toDataURL('image/jpeg', 0.76);
 
                         const targetParty = party === 'guarantor' ? currentContract.guarantor : currentContract.client;
                         if (cardSide === 'back') {
                             targetParty.backPhotoData = compressed;
+                            targetParty.backDriveUrl = '';
                         } else {
                             targetParty.photoData = compressed;
+                            targetParty.frontDriveUrl = '';
                         }
                         renderPhotoPreview(party, cardSide, compressed);
                         const sideLabel = cardSide === 'back' ? 'ظهر البطاقة' : 'وجه البطاقة';
                         const partyLabel = party === 'guarantor' ? 'الضامن' : 'العميل';
-                        showToast(`تم إرفاق صورة ${sideLabel} لـ ${partyLabel} بنجاح`, 'success');
+                        showToast(`تم إرفاق صورة ${sideLabel} لـ ${partyLabel} (ستُرفع لمجلد "${CUSTOMER_IDS_DRIVE_FOLDER}" عند حفظ العقد)`, 'success');
                     } catch (err) {
                         showToast('تعذر معالجة الصورة، حاول مرة أخرى', 'error');
                     }
@@ -2156,8 +2164,10 @@
 
             if (s === 'back') {
                 targetParty.backPhotoData = '';
+                targetParty.backDriveUrl = '';
             } else {
                 targetParty.photoData = '';
+                targetParty.frontDriveUrl = '';
             }
             renderPhotoPreview(p, s, '');
             const sideLabel = s === 'back' ? 'ظهر البطاقة' : 'وجه البطاقة';
@@ -2748,6 +2758,77 @@
             return true;
         }
 
+        function hasPendingIdImagesInContract(contractObj) {
+            if (!contractObj) return false;
+            const cl = contractObj.client || {};
+            const gu = contractObj.guarantor || {};
+            return Boolean(cl.photoData || cl.backPhotoData || gu.photoData || gu.backPhotoData);
+        }
+
+        async function uploadIdImagesToDriveFolder(contractObj, silent) {
+            const webhookUrl = getActiveWebhookUrl();
+            if (!webhookUrl || !contractObj) return { uploaded: false };
+
+            const cl = contractObj.client || {};
+            const gu = contractObj.guarantor || {};
+            const hasAny = Boolean(cl.photoData || cl.backPhotoData || gu.photoData || gu.backPhotoData);
+            if (!hasAny) return { uploaded: false };
+
+            const payload = {
+                action: 'saveContractWithIds',
+                targetFolderName: CUSTOMER_IDS_DRIVE_FOLDER,
+                contractCode: contractObj.contractCode,
+                clientName: cl.name || 'عميل',
+                clientNationalId: cl.nationalId || '',
+                guarantorName: gu.name || 'ضامن',
+                guarantorNationalId: gu.nationalId || '',
+                idCards: {
+                    clientFrontBase64: cl.photoData || '',
+                    clientBackBase64: cl.backPhotoData || '',
+                    guarantorFrontBase64: gu.photoData || '',
+                    guarantorBackBase64: gu.backPhotoData || ''
+                }
+            };
+
+            try {
+                const res = await fetch(webhookUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const data = await res.json();
+                if (data && data.ok) {
+                    if (data.clientFrontUrl) contractObj.client.frontDriveUrl = data.clientFrontUrl;
+                    if (data.clientBackUrl) contractObj.client.backDriveUrl = data.clientBackUrl;
+                    if (data.guarantorFrontUrl) contractObj.guarantor.frontDriveUrl = data.guarantorFrontUrl;
+                    if (data.guarantorBackUrl) contractObj.guarantor.backDriveUrl = data.guarantorBackUrl;
+                    if (!silent) {
+                        showToast(`تم رفع صور البطايق إلى مجلد "${CUSTOMER_IDS_DRIVE_FOLDER}" على Google Drive ✓`, 'success');
+                    }
+                    return { uploaded: true, data: data };
+                }
+            } catch (err) {
+                try {
+                    await fetch(webhookUrl, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!silent) {
+                        showToast(`تم إرسال صور البطايق للرفع في مجلد "${CUSTOMER_IDS_DRIVE_FOLDER}" على Google Drive`, 'info');
+                    }
+                    return { uploaded: true, opaque: true };
+                } catch (e2) {
+                    if (!silent) {
+                        showToast('تعذر رفع صور البطايق إلى Google Drive حالياً، تم الحفظ محلياً', 'warning');
+                    }
+                }
+            }
+            return { uploaded: false };
+        }
+
         function saveContractRecord(silent) {
             if (!validateContractBeforeSave()) return false;
 
@@ -2781,7 +2862,27 @@
             updateUniqueCustomersBadge();
             updateCollectionsCounterBadge();
             renderMonthlyCollectionSummary();
-            pushSingleContractToCloud(snapshot, Boolean(silent));
+
+            if (hasPendingIdImagesInContract(snapshot)) {
+                setCloudSyncBadge('جاري رفع البطايق لـ Drive...', 'syncing');
+                uploadIdImagesToDriveFolder(snapshot, Boolean(silent)).then(function (upRes) {
+                    if (upRes && upRes.uploaded) {
+                        const updatedList = readSavedContracts().map(function (item) {
+                            if (item.contractCode !== snapshot.contractCode) return item;
+                            const copy = JSON.parse(JSON.stringify(item));
+                            copy.client.frontDriveUrl = snapshot.client.frontDriveUrl || copy.client.frontDriveUrl || '';
+                            copy.client.backDriveUrl = snapshot.client.backDriveUrl || copy.client.backDriveUrl || '';
+                            copy.guarantor.frontDriveUrl = snapshot.guarantor.frontDriveUrl || copy.guarantor.frontDriveUrl || '';
+                            copy.guarantor.backDriveUrl = snapshot.guarantor.backDriveUrl || copy.guarantor.backDriveUrl || '';
+                            return copy;
+                        });
+                        writeSavedContracts(updatedList);
+                    }
+                    pushSingleContractToCloud(snapshot, Boolean(silent));
+                });
+            } else {
+                pushSingleContractToCloud(snapshot, Boolean(silent));
+            }
 
             if (!silent) {
                 showToast(`تم حفظ العقد رقم ${snapshot.contractCode} بنجاح (رمز العميل: ${snapshot.portalToken})`, 'success');
@@ -3183,10 +3284,24 @@
             event.target.value = '';
         }
 
+        function buildLightweightCloudContract(contractObj) {
+            const slim = JSON.parse(JSON.stringify(contractObj));
+            if (slim.client) {
+                slim.client.photoData = '';
+                slim.client.backPhotoData = '';
+            }
+            if (slim.guarantor) {
+                slim.guarantor.photoData = '';
+                slim.guarantor.backPhotoData = '';
+            }
+            return slim;
+        }
+
         function pushSingleContractToCloud(contractObj, silent) {
             const webhookUrl = getActiveWebhookUrl();
             if (!webhookUrl) return;
 
+            const lightweightContract = buildLightweightCloudContract(contractObj);
             setCloudSyncBadge('جاري المزامنة...', 'syncing');
 
             fetch(webhookUrl, {
@@ -3195,8 +3310,8 @@
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                 body: JSON.stringify({
                     action: 'upsert_contract',
-                    contractCode: contractObj.contractCode,
-                    contract: contractObj
+                    contractCode: lightweightContract.contractCode,
+                    contract: lightweightContract
                 })
             }).then(function () {
                 setCloudSyncBadge('مزامنة الموبايل واللاب: متزامن ✓', 'ok');
@@ -3229,7 +3344,7 @@
         function syncAllToCloud() {
             const webhookUrl = getActiveWebhookUrl();
             if (!webhookUrl) return;
-            const contracts = readSavedContracts();
+            const contracts = readSavedContracts().map(buildLightweightCloudContract);
             if (contracts.length === 0) return;
 
             setCloudSyncBadge('جاري مزامنة الكل...', 'syncing');
@@ -3279,7 +3394,20 @@
                 if (cloudItem) {
                     const locTime = Date.parse(locItem.savedAt || 0) || 0;
                     const cldTime = Date.parse(cloudItem.savedAt || 0) || 0;
-                    mergedMap.set(locItem.contractCode, cldTime >= locTime ? cloudItem : locItem);
+                    const winner = cldTime >= locTime ? Object.assign({}, cloudItem) : Object.assign({}, locItem);
+                    winner.client = Object.assign({}, winner.client || {}, {
+                        photoData: (locItem.client && locItem.client.photoData) || (cloudItem.client && cloudItem.client.photoData) || '',
+                        backPhotoData: (locItem.client && locItem.client.backPhotoData) || (cloudItem.client && cloudItem.client.backPhotoData) || '',
+                        frontDriveUrl: (cloudItem.client && cloudItem.client.frontDriveUrl) || (locItem.client && locItem.client.frontDriveUrl) || '',
+                        backDriveUrl: (cloudItem.client && cloudItem.client.backDriveUrl) || (locItem.client && locItem.client.backDriveUrl) || ''
+                    });
+                    winner.guarantor = Object.assign({}, winner.guarantor || {}, {
+                        photoData: (locItem.guarantor && locItem.guarantor.photoData) || (cloudItem.guarantor && cloudItem.guarantor.photoData) || '',
+                        backPhotoData: (locItem.guarantor && locItem.guarantor.backPhotoData) || (cloudItem.guarantor && cloudItem.guarantor.backPhotoData) || '',
+                        frontDriveUrl: (cloudItem.guarantor && cloudItem.guarantor.frontDriveUrl) || (locItem.guarantor && locItem.guarantor.frontDriveUrl) || '',
+                        backDriveUrl: (cloudItem.guarantor && cloudItem.guarantor.backDriveUrl) || (locItem.guarantor && locItem.guarantor.backDriveUrl) || ''
+                    });
+                    mergedMap.set(locItem.contractCode, winner);
                 } else {
                     mergedMap.set(locItem.contractCode, locItem);
                 }
