@@ -25,6 +25,7 @@
             margin: 0;
             padding: 0;
             width: 100%;
+            min-height: 100vh;
             min-height: 100dvh;
             overflow-x: hidden;
             overflow-y: auto;
@@ -47,6 +48,7 @@
         .portal-shell {
             width: 100%;
             max-width: 100%;
+            min-height: 100vh;
             min-height: 100dvh;
             margin: 0;
             padding: 4px 6px calc(84px + env(safe-area-inset-bottom)) 6px;
@@ -155,12 +157,13 @@
                 </div>
             </div>
 
+            <div id="portal-auth-status" class="hidden p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs font-bold text-blue-800 text-center"></div>
             <div id="portal-auth-error" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-700 text-center"></div>
 
             <button
                 type="button"
                 id="portal-submit-btn"
-                onclick="verifyAndShowCustomerPortal()"
+                onclick="verifyAndShowCustomerPortal(false)"
                 class="w-full min-h-[52px] py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-sm sm:text-base font-extrabold shadow-sm transition"
             >
                 عرض أقساطي
@@ -335,8 +338,8 @@
         function syncIframeContainerHeight() {
             try {
                 const shell = document.getElementById('portal-shell');
-                const contentHeight = shell ? shell.offsetHeight : document.body.scrollHeight;
-                const targetHeight = Math.max(contentHeight + 36, 380);
+                const contentHeight = shell ? shell.scrollHeight : document.body.scrollHeight;
+                const targetHeight = Math.max((contentHeight || 0) + 40, 420);
 
                 if (window.frameElement) {
                     window.frameElement.style.width = '100%';
@@ -363,7 +366,7 @@
                 document.body.scrollHeight - window.innerHeight,
                 0
             );
-            window.scrollTo({ top: maxScroll + 40, behavior: 'smooth' });
+            window.scrollTo({ top: maxScroll + 60, behavior: 'smooth' });
             try {
                 if (window.parent && window.parent !== window) {
                     window.parent.postMessage({ type: 'pure_portal_scroll_bottom' }, '*');
@@ -398,7 +401,7 @@
 
         function formatDateDisplay(isoStr) {
             if (!isoStr) return '-';
-            const parts = String(isoStr).split('-');
+            const parts = String(isoStr).trim().split('-');
             if (parts.length !== 3) return String(isoStr);
             return `${parts[2]}/${parts[1]}/${parts[0]}`;
         }
@@ -412,9 +415,9 @@
 
         function addMonthsSafely(isoDateStr, monthsToAdd) {
             const parts = (isoDateStr || toIsoDateLocal(new Date())).split('-');
-            const year = parseInt(parts[0], 10);
-            const monthIndex = parseInt(parts[1], 10) - 1;
-            const day = parseInt(parts[2], 10);
+            const year = parseInt(parts[0], 10) || new Date().getFullYear();
+            const monthIndex = (parseInt(parts[1], 10) || (new Date().getMonth() + 1)) - 1;
+            const day = parseInt(parts[2], 10) || 1;
             const targetMonthFirst = new Date(year, monthIndex + monthsToAdd, 1);
             const maxDay = new Date(targetMonthFirst.getFullYear(), targetMonthFirst.getMonth() + 1, 0).getDate();
             return toIsoDateLocal(new Date(targetMonthFirst.getFullYear(), targetMonthFirst.getMonth(), Math.min(day, maxDay)));
@@ -422,7 +425,11 @@
 
         function addDaysSafely(isoDateStr, daysToAdd) {
             const parts = (isoDateStr || toIsoDateLocal(new Date())).split('-');
-            const dt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+            const dt = new Date(
+                parseInt(parts[0], 10) || new Date().getFullYear(),
+                (parseInt(parts[1], 10) || (new Date().getMonth() + 1)) - 1,
+                parseInt(parts[2], 10) || 1
+            );
             dt.setDate(dt.getDate() + daysToAdd);
             return toIsoDateLocal(dt);
         }
@@ -438,24 +445,38 @@
         }
 
         async function fetchCloudContracts() {
+            const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
             try {
-                const res = await fetch(DEFAULT_CLOUD_WEBHOOK_URL, { method: 'GET' });
+                const url = DEFAULT_CLOUD_WEBHOOK_URL + (DEFAULT_CLOUD_WEBHOOK_URL.indexOf('?') === -1 ? '?_t=' : '&_t=') + Date.now();
+                const res = await fetch(url, {
+                    method: 'GET',
+                    signal: controller ? controller.signal : undefined
+                });
                 if (!res.ok) return [];
                 const data = await res.json();
-                if (data && data.ok && Array.isArray(data.contracts)) {
-                    localStorage.setItem(CONTRACTS_STORAGE_KEY, JSON.stringify(data.contracts));
-                    return data.contracts;
+                const list = data && Array.isArray(data.contracts) ? data.contracts : (Array.isArray(data) ? data : []);
+                if (list.length) {
+                    try {
+                        localStorage.setItem(CONTRACTS_STORAGE_KEY, JSON.stringify(list));
+                    } catch (e) {}
+                    return list;
                 }
-            } catch (e) {}
+            } catch (e) {
+            } finally {
+                if (timer) clearTimeout(timer);
+            }
             return [];
         }
 
         function computeTotals(c) {
-            const totalProducts = (c.products || []).reduce(function (s, p) { return s + (parseFloat(p.price) || 0); }, 0);
+            const totalProducts = (Array.isArray(c.products) ? c.products : []).reduce(function (s, p) {
+                return s + (parseFloat(p && p.price) || 0);
+            }, 0);
             const dp = Math.min(Math.max(0, parseFloat(c.downPayment) || 0), totalProducts);
             const net = Math.max(0, totalProducts - dp);
-            const grand = net + (net * ((c.interestRate || 0) / 100));
-            const months = c.durationMonths || 3;
+            const grand = net + (net * ((parseFloat(c.interestRate) || 0) / 100));
+            const months = parseInt(c.durationMonths, 10) || 3;
             const monthly = grand / months;
             const weekly = monthly / 4;
             return {
@@ -471,7 +492,9 @@
         function getPaidAmount(c, item) {
             const paidMap = (c && c.paidMap) || {};
             const partials = (c && c.partialPaymentsMap && c.partialPaymentsMap[item.seq]) || [];
-            const partialSum = partials.reduce(function (s, p) { return s + (parseFloat(p.amount) || 0); }, 0);
+            const partialSum = (Array.isArray(partials) ? partials : []).reduce(function (s, p) {
+                return s + (parseFloat(p && p.amount) || 0);
+            }, 0);
             if (paidMap[item.seq]) return Math.max(item.amount, partialSum);
             return Math.min(item.amount, partialSum);
         }
@@ -485,31 +508,66 @@
                     const mStart = addMonthsSafely(startIso, m);
                     for (let w = 1; w <= 4; w++) {
                         seq++;
-                        const base = { seq: seq, title: `الشهر ${m + 1} - الأسبوع ${w} (من 4)`, dueDate: addDaysSafely(mStart, (w - 1) * 7), amount: fin.weeklyInstallment };
+                        const base = {
+                            seq: seq,
+                            title: `الشهر ${m + 1} - الأسبوع ${w} (من 4)`,
+                            dueDate: addDaysSafely(mStart, (w - 1) * 7),
+                            amount: fin.weeklyInstallment
+                        };
                         const custom = (c.customInstallmentsMap && c.customInstallmentsMap[seq]) || null;
-                        rows.push(custom ? { seq: seq, title: custom.title || base.title, dueDate: custom.dueDate || base.dueDate, amount: isFinite(parseFloat(custom.amount)) ? parseFloat(custom.amount) : base.amount } : base);
+                        rows.push(custom ? {
+                            seq: seq,
+                            title: custom.title || base.title,
+                            dueDate: custom.dueDate || base.dueDate,
+                            amount: isFinite(parseFloat(custom.amount)) ? parseFloat(custom.amount) : base.amount
+                        } : base);
                     }
                 }
             } else {
                 for (let i = 1; i <= fin.months; i++) {
-                    const base = { seq: i, title: `القسط الشهري رقم ${i}`, dueDate: addMonthsSafely(startIso, i - 1), amount: fin.monthlyInstallment };
+                    const base = {
+                        seq: i,
+                        title: `القسط الشهري رقم ${i}`,
+                        dueDate: addMonthsSafely(startIso, i - 1),
+                        amount: fin.monthlyInstallment
+                    };
                     const custom = (c.customInstallmentsMap && c.customInstallmentsMap[i]) || null;
-                    rows.push(custom ? { seq: i, title: custom.title || base.title, dueDate: custom.dueDate || base.dueDate, amount: isFinite(parseFloat(custom.amount)) ? parseFloat(custom.amount) : base.amount } : base);
+                    rows.push(custom ? {
+                        seq: i,
+                        title: custom.title || base.title,
+                        dueDate: custom.dueDate || base.dueDate,
+                        amount: isFinite(parseFloat(custom.amount)) ? parseFloat(custom.amount) : base.amount
+                    } : base);
                 }
             }
             return rows;
         }
 
-        async function verifyAndShowCustomerPortal(silent) {
+        function setPortalStatusMessage(msg) {
+            const statusEl = document.getElementById('portal-auth-status');
+            if (!statusEl) return;
+            if (msg) {
+                statusEl.textContent = msg;
+                statusEl.classList.remove('hidden');
+            } else {
+                statusEl.textContent = '';
+                statusEl.classList.add('hidden');
+            }
+            syncIframeContainerHeight();
+        }
+
+        async function verifyAndShowCustomerPortal(fromUrl) {
             const ref = (document.getElementById('portal-ref-input').value || '').trim().toUpperCase();
             const nid = (document.getElementById('portal-nid-input').value || '').trim();
             const phone = (document.getElementById('portal-phone-input').value || '').replace(/[^0-9]/g, '');
             const errEl = document.getElementById('portal-auth-error');
             const btn = document.getElementById('portal-submit-btn');
+
             errEl.classList.add('hidden');
+            setPortalStatusMessage('');
 
             if (!ref && !nid && !phone) {
-                if (!silent) {
+                if (!fromUrl) {
                     errEl.textContent = 'يرجى إدخال رمز المتابعة أولاً';
                     errEl.classList.remove('hidden');
                     syncIframeContainerHeight();
@@ -519,6 +577,10 @@
 
             btn.disabled = true;
             btn.textContent = 'جاري التحقق...';
+            if (fromUrl) {
+                setPortalStatusMessage('جاري تحميل بيانات الأقساط الخاصة بك...');
+            }
+
             let list = readLocalContracts();
             let match = findContract(list, ref, nid, phone);
 
@@ -529,13 +591,14 @@
 
             btn.disabled = false;
             btn.textContent = 'عرض أقساطي';
+            setPortalStatusMessage('');
 
             if (!match) {
-                if (!silent) {
-                    errEl.textContent = 'لم يتم العثور على عقد مطابق، تأكد من رمز المتابعة';
-                    errEl.classList.remove('hidden');
-                    syncIframeContainerHeight();
-                }
+                errEl.textContent = fromUrl
+                    ? 'تعذر العثور على العقد المرتبط بهذا الرابط تلقائياً، يمكنك إدخال رمز المتابعة أو رقم الموبايل يدوياً.'
+                    : 'لم يتم العثور على عقد مطابق، تأكد من رمز المتابعة';
+                errEl.classList.remove('hidden');
+                syncIframeContainerHeight();
                 return;
             }
 
@@ -545,12 +608,13 @@
 
         function findContract(list, ref, nid, phone) {
             return (list || []).find(function (c) {
+                if (!c) return false;
                 const cToken = String(c.portalToken || '').trim().toUpperCase();
                 const cCode = String(c.contractCode || '').trim().toUpperCase();
                 const cNid = String((c.client && c.client.nationalId) || '').trim();
                 const cM1 = String((c.client && c.client.mobile1) || '').replace(/[^0-9]/g, '');
                 const cM2 = String((c.client && c.client.mobile2) || '').replace(/[^0-9]/g, '');
-                if (ref) return ref === cToken || ref === cCode;
+                if (ref && (ref === cToken || ref === cCode)) return true;
                 if (nid && cNid === nid) return true;
                 if (phone && (phone === cM1 || (cM2 && phone === cM2))) return true;
                 return false;
@@ -585,130 +649,137 @@
         }
 
         function renderPortal(c) {
-            activeContractRecord = c;
-            document.getElementById('portal-auth-card').classList.add('hidden');
-            document.getElementById('portal-contract-details').classList.remove('hidden');
-            updatePortalFabVisibility(true);
+            try {
+                activeContractRecord = c;
+                document.getElementById('portal-auth-card').classList.add('hidden');
+                document.getElementById('portal-contract-details').classList.remove('hidden');
+                updatePortalFabVisibility(true);
 
-            const fin = computeTotals(c);
-            const sched = buildSchedule(c, fin);
-            const todayIso = toIsoDateLocal(new Date());
-            let paidSum = 0;
-            let paidCount = 0;
-            let nextDueText = 'تم سداد الكل ✓';
+                const fin = computeTotals(c);
+                const sched = buildSchedule(c, fin);
+                const todayIso = toIsoDateLocal(new Date());
+                let paidSum = 0;
+                let paidCount = 0;
+                let nextDueText = 'تم سداد الكل ✓';
 
-            const enriched = sched.map(function (it) {
-                const paidAmt = getPaidAmount(c, it);
-                const remAmt = Math.max(0, it.amount - paidAmt);
-                const isPaid = (c.paidMap && c.paidMap[it.seq]) || (it.amount > 0 && paidAmt >= it.amount - 0.01);
-                paidSum += paidAmt;
-                if (isPaid) {
-                    paidCount++;
-                } else if (nextDueText === 'تم سداد الكل ✓') {
-                    nextDueText = `${formatDateDisplay(it.dueDate)} (${formatMoney(remAmt)} ج.م)`;
-                }
-                return {
-                    seq: it.seq,
-                    title: it.title,
-                    dueDate: it.dueDate,
-                    amount: it.amount,
-                    paidAmt: paidAmt,
-                    remAmt: remAmt,
-                    isPaid: isPaid,
-                    isOverdue: !isPaid && it.dueDate && it.dueDate < todayIso
-                };
-            });
-
-            const remainingCount = Math.max(0, enriched.length - paidCount);
-            const remainingTotal = Math.max(0, fin.grandTotal - paidSum);
-            const pct = fin.grandTotal > 0 ? Math.min(100, Math.round((paidSum / fin.grandTotal) * 100)) : 0;
-
-            document.getElementById('portal-client-title').textContent = `العميل: ${(c.client && c.client.name) ? c.client.name : 'عميل'}`;
-            document.getElementById('portal-contract-code-badge').textContent = `عقد ${c.contractCode || '-'}`;
-            document.getElementById('portal-token-badge').textContent = `رمز ${c.portalToken || '-'}`;
-            document.getElementById('portal-system-badge').textContent = c.scheduleMode === 'weekly'
-                ? `نظام أسبوعي (${fin.months} شهر)`
-                : `نظام شهري (${fin.months} شهر)`;
-
-            document.getElementById('portal-progress-percent').textContent = `${pct}%`;
-            document.getElementById('portal-progress-bar').style.width = `${pct}%`;
-
-            document.getElementById('portal-grand-total').textContent = `${formatMoney(fin.grandTotal)} ج.م`;
-            document.getElementById('portal-paid-total').textContent = `${formatMoney(paidSum)} ج.م`;
-            document.getElementById('portal-remaining-total').textContent = `${formatMoney(remainingTotal)} ج.م`;
-            document.getElementById('portal-paid-count').textContent = `${paidCount} / ${enriched.length}`;
-            document.getElementById('portal-remaining-count').textContent = `${remainingCount} قسط`;
-
-            document.getElementById('portal-remaining-headline').textContent = remainingCount > 0
-                ? `باقي عليك: ${remainingCount} قسط من أصل ${enriched.length} (مسدد ${paidCount})`
-                : `تم سداد جميع الأقساط (${enriched.length} من ${enriched.length}) بالكامل ✓`;
-            document.getElementById('portal-remaining-amount-pill').textContent = `المتبقي: ${formatMoney(remainingTotal)} ج.م`;
-
-            document.getElementById('portal-down-payment').textContent = `${formatMoney(fin.downPayment)} ج.م`;
-            document.getElementById('portal-regular-installment').textContent = `${formatMoney(c.scheduleMode === 'weekly' ? fin.weeklyInstallment : fin.monthlyInstallment)} ج.م`;
-            document.getElementById('portal-next-due').textContent = nextDueText;
-
-            const pDate = formatDateDisplay(c.createdDate || c.startDate);
-            document.getElementById('portal-purchase-date').textContent = `تاريخ الشراء: ${pDate}`;
-
-            const validProds = (c.products || []).filter(function (p) { return p && (p.name || parseFloat(p.price) > 0); });
-            document.getElementById('portal-products-list').innerHTML = validProds.length
-                ? validProds.map(function (p, i) {
-                    return `<div class="flex flex-wrap items-center justify-between gap-2 bg-white px-3 py-2 rounded-lg border border-blue-100"><span class="font-bold leading-snug break-words min-w-0 flex-1">${i + 1}- ${p.name || 'منتج'}</span><span class="money-nowrap font-mono font-bold text-slate-800 shrink-0">${formatMoney(p.price || 0)} ج.م</span></div>`;
-                }).join('')
-                : `<div class="bg-white px-3 py-2 rounded-lg border border-blue-100">أجهزة وإلكترونيات (${pDate})</div>`;
-
-            document.getElementById('portal-schedule-summary').textContent = `إجمالي: ${enriched.length} • مسدد: ${paidCount} • متبقي: ${remainingCount}`;
-            document.getElementById('count-inst-all').textContent = enriched.length;
-            document.getElementById('count-inst-unpaid').textContent = remainingCount;
-            document.getElementById('count-inst-paid').textContent = paidCount;
-
-            const filteredRows = enriched.filter(function (row) {
-                if (currentInstallmentFilter === 'unpaid') return !row.isPaid;
-                if (currentInstallmentFilter === 'paid') return row.isPaid;
-                return true;
-            });
-
-            const cardsContainer = document.getElementById('portal-installments-cards');
-            if (!filteredRows.length) {
-                cardsContainer.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs font-bold text-slate-600">لا توجد أقساط مطابقة للتصنيف المختار</div>`;
-            } else {
-                cardsContainer.innerHTML = filteredRows.map(function (it) {
-                    let badge = '<span class="money-nowrap px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">متبقي / مستحق</span>';
-                    let cardStyle = 'bg-slate-50 border-slate-200';
-                    let extraNote = '';
-
-                    if (it.isPaid) {
-                        badge = '<span class="money-nowrap px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">مدفوع ✓</span>';
-                        cardStyle = 'bg-emerald-50/60 border-emerald-200';
-                    } else if (it.paidAmt > 0) {
-                        badge = `<span class="money-nowrap px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold">مدفوع جزئي (${formatMoney(it.paidAmt)})</span>`;
-                        cardStyle = 'bg-indigo-50/50 border-indigo-200';
-                        extraNote = `<div class="text-xs font-mono font-bold text-indigo-800">متبقي من القسط: ${formatMoney(it.remAmt)} ج.م</div>`;
-                    } else if (it.isOverdue) {
-                        badge = '<span class="money-nowrap px-2.5 py-1 rounded-full bg-red-100 text-red-800 text-xs font-extrabold">متأخر</span>';
-                        cardStyle = 'bg-red-50/50 border-red-200';
+                const enriched = sched.map(function (it) {
+                    const paidAmt = getPaidAmount(c, it);
+                    const remAmt = Math.max(0, it.amount - paidAmt);
+                    const isPaid = Boolean(c.paidMap && c.paidMap[it.seq]) || (it.amount > 0 && paidAmt >= it.amount - 0.01);
+                    paidSum += paidAmt;
+                    if (isPaid) {
+                        paidCount++;
+                    } else if (nextDueText === 'تم سداد الكل ✓') {
+                        nextDueText = `${formatDateDisplay(it.dueDate)} (${formatMoney(remAmt)} ج.م)`;
                     }
+                    return {
+                        seq: it.seq,
+                        title: it.title,
+                        dueDate: it.dueDate,
+                        amount: it.amount,
+                        paidAmt: paidAmt,
+                        remAmt: remAmt,
+                        isPaid: isPaid,
+                        isOverdue: !isPaid && it.dueDate && it.dueDate < todayIso
+                    };
+                });
 
-                    return `
-                        <div class="p-3.5 rounded-xl border ${cardStyle} flex flex-wrap items-center justify-between gap-2.5">
-                            <div class="space-y-1 min-w-0 flex-1">
-                                <div class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug break-words">#${it.seq} - ${it.title}</div>
-                                <div class="text-xs font-mono text-slate-600">تاريخ الاستحقاق: ${formatDateDisplay(it.dueDate)}</div>
-                                ${extraNote}
+                const remainingCount = Math.max(0, enriched.length - paidCount);
+                const remainingTotal = Math.max(0, fin.grandTotal - paidSum);
+                const pct = fin.grandTotal > 0 ? Math.min(100, Math.round((paidSum / fin.grandTotal) * 100)) : 0;
+
+                document.getElementById('portal-client-title').textContent = `العميل: ${(c.client && c.client.name) ? c.client.name : 'عميل'}`;
+                document.getElementById('portal-contract-code-badge').textContent = `عقد ${c.contractCode || '-'}`;
+                document.getElementById('portal-token-badge').textContent = `رمز ${c.portalToken || '-'}`;
+                document.getElementById('portal-system-badge').textContent = c.scheduleMode === 'weekly'
+                    ? `نظام أسبوعي (${fin.months} شهر)`
+                    : `نظام شهري (${fin.months} شهر)`;
+
+                document.getElementById('portal-progress-percent').textContent = `${pct}%`;
+                document.getElementById('portal-progress-bar').style.width = `${pct}%`;
+
+                document.getElementById('portal-grand-total').textContent = `${formatMoney(fin.grandTotal)} ج.م`;
+                document.getElementById('portal-paid-total').textContent = `${formatMoney(paidSum)} ج.م`;
+                document.getElementById('portal-remaining-total').textContent = `${formatMoney(remainingTotal)} ج.م`;
+                document.getElementById('portal-paid-count').textContent = `${paidCount} / ${enriched.length}`;
+                document.getElementById('portal-remaining-count').textContent = `${remainingCount} قسط`;
+
+                document.getElementById('portal-remaining-headline').textContent = remainingCount > 0
+                    ? `باقي عليك: ${remainingCount} قسط من أصل ${enriched.length} (مسدد ${paidCount})`
+                    : `تم سداد جميع الأقساط (${enriched.length} من ${enriched.length}) بالكامل ✓`;
+                document.getElementById('portal-remaining-amount-pill').textContent = `المتبقي: ${formatMoney(remainingTotal)} ج.م`;
+
+                document.getElementById('portal-down-payment').textContent = `${formatMoney(fin.downPayment)} ج.م`;
+                document.getElementById('portal-regular-installment').textContent = `${formatMoney(c.scheduleMode === 'weekly' ? fin.weeklyInstallment : fin.monthlyInstallment)} ج.م`;
+                document.getElementById('portal-next-due').textContent = nextDueText;
+
+                const pDate = formatDateDisplay(c.createdDate || c.startDate);
+                document.getElementById('portal-purchase-date').textContent = `تاريخ الشراء: ${pDate}`;
+
+                const validProds = (Array.isArray(c.products) ? c.products : []).filter(function (p) {
+                    return p && (p.name || parseFloat(p.price) > 0);
+                });
+                document.getElementById('portal-products-list').innerHTML = validProds.length
+                    ? validProds.map(function (p, i) {
+                        return `<div class="flex flex-wrap items-center justify-between gap-2 bg-white px-3 py-2 rounded-lg border border-blue-100"><span class="font-bold leading-snug break-words min-w-0 flex-1">${i + 1}- ${p.name || 'منتج'}</span><span class="money-nowrap font-mono font-bold text-slate-800 shrink-0">${formatMoney(p.price || 0)} ج.م</span></div>`;
+                    }).join('')
+                    : `<div class="bg-white px-3 py-2 rounded-lg border border-blue-100">أجهزة وإلكترونيات (${pDate})</div>`;
+
+                document.getElementById('portal-schedule-summary').textContent = `إجمالي: ${enriched.length} • مسدد: ${paidCount} • متبقي: ${remainingCount}`;
+                document.getElementById('count-inst-all').textContent = enriched.length;
+                document.getElementById('count-inst-unpaid').textContent = remainingCount;
+                document.getElementById('count-inst-paid').textContent = paidCount;
+
+                const filteredRows = enriched.filter(function (row) {
+                    if (currentInstallmentFilter === 'unpaid') return !row.isPaid;
+                    if (currentInstallmentFilter === 'paid') return row.isPaid;
+                    return true;
+                });
+
+                const cardsContainer = document.getElementById('portal-installments-cards');
+                if (!filteredRows.length) {
+                    cardsContainer.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs font-bold text-slate-600">لا توجد أقساط مطابقة للتصنيف المختار</div>`;
+                } else {
+                    cardsContainer.innerHTML = filteredRows.map(function (it) {
+                        let badge = '<span class="money-nowrap px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">متبقي / مستحق</span>';
+                        let cardStyle = 'bg-slate-50 border-slate-200';
+                        let extraNote = '';
+
+                        if (it.isPaid) {
+                            badge = '<span class="money-nowrap px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">مدفوع ✓</span>';
+                            cardStyle = 'bg-emerald-50/60 border-emerald-200';
+                        } else if (it.paidAmt > 0) {
+                            badge = `<span class="money-nowrap px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold">مدفوع جزئي (${formatMoney(it.paidAmt)})</span>`;
+                            cardStyle = 'bg-indigo-50/50 border-indigo-200';
+                            extraNote = `<div class="text-xs font-mono font-bold text-indigo-800">متبقي من القسط: ${formatMoney(it.remAmt)} ج.م</div>`;
+                        } else if (it.isOverdue) {
+                            badge = '<span class="money-nowrap px-2.5 py-1 rounded-full bg-red-100 text-red-800 text-xs font-extrabold">متأخر</span>';
+                            cardStyle = 'bg-red-50/50 border-red-200';
+                        }
+
+                        return `
+                            <div class="p-3.5 rounded-xl border ${cardStyle} flex flex-wrap items-center justify-between gap-2.5">
+                                <div class="space-y-1 min-w-0 flex-1">
+                                    <div class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug break-words">#${it.seq} - ${it.title}</div>
+                                    <div class="text-xs font-mono text-slate-600">تاريخ الاستحقاق: ${formatDateDisplay(it.dueDate)}</div>
+                                    ${extraNote}
+                                </div>
+                                <div class="text-left space-y-1 shrink-0">
+                                    <div class="money-nowrap font-mono text-xs sm:text-sm font-extrabold text-slate-900">${formatMoney(it.amount)} ج.م</div>
+                                    <div>${badge}</div>
+                                </div>
                             </div>
-                            <div class="text-left space-y-1 shrink-0">
-                                <div class="money-nowrap font-mono text-xs sm:text-sm font-extrabold text-slate-900">${formatMoney(it.amount)} ج.م</div>
-                                <div>${badge}</div>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
+                        `;
+                    }).join('');
+                }
+            } catch (err) {
+                document.getElementById('portal-installments-cards').innerHTML =
+                    `<div class="p-4 rounded-xl bg-red-50 border border-red-200 text-center text-xs font-bold text-red-700">حدث خطأ أثناء عرض بعض تفاصيل العقد، يرجى إعادة المحاولة.</div>`;
             }
 
             syncIframeContainerHeight();
-            setTimeout(syncIframeContainerHeight, 100);
-            setTimeout(syncIframeContainerHeight, 350);
+            setTimeout(syncIframeContainerHeight, 120);
+            setTimeout(syncIframeContainerHeight, 400);
         }
 
         function lockCustomerPortalAgain() {
@@ -717,6 +788,7 @@
             document.getElementById('portal-contract-details').classList.add('hidden');
             document.getElementById('portal-auth-card').classList.remove('hidden');
             document.getElementById('portal-ref-input').value = '';
+            setPortalStatusMessage('');
             updatePortalFabVisibility(false);
             window.scrollTo({ top: 0, behavior: 'smooth' });
             syncIframeContainerHeight();
@@ -745,8 +817,14 @@
 
             const params = new URLSearchParams(window.location.search);
             const urlToken = (params.get('token') || params.get('ref') || params.get('code') || '').trim();
-            if (urlToken) {
-                document.getElementById('portal-ref-input').value = urlToken;
+            const urlNid = (params.get('nid') || '').trim();
+            const urlPhone = (params.get('phone') || '').replace(/[^0-9]/g, '');
+
+            if (urlToken) document.getElementById('portal-ref-input').value = urlToken;
+            if (urlNid) document.getElementById('portal-nid-input').value = urlNid;
+            if (urlPhone) document.getElementById('portal-phone-input').value = urlPhone;
+
+            if (urlToken || urlNid || urlPhone) {
                 verifyAndShowCustomerPortal(true);
             }
 
