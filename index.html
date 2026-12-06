@@ -2363,14 +2363,31 @@
             event.target.value = '';
         }
 
-        function getDriveDirectImageSrc(url) {
+        function extractDriveFileId(url) {
             const raw = String(url || '').trim();
             if (!raw) return '';
-            const m = raw.match(/\/d\/([a-zA-Z0-9_-]+)/) || raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-            if (m && m[1]) {
-                return `https://lh3.googleusercontent.com/d/${m[1]}`;
+            const m = raw.match(/\/d\/([a-zA-Z0-9_-]+)/) || raw.match(/[?&]id=([a-zA-Z0-9_-]+)/) || raw.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+            return (m && m[1]) ? m[1] : '';
+        }
+
+        function getDriveCandidateSources(url) {
+            const raw = String(url || '').trim();
+            if (!raw) return [];
+            if (raw.startsWith('data:image/')) return [raw];
+            const id = extractDriveFileId(raw);
+            const sources = [];
+            if (id) {
+                sources.push(`https://lh3.googleusercontent.com/d/${id}=w1600`);
+                sources.push(`https://drive.google.com/thumbnail?id=${id}&sz=w1600`);
+                sources.push(`https://drive.google.com/uc?export=view&id=${id}`);
             }
-            return raw;
+            if (!sources.includes(raw)) sources.push(raw);
+            return sources;
+        }
+
+        function getDriveDirectImageSrc(url) {
+            const list = getDriveCandidateSources(url);
+            return list.length > 0 ? list[0] : '';
         }
 
         function renderPhotoPreview(party, side, dataUrl, driveUrl) {
@@ -2381,8 +2398,11 @@
             const clearBtn = document.getElementById(`${p}-${s}-clear-photo-btn`);
             if (!box || !img || !clearBtn) return;
 
-            const directDrive = getDriveDirectImageSrc(driveUrl);
-            const displaySrc = dataUrl || directDrive;
+            const candidateSources = [];
+            if (dataUrl) candidateSources.push(dataUrl);
+            getDriveCandidateSources(driveUrl).forEach(function (src) {
+                if (!candidateSources.includes(src)) candidateSources.push(src);
+            });
 
             let linkEl = document.getElementById(`${p}-${s}-drive-link`);
             if (!linkEl && box.parentNode) {
@@ -2395,20 +2415,37 @@
                 box.parentNode.appendChild(linkEl);
             }
 
-            if (displaySrc) {
-                img.src = displaySrc;
+            let hintEl = document.getElementById(`${p}-${s}-drive-hint`);
+            if (!hintEl && box.parentNode) {
+                hintEl = document.createElement('p');
+                hintEl.id = `${p}-${s}-drive-hint`;
+                hintEl.className = 'hidden mt-1 text-[11px] font-bold text-amber-700 no-print';
+                hintEl.textContent = 'إذا لم تظهر الصورة مباشرة على اللابتوب، اضغط على رابط Google Drive بالأعلى لفتحها أو تأكد من مشاركة مجلد photo user.';
+                box.parentNode.appendChild(hintEl);
+            }
+
+            if (candidateSources.length > 0) {
+                let idx = 0;
+                img.referrerPolicy = 'no-referrer';
+                img.classList.remove('hidden');
                 img.onerror = function () {
-                    if (directDrive && img.src !== directDrive) {
-                        img.src = directDrive;
-                    } else if (driveUrl) {
+                    idx++;
+                    if (idx < candidateSources.length) {
+                        img.src = candidateSources[idx];
+                    } else {
                         img.classList.add('hidden');
+                        if (hintEl && driveUrl) hintEl.classList.remove('hidden');
                     }
                 };
                 img.onload = function () {
                     img.classList.remove('hidden');
+                    if (hintEl) hintEl.classList.add('hidden');
                 };
+                img.src = candidateSources[0];
                 box.classList.remove('hidden');
                 clearBtn.classList.remove('hidden');
+                if (hintEl) hintEl.classList.add('hidden');
+
                 if (linkEl) {
                     if (driveUrl) {
                         linkEl.href = driveUrl;
@@ -2417,23 +2454,13 @@
                         linkEl.classList.add('hidden');
                     }
                 }
-            } else if (driveUrl) {
-                img.src = '';
-                img.classList.add('hidden');
-                box.classList.remove('hidden');
-                clearBtn.classList.add('hidden');
-                if (linkEl) {
-                    linkEl.href = driveUrl;
-                    linkEl.classList.remove('hidden');
-                }
             } else {
                 img.src = '';
                 img.classList.remove('hidden');
                 box.classList.add('hidden');
                 clearBtn.classList.add('hidden');
-                if (linkEl) {
-                    linkEl.classList.add('hidden');
-                }
+                if (linkEl) linkEl.classList.add('hidden');
+                if (hintEl) hintEl.classList.add('hidden');
             }
         }
 
@@ -3187,6 +3214,10 @@
                             currentContract.client.backDriveUrl = snapshot.client.backDriveUrl || currentContract.client.backDriveUrl || '';
                             currentContract.guarantor.frontDriveUrl = snapshot.guarantor.frontDriveUrl || currentContract.guarantor.frontDriveUrl || '';
                             currentContract.guarantor.backDriveUrl = snapshot.guarantor.backDriveUrl || currentContract.guarantor.backDriveUrl || '';
+                        renderPhotoPreview('client', 'front', currentContract.client.photoData || '', currentContract.client.frontDriveUrl || '');
+                        renderPhotoPreview('client', 'back', currentContract.client.backPhotoData || '', currentContract.client.backDriveUrl || '');
+                        renderPhotoPreview('guarantor', 'front', currentContract.guarantor.photoData || '', currentContract.guarantor.frontDriveUrl || '');
+                        renderPhotoPreview('guarantor', 'back', currentContract.guarantor.backPhotoData || '', currentContract.guarantor.backDriveUrl || '');
                         }
                     }
                     pushSingleContractToCloud(snapshot, Boolean(silent));
