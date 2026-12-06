@@ -2140,7 +2140,17 @@
             event.target.value = '';
         }
 
-        function renderPhotoPreview(party, side, dataUrl) {
+        function getDriveDirectImageSrc(url) {
+            const raw = String(url || '').trim();
+            if (!raw) return '';
+            const m = raw.match(/\/d\/([a-zA-Z0-9_-]+)/) || raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+            if (m && m[1]) {
+                return `https://lh3.googleusercontent.com/d/${m[1]}`;
+            }
+            return raw;
+        }
+
+        function renderPhotoPreview(party, side, dataUrl, driveUrl) {
             const p = party === 'guarantor' ? 'guarantor' : 'client';
             const s = side === 'back' ? 'back' : 'front';
             const box = document.getElementById(`${p}-${s}-photo-box`);
@@ -2148,14 +2158,59 @@
             const clearBtn = document.getElementById(`${p}-${s}-clear-photo-btn`);
             if (!box || !img || !clearBtn) return;
 
-            if (dataUrl) {
-                img.src = dataUrl;
+            const directDrive = getDriveDirectImageSrc(driveUrl);
+            const displaySrc = dataUrl || directDrive;
+
+            let linkEl = document.getElementById(`${p}-${s}-drive-link`);
+            if (!linkEl && box.parentNode) {
+                linkEl = document.createElement('a');
+                linkEl.id = `${p}-${s}-drive-link`;
+                linkEl.target = '_blank';
+                linkEl.rel = 'noopener noreferrer';
+                linkEl.className = 'hidden mt-2 inline-flex items-center gap-1 text-xs font-extrabold text-blue-700 hover:underline no-print';
+                linkEl.textContent = 'فتح الصورة في Google Drive (photo user) ↗';
+                box.parentNode.appendChild(linkEl);
+            }
+
+            if (displaySrc) {
+                img.src = displaySrc;
+                img.onerror = function () {
+                    if (directDrive && img.src !== directDrive) {
+                        img.src = directDrive;
+                    } else if (driveUrl) {
+                        img.classList.add('hidden');
+                    }
+                };
+                img.onload = function () {
+                    img.classList.remove('hidden');
+                };
                 box.classList.remove('hidden');
                 clearBtn.classList.remove('hidden');
+                if (linkEl) {
+                    if (driveUrl) {
+                        linkEl.href = driveUrl;
+                        linkEl.classList.remove('hidden');
+                    } else {
+                        linkEl.classList.add('hidden');
+                    }
+                }
+            } else if (driveUrl) {
+                img.src = '';
+                img.classList.add('hidden');
+                box.classList.remove('hidden');
+                clearBtn.classList.add('hidden');
+                if (linkEl) {
+                    linkEl.href = driveUrl;
+                    linkEl.classList.remove('hidden');
+                }
             } else {
                 img.src = '';
+                img.classList.remove('hidden');
                 box.classList.add('hidden');
                 clearBtn.classList.add('hidden');
+                if (linkEl) {
+                    linkEl.classList.add('hidden');
+                }
             }
         }
 
@@ -2332,15 +2387,15 @@
             document.getElementById('client-national-id').value = currentContract.client.nationalId || '';
             document.getElementById('client-mobile-1').value = currentContract.client.mobile1 || '';
             document.getElementById('client-mobile-2').value = currentContract.client.mobile2 || '';
-            renderPhotoPreview('client', 'front', currentContract.client.photoData || '');
-            renderPhotoPreview('client', 'back', currentContract.client.backPhotoData || '');
+            renderPhotoPreview('client', 'front', currentContract.client.photoData || '', currentContract.client.frontDriveUrl || '');
+            renderPhotoPreview('client', 'back', currentContract.client.backPhotoData || '', currentContract.client.backDriveUrl || '');
 
             document.getElementById('guarantor-fullname').value = currentContract.guarantor.name || '';
             document.getElementById('guarantor-national-id').value = currentContract.guarantor.nationalId || '';
             document.getElementById('guarantor-mobile-1').value = currentContract.guarantor.mobile1 || '';
             document.getElementById('guarantor-mobile-2').value = currentContract.guarantor.mobile2 || '';
-            renderPhotoPreview('guarantor', 'front', currentContract.guarantor.photoData || '');
-            renderPhotoPreview('guarantor', 'back', currentContract.guarantor.backPhotoData || '');
+            renderPhotoPreview('guarantor', 'front', currentContract.guarantor.photoData || '', currentContract.guarantor.frontDriveUrl || '');
+            renderPhotoPreview('guarantor', 'back', currentContract.guarantor.backPhotoData || '', currentContract.guarantor.backDriveUrl || '');
 
             document.getElementById('down-payment-input').value = currentContract.downPayment || 0;
             const startIso = currentContract.startDate || getNextMonthIsoDate();
@@ -3463,6 +3518,26 @@
             const collModal = document.getElementById('collections-modal');
             if (collModal && !collModal.classList.contains('hidden')) {
                 renderCollectionsList();
+            }
+
+            if (currentContract && currentContract.contractCode && mergedMap.has(currentContract.contractCode)) {
+                const updatedActive = mergedMap.get(currentContract.contractCode);
+                currentContract.client = Object.assign({}, updatedActive.client || {}, {
+                    photoData: currentContract.client.photoData || (updatedActive.client && updatedActive.client.photoData) || '',
+                    backPhotoData: currentContract.client.backPhotoData || (updatedActive.client && updatedActive.client.backPhotoData) || '',
+                    frontDriveUrl: (updatedActive.client && updatedActive.client.frontDriveUrl) || currentContract.client.frontDriveUrl || '',
+                    backDriveUrl: (updatedActive.client && updatedActive.client.backDriveUrl) || currentContract.client.backDriveUrl || ''
+                });
+                currentContract.guarantor = Object.assign({}, updatedActive.guarantor || {}, {
+                    photoData: currentContract.guarantor.photoData || (updatedActive.guarantor && updatedActive.guarantor.photoData) || '',
+                    backPhotoData: currentContract.guarantor.backPhotoData || (updatedActive.guarantor && updatedActive.guarantor.backPhotoData) || '',
+                    frontDriveUrl: (updatedActive.guarantor && updatedActive.guarantor.frontDriveUrl) || currentContract.guarantor.frontDriveUrl || '',
+                    backDriveUrl: (updatedActive.guarantor && updatedActive.guarantor.backDriveUrl) || currentContract.guarantor.backDriveUrl || ''
+                });
+                renderPhotoPreview('client', 'front', currentContract.client.photoData || '', currentContract.client.frontDriveUrl || '');
+                renderPhotoPreview('client', 'back', currentContract.client.backPhotoData || '', currentContract.client.backDriveUrl || '');
+                renderPhotoPreview('guarantor', 'front', currentContract.guarantor.photoData || '', currentContract.guarantor.frontDriveUrl || '');
+                renderPhotoPreview('guarantor', 'back', currentContract.guarantor.backPhotoData || '', currentContract.guarantor.backDriveUrl || '');
             }
         }
 
