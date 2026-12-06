@@ -1200,9 +1200,14 @@
         const DEFAULT_CLOUD_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbykVh23CAupsNt0hEbKtx9aHzOANK8lnZcwFIT2G37XgogTi57bcErX728M1VGZOsdc/exec';
         const DEFAULT_PORTAL_BASE_URL = 'https://ma67893-ops.github.io/pure-store/';
         const CUSTOMER_IDS_DRIVE_FOLDER = 'photo user';
+        const CLOUD_API_SECRET_KEY = 'PureStore2026Secret';
 
         function getActiveWebhookUrl() {
             const saved = (localStorage.getItem(WEBHOOK_STORAGE_KEY) || '').trim();
+            if (saved && saved !== DEFAULT_CLOUD_WEBHOOK_URL && saved.includes('script.google.com/macros/s/')) {
+                localStorage.setItem(WEBHOOK_STORAGE_KEY, DEFAULT_CLOUD_WEBHOOK_URL);
+                return DEFAULT_CLOUD_WEBHOOK_URL;
+            }
             if (saved) return saved;
             localStorage.setItem(WEBHOOK_STORAGE_KEY, DEFAULT_CLOUD_WEBHOOK_URL);
             return DEFAULT_CLOUD_WEBHOOK_URL;
@@ -2955,6 +2960,7 @@
             const webhookUrl = getActiveWebhookUrl();
             if (!webhookUrl) return;
             const payload = Object.assign({
+                apiKey: CLOUD_API_SECRET_KEY,
                 action: actionName || 'site_action',
                 targetFolderName: 'photo user',
                 contractCode: (currentContract && currentContract.contractCode) || '',
@@ -3071,6 +3077,7 @@
             if (!hasAny) return { uploaded: false };
 
             const payload = {
+                apiKey: CLOUD_API_SECRET_KEY,
                 action: 'saveContractWithIds',
                 targetFolderName: 'photo user',
                 folderName: 'photo user',
@@ -3162,6 +3169,7 @@
 
             if (hasPendingIdImagesInContract(snapshot)) {
                 setCloudSyncBadge('جاري رفع البطايق لـ Drive...', 'syncing');
+                pushSingleContractToCloud(snapshot, true);
                 uploadIdImagesToDriveFolder(snapshot, Boolean(silent)).then(function (upRes) {
                     if (upRes && upRes.uploaded) {
                         const updatedList = readSavedContracts().map(function (item) {
@@ -3174,6 +3182,12 @@
                             return copy;
                         });
                         writeSavedContracts(updatedList);
+                        if (currentContract.contractCode === snapshot.contractCode) {
+                            currentContract.client.frontDriveUrl = snapshot.client.frontDriveUrl || currentContract.client.frontDriveUrl || '';
+                            currentContract.client.backDriveUrl = snapshot.client.backDriveUrl || currentContract.client.backDriveUrl || '';
+                            currentContract.guarantor.frontDriveUrl = snapshot.guarantor.frontDriveUrl || currentContract.guarantor.frontDriveUrl || '';
+                            currentContract.guarantor.backDriveUrl = snapshot.guarantor.backDriveUrl || currentContract.guarantor.backDriveUrl || '';
+                        }
                     }
                     pushSingleContractToCloud(snapshot, Boolean(silent));
                 });
@@ -3608,6 +3622,7 @@
                 mode: 'no-cors',
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                 body: JSON.stringify({
+                    apiKey: CLOUD_API_SECRET_KEY,
                     action: eventAction || 'upsert_contract',
                     targetFolderName: 'photo user',
                     contractCode: lightweightContract.contractCode,
@@ -3638,6 +3653,7 @@
                 mode: 'no-cors',
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                 body: JSON.stringify({
+                    apiKey: CLOUD_API_SECRET_KEY,
                     action: 'delete_contract',
                     contractCode: contractCode
                 })
@@ -3656,6 +3672,7 @@
                 mode: 'no-cors',
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                 body: JSON.stringify({
+                    apiKey: CLOUD_API_SECRET_KEY,
                     action: 'sync_all',
                     contracts: contracts
                 })
@@ -3767,7 +3784,7 @@
 
             try {
                 const sep = webhookUrl.includes('?') ? '&' : '?';
-                const res = await fetch(`${webhookUrl}${sep}action=list&t=${Date.now()}`, {
+                const res = await fetch(`${webhookUrl}${sep}action=list&key=${encodeURIComponent(CLOUD_API_SECRET_KEY)}&t=${Date.now()}`, {
                     method: 'GET',
                     cache: 'no-store'
                 });
