@@ -556,7 +556,7 @@
                 <span class="w-9 h-9 rounded-xl bg-blue-600 text-white font-extrabold flex items-center justify-center shadow-sm">1</span>
                 <div>
                     <h2 class="text-base sm:text-lg font-extrabold text-slate-900">أولاً: بيانات العميل</h2>
-                    <p class="text-xs text-slate-500 no-print">الاسم الكامل، الرقم القومي، أرقام الموبايل، وصورة وجه وظهر البطاقة الشخصية (تُرفع تلقائياً إلى مجلد بطايق العملاء في Google Drive)</p>
+                    <p class="text-xs text-slate-500 no-print">الاسم الكامل، الرقم القومي، أرقام الموبايل، وصورة وجه وظهر البطاقة الشخصية (تُرفع تلقائياً إلى مجلد photo user في Google Drive)</p>
                 </div>
             </div>
 
@@ -638,7 +638,7 @@
                 <span class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-extrabold flex items-center justify-center shadow-sm">2</span>
                 <div>
                     <h2 class="text-base sm:text-lg font-extrabold text-slate-900">ثانياً: بيانات الضامن</h2>
-                    <p class="text-xs text-slate-500 no-print">الاسم الكامل، الرقم القومي، أرقام الموبايل، وصورة وجه وظهر البطاقة الشخصية (تُرفع تلقائياً إلى مجلد بطايق العملاء في Google Drive)</p>
+                    <p class="text-xs text-slate-500 no-print">الاسم الكامل، الرقم القومي، أرقام الموبايل، وصورة وجه وظهر البطاقة الشخصية (تُرفع تلقائياً إلى مجلد photo user في Google Drive)</p>
                 </div>
             </div>
 
@@ -1164,7 +1164,7 @@
         const AUTO_WA_STORAGE_KEY = 'pure_store_auto_whatsapp_v1';
         const DEFAULT_CLOUD_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbymkZtIBJnZAGNWYoPAaVgRhaBD2YMnYREn14mcxFEvxasyeLGsKzA69RV8Hw_SHfZBXQ/exec';
         const DEFAULT_PORTAL_BASE_URL = 'https://ma67893-ops.github.io/pure-store/';
-        const CUSTOMER_IDS_DRIVE_FOLDER = 'بطايق العملاء';
+        const CUSTOMER_IDS_DRIVE_FOLDER = 'photo user';
 
         function getActiveWebhookUrl() {
             const saved = (localStorage.getItem(WEBHOOK_STORAGE_KEY) || '').trim();
@@ -1949,6 +1949,7 @@
             closeEditInstallmentModal();
             recalculateContract();
             persistContractToLocalAndCloud(currentContract);
+            notifyDriveAction('edit_installment', { seq: seq, title: titleVal, amount: amountVal, dueDate: dateIsoVal, markedPaid: markedPaid });
             showToast(`تم تعديل القسط #${seq} وحفظ التغييرات بنجاح`, 'success');
         }
 
@@ -2067,6 +2068,7 @@
             recalculateContract();
             persistContractToLocalAndCloud(currentContract);
 
+            notifyDriveAction('partial_payment', { seq: seq, amount: appliedAmount, date: payDate, completed: completedNow });
             showToast(
                 completedNow
                     ? `تم تنزيل دفعة ${formatMoney(appliedAmount)} ج.م واكتمل سداد القسط بالكامل ✓`
@@ -2127,7 +2129,7 @@
                         renderPhotoPreview(party, cardSide, compressed);
                         const sideLabel = cardSide === 'back' ? 'ظهر البطاقة' : 'وجه البطاقة';
                         const partyLabel = party === 'guarantor' ? 'الضامن' : 'العميل';
-                        showToast(`تم إرفاق صورة ${sideLabel} لـ ${partyLabel} (ستُرفع لمجلد "${CUSTOMER_IDS_DRIVE_FOLDER}" عند حفظ العقد)`, 'success');
+                        showToast(`تم إرفاق صورة ${sideLabel} لـ ${partyLabel} (ستُرفع لمجلد "photo user" عند حفظ العقد)`, 'success');
                     } catch (err) {
                         showToast('تعذر معالجة الصورة، حاول مرة أخرى', 'error');
                     }
@@ -2667,11 +2669,32 @@
             persistContractToLocalAndCloud(currentContract);
 
             if (isPaid && item) {
+                notifyDriveAction('full_installment_paid', { seq: seq, title: item.title, amount: item.amount });
                 showToast(`تم تسجيل سداد (${item.title}) وإصدار الإيصال`, 'success');
                 openPaymentReceiptForItem(currentContract, item, true, item.amount);
             } else {
                 showToast('تم تحديث حالة القسط وحفظها', 'info');
             }
+        }
+
+
+        function notifyDriveAction(actionName, extraData) {
+            const webhookUrl = getActiveWebhookUrl();
+            if (!webhookUrl) return;
+            const payload = Object.assign({
+                action: actionName || 'site_action',
+                targetFolderName: 'photo user',
+                contractCode: (currentContract && currentContract.contractCode) || '',
+                clientName: (currentContract && currentContract.client && currentContract.client.name) || '',
+                timestamp: new Date().toISOString()
+            }, extraData || {});
+
+            fetch(webhookUrl, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+            }).catch(function () {});
         }
 
         function persistContractToLocalAndCloud(contractToSave) {
@@ -2776,7 +2799,8 @@
 
             const payload = {
                 action: 'saveContractWithIds',
-                targetFolderName: CUSTOMER_IDS_DRIVE_FOLDER,
+                targetFolderName: 'photo user',
+                folderName: 'photo user',
                 contractCode: contractObj.contractCode,
                 clientName: cl.name || 'عميل',
                 clientNationalId: cl.nationalId || '',
@@ -2804,7 +2828,7 @@
                     if (data.guarantorFrontUrl) contractObj.guarantor.frontDriveUrl = data.guarantorFrontUrl;
                     if (data.guarantorBackUrl) contractObj.guarantor.backDriveUrl = data.guarantorBackUrl;
                     if (!silent) {
-                        showToast(`تم رفع صور البطايق إلى مجلد "${CUSTOMER_IDS_DRIVE_FOLDER}" على Google Drive ✓`, 'success');
+                        showToast(`تم رفع صور البطايق إلى مجلد "photo user" على Google Drive ✓`, 'success');
                     }
                     return { uploaded: true, data: data };
                 }
@@ -2817,7 +2841,7 @@
                         body: JSON.stringify(payload)
                     });
                     if (!silent) {
-                        showToast(`تم إرسال صور البطايق للرفع في مجلد "${CUSTOMER_IDS_DRIVE_FOLDER}" على Google Drive`, 'info');
+                        showToast(`تم إرسال صور البطايق للرفع في مجلد "photo user" على Google Drive`, 'info');
                     }
                     return { uploaded: true, opaque: true };
                 } catch (e2) {
@@ -2902,6 +2926,7 @@
                         badge.className = 'px-3 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold';
                         badge.textContent = 'مسودة غير محفوظة';
                     }
+                    notifyDriveAction('new_contract_started', { newContractCode: currentContract.contractCode });
                     showToast(`تم تجهيز عقد جديد برقم ${currentContract.contractCode}`, 'info');
                 }
             );
@@ -2947,6 +2972,7 @@
                     renderCollectionsList();
                     renderMonthlyCollectionSummary();
                     deleteContractFromCloud(contractCode);
+                    notifyDriveAction('delete_contract_action', { deletedCode: contractCode });
                     showToast(`تم حذف العقد ${contractCode}`, 'info');
                 }
             );
@@ -3297,7 +3323,7 @@
             return slim;
         }
 
-        function pushSingleContractToCloud(contractObj, silent) {
+        function pushSingleContractToCloud(contractObj, silent, eventAction) {
             const webhookUrl = getActiveWebhookUrl();
             if (!webhookUrl) return;
 
@@ -3309,9 +3335,13 @@
                 mode: 'no-cors',
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                 body: JSON.stringify({
-                    action: 'upsert_contract',
+                    action: eventAction || 'upsert_contract',
+                    targetFolderName: 'photo user',
                     contractCode: lightweightContract.contractCode,
-                    contract: lightweightContract
+                    client: lightweightContract.client,
+                    guarantor: lightweightContract.guarantor,
+                    contract: lightweightContract,
+                    syncedAt: new Date().toISOString()
                 })
             }).then(function () {
                 setCloudSyncBadge('مزامنة الموبايل واللاب: متزامن ✓', 'ok');
@@ -4136,6 +4166,7 @@
             const dateEl = document.getElementById('print-date');
             if (codeEl) codeEl.textContent = currentContract.contractCode;
             if (dateEl) dateEl.textContent = formatDateDisplay(currentContract.createdDate || getTodayIsoLocal());
+            notifyDriveAction('print_contract', { printedCode: currentContract.contractCode });
             window.print();
         }
     </script>
