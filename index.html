@@ -16,7 +16,6 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
-            darkMode: 'class',
             theme: {
                 extend: {
                     fontFamily: {
@@ -90,86 +89,6 @@
                 font-size: 10pt !important;
             }
         }
-    
-        /* Dark Mode Support */
-        html.dark, html.dark body {
-            background-color: #0b1120 !important;
-            color: #e2e8f0 !important;
-        }
-        html.dark .bg-white {
-            background-color: #111827 !important;
-            color: #e2e8f0 !important;
-        }
-        html.dark .bg-slate-50 {
-            background-color: #0f172a !important;
-        }
-        html.dark .bg-slate-100 {
-            background-color: #1e293b !important;
-            color: #e2e8f0 !important;
-        }
-        html.dark .bg-slate-200 {
-            background-color: #334155 !important;
-            color: #f1f5f9 !important;
-        }
-        html.dark .text-slate-900, html.dark .text-slate-800 {
-            color: #f8fafc !important;
-        }
-        html.dark .text-slate-700, html.dark .text-slate-600 {
-            color: #cbd5e1 !important;
-        }
-        html.dark .text-slate-500, html.dark .text-slate-400 {
-            color: #94a3b8 !important;
-        }
-        html.dark .border-slate-100, html.dark .border-slate-200, html.dark .border-slate-300 {
-            border-color: #1e293b !important;
-        }
-        html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
-        html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
-            border-color: #1e293b !important;
-        }
-        html.dark input:not([type="checkbox"]):not([type="radio"]):not(.calendar-picker-overlay-input),
-        html.dark select,
-        html.dark textarea {
-            background-color: #0f172a !important;
-            color: #f8fafc !important;
-            border-color: #334155 !important;
-        }
-        html.dark input::placeholder,
-        html.dark textarea::placeholder {
-            color: #64748b !important;
-        }
-        html.dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.14) !important; }
-        html.dark .text-emerald-800, html.dark .text-emerald-700 { color: #6ee7b7 !important; }
-        html.dark .border-emerald-200 { border-color: rgba(16, 185, 129, 0.3) !important; }
-        html.dark .bg-amber-50 { background-color: rgba(245, 158, 11, 0.14) !important; }
-        html.dark .text-amber-800, html.dark .text-amber-700 { color: #fcd34d !important; }
-        html.dark .border-amber-200 { border-color: rgba(245, 158, 11, 0.3) !important; }
-        html.dark .bg-blue-50 { background-color: rgba(59, 130, 246, 0.14) !important; }
-        html.dark .text-blue-800, html.dark .text-blue-700 { color: #93c5fd !important; }
-        html.dark .border-blue-200 { border-color: rgba(59, 130, 246, 0.3) !important; }
-        html.dark .bg-red-50 { background-color: rgba(239, 68, 68, 0.14) !important; }
-        html.dark .text-red-800, html.dark .text-red-700 { color: #fca5a5 !important; }
-        html.dark .border-red-200 { border-color: rgba(239, 68, 68, 0.3) !important; }
-
-        /* Sticky Save Contract Bar */
-        #sticky-save-contract-bar {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            z-index: 35;
-            backdrop-filter: blur(10px);
-        }
-        html.dark #sticky-save-contract-bar {
-            background-color: rgba(15, 23, 42, 0.94);
-            border-top-color: #1e293b;
-        }
-        @media print {
-            #sticky-save-contract-bar {
-                display: none !important;
-            }
-        }
-
     </style>
 </head>
 <body class="min-h-screen pb-10">
@@ -185,35 +104,16 @@
                 </div>
             </div>
 
-            <div id="admin-old-pass-wrap" class="hidden">
-                <label for="admin-old-pass-input" class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور القديمة</label>
-                <input type="password" id="admin-old-pass-input" autocomplete="current-password" placeholder="أدخل كلمة المرور الحالية أولاً..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-slate-900">
-            </div>
-
             <div id="admin-setup-confirm-wrap" class="hidden">
                 <label for="admin-pass-confirm-input" class="block text-xs font-bold text-slate-700 mb-1">تأكيد كلمة المرور الجديدة</label>
                 <input type="password" id="admin-pass-confirm-input" autocomplete="new-password" placeholder="أعد كتابة كلمة المرور" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-slate-900">
             </div>
 
-            <div id="admin-main-pass-wrap">
+            <div>
                 <label id="admin-pass-label" for="admin-pass-input" class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور</label>
                 <input type="password" id="admin-pass-input" autocomplete="current-password" placeholder="أدخل كلمة المرور..." onkeydown="if(event.key==='Enter'){submitAdminLockForm();}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-slate-900">
+                <p id="admin-lock-error" class="hidden text-xs font-bold text-red-600 mt-1.5"></p>
             </div>
-
-            <div id="admin-otp-step-wrap" class="hidden space-y-2.5 bg-amber-50/80 border border-amber-200 rounded-xl p-3.5">
-                <div class="flex items-center justify-between gap-2">
-                    <label for="admin-otp-input" class="block text-xs font-extrabold text-amber-900">رمز التحقق (OTP من 6 أرقام)</label>
-                    <span id="admin-otp-timer" class="text-[11px] font-mono font-extrabold text-red-700 bg-white px-2 py-0.5 rounded border border-amber-200">05:00</span>
-                </div>
-                <p id="admin-otp-info" class="text-[11px] text-slate-700 leading-relaxed">تم إرسال رمز تحقق مكون من 6 أرقام إلى بريدك الإلكتروني <strong>ma67893@gmail.com</strong>.</p>
-                <input type="text" id="admin-otp-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" onkeydown="if(event.key==='Enter'){submitAdminLockForm();}" class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 bg-white text-center text-base font-mono tracking-[0.35em] font-extrabold focus:outline-none focus:ring-2 focus:ring-amber-600">
-                <div class="flex items-center justify-between">
-                    <span class="text-[11px] text-slate-500">لم يصلك الرمز؟</span>
-                    <button type="button" id="admin-resend-otp-btn" onclick="resendAdminChangePasswordOtp()" class="text-xs font-extrabold text-blue-700 hover:underline">إعادة إرسال الرمز</button>
-                </div>
-            </div>
-
-            <p id="admin-lock-error" class="hidden text-xs font-bold text-red-600 mt-1"></p>
 
             <div class="flex items-center justify-between gap-2 pt-1">
                 <button type="button" id="admin-change-pass-btn" onclick="openChangeAdminPasswordMode()" class="text-xs font-bold text-slate-500 hover:text-slate-800 underline">تغيير كلمة المرور</button>
@@ -530,10 +430,6 @@
                 <button type="button" onclick="lockAdminSessionNow()" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-red-600/90 hover:bg-red-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1 shadow transition" title="قفل الجلسة وطلب كلمة المرور">
                     <span>قفل</span>
                 </button>
-                <button type="button" id="theme-toggle-btn" onclick="toggleThemeMode()" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs sm:text-sm font-bold flex items-center gap-1.5 border border-slate-700 transition" title="تبديل الوضع الليلي / النهاري">
-                    <span id="theme-toggle-icon">🌙</span>
-                    <span id="theme-toggle-label">ليلي</span>
-                </button>
             </div>
         </div>
     </header>
@@ -547,10 +443,6 @@
                     <h2 class="text-lg sm:text-xl font-extrabold">Pure store . للاجهزة الكهربائية والموبايلات</h2>
                     <p class="text-xs sm:text-sm text-slate-300 mt-0.5">بوابة متابعة الأقساط الخاصة بالعميل — عرض فقط بدون تعديل</p>
                 </div>
-                <button type="button" onclick="toggleThemeMode()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-bold flex items-center gap-1.5 border border-slate-700 transition">
-                    <span class="portal-theme-icon">🌙</span>
-                    <span class="portal-theme-label">تبديل الوضع</span>
-                </button>
             </div>
             <span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-bold">قراءة فقط</span>
         </div>
@@ -658,7 +550,7 @@
     </div>
 
     <!-- المحتوى الرئيسي للإدارة -->
-    <main id="admin-main-container" class="hidden max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 mt-4 pb-24 space-y-6 print-sheet">
+    <main id="admin-main-container" class="hidden max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 mt-4 space-y-6 print-sheet">
 
         <!-- شريط حالة العقد السريع والملاحة بين الأقسام -->
         <div class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-2.5 no-print">
@@ -1164,27 +1056,6 @@
         </section>
     </main>
 
-    <!-- شريط حفظ العقد الثابت أسفل الشاشة -->
-    <div id="sticky-save-contract-bar" class="hidden bg-white/95 border-t border-slate-200 shadow-[0_-6px_20px_rgba(15,23,42,0.12)] no-print">
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2 min-w-0">
-                <span class="text-xs font-bold text-slate-500">العقد الحالي:</span>
-                <span id="sticky-contract-code" class="text-xs sm:text-sm font-extrabold font-mono text-slate-900">---</span>
-                <span id="sticky-contract-total" class="hidden sm:inline text-xs font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200">0 ج.م</span>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-                <button type="button" onclick="startFreshContract()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold border border-slate-200 transition">
-                    عقد جديد
-                </button>
-                <button type="button" id="sticky-save-contract-btn" onclick="saveContractRecord(false)" class="px-4 sm:px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
-                    <span>حفظ العقد</span>
-                </button>
-            </div>
-        </div>
-    </div>
-
-
     <script>
         const PURE_STORE_LOGO_DATA_URL = "data:image/jpeg;base64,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";
         let deferredPwaPrompt = null;
@@ -1589,86 +1460,9 @@
         }
 
 
-        const THEME_MODE_STORAGE_KEY = 'pure_store_theme_mode_v1'; // 'light' | 'dark'
         const ADMIN_PASS_HASH_KEY = 'pure_store_admin_pass_hash_v1';
         const ADMIN_SESSION_UNLOCKED_KEY = 'pure_store_admin_unlocked_v1';
-        const ADMIN_OTP_EMAIL = 'ma67893@gmail.com';
-        const ADMIN_OTP_TTL_MS = 5 * 60 * 1000; // 5 دقائق صلاحية رمز التحقق
-
-        let adminLockMode = 'login'; // 'setup' | 'login' | 'change_pass' | 'change_otp'
-        let pendingPasswordChange = {
-            newPassHash: '',
-            otpHash: '',
-            expiresAt: 0
-        };
-        let otpCountdownInterval = null;
-
-        function getSavedThemeMode() {
-            const saved = localStorage.getItem(THEME_MODE_STORAGE_KEY);
-            return saved === 'dark' ? 'dark' : 'light';
-        }
-
-        function applyThemeMode(mode, persist) {
-            const cleanMode = mode === 'dark' ? 'dark' : 'light';
-            const htmlEl = document.documentElement;
-            if (cleanMode === 'dark') {
-                htmlEl.classList.add('dark');
-            } else {
-                htmlEl.classList.remove('dark');
-            }
-            if (persist) {
-                localStorage.setItem(THEME_MODE_STORAGE_KEY, cleanMode);
-            }
-
-            const metaTheme = document.querySelector('meta[name="theme-color"]');
-            if (metaTheme) {
-                metaTheme.setAttribute('content', cleanMode === 'dark' ? '#0b1120' : '#0f172a');
-            }
-
-            const iconEl = document.getElementById('theme-toggle-icon');
-            const labelEl = document.getElementById('theme-toggle-label');
-            const isDark = cleanMode === 'dark';
-            if (iconEl) iconEl.textContent = isDark ? '☀️' : '🌙';
-            if (labelEl) labelEl.textContent = isDark ? 'نهاري' : 'ليلي';
-
-            document.querySelectorAll('.portal-theme-icon').forEach(function (el) {
-                el.textContent = isDark ? '☀️' : '🌙';
-            });
-            document.querySelectorAll('.portal-theme-label').forEach(function (el) {
-                el.textContent = isDark ? 'وضع نهاري' : 'وضع ليلي';
-            });
-        }
-
-        function toggleThemeMode() {
-            const current = getSavedThemeMode();
-            applyThemeMode(current === 'dark' ? 'light' : 'dark', true);
-            showToast(current === 'dark' ? 'تم التفعيل إلى الوضع النهاري وحفظ الاختيار' : 'تم التفعيل إلى الوضع الليلي وحفظ الاختيار', 'info');
-        }
-
-        function syncStickySaveContractBar() {
-            const bar = document.getElementById('sticky-save-contract-bar');
-            const adminMain = document.getElementById('admin-main-container');
-            if (!bar) return;
-
-            const isUnlocked = isAdminUnlockedThisSession() && Boolean(localStorage.getItem(ADMIN_PASS_HASH_KEY));
-            const mainVisible = adminMain && !adminMain.classList.contains('hidden');
-
-            if (!isPortalRouteActive() && isUnlocked && mainVisible) {
-                bar.classList.remove('hidden');
-            } else {
-                bar.classList.add('hidden');
-            }
-
-            const codeEl = document.getElementById('sticky-contract-code');
-            const totalEl = document.getElementById('sticky-contract-total');
-            if (codeEl && currentContract) {
-                codeEl.textContent = currentContract.contractCode || '---';
-            }
-            if (totalEl && currentContract) {
-                const fin = computeContractFinancials(currentContract);
-                totalEl.textContent = formatMoney(fin.totalWithInterest) + ' ج.م';
-            }
-        }
+        let adminLockMode = 'login'; // 'setup' | 'login' | 'change'
 
         async function hashPasscodeSha256(plainText) {
             const clean = String(plainText || '');
@@ -1686,70 +1480,6 @@
                 h = Math.imul(h, 16777619);
             }
             return 'fnv_' + (h >>> 0).toString(16);
-        }
-
-        function generateSixDigitOtp() {
-            if (window.crypto && window.crypto.getRandomValues) {
-                const arr = new Uint32Array(1);
-                window.crypto.getRandomValues(arr);
-                return String(100000 + (arr[0] % 900000));
-            }
-            return String(Math.floor(100000 + Math.random() * 900000));
-        }
-
-        function clearOtpCountdown() {
-            if (otpCountdownInterval) {
-                clearInterval(otpCountdownInterval);
-                otpCountdownInterval = null;
-            }
-        }
-
-        function startOtpCountdown(expiresAt) {
-            clearOtpCountdown();
-            const timerEl = document.getElementById('admin-otp-timer');
-            function tick() {
-                const remMs = Math.max(0, expiresAt - Date.now());
-                const totalSec = Math.ceil(remMs / 1000);
-                const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
-                const secs = String(totalSec % 60).padStart(2, '0');
-                if (timerEl) {
-                    timerEl.textContent = `${mins}:${secs}`;
-                }
-                if (remMs <= 0) {
-                    clearOtpCountdown();
-                }
-            }
-            tick();
-            otpCountdownInterval = setInterval(tick, 1000);
-        }
-
-        async function requestAdminOtpViaAppsScript(otpCode, expiresAt) {
-            const webhookUrl = getActiveWebhookUrl();
-            if (!webhookUrl) {
-                throw new Error('رابط Google Apps Script غير مضبوط');
-            }
-            const ttlMinutes = Math.max(1, Math.round(ADMIN_OTP_TTL_MS / 60000));
-            const res = await fetch(webhookUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify({
-                    apiKey: CLOUD_API_SECRET_KEY,
-                    action: 'send_admin_otp',
-                    email: ADMIN_OTP_EMAIL,
-                    otpCode: otpCode,
-                    ttlMinutes: ttlMinutes,
-                    expiresAt: new Date(expiresAt).toISOString(),
-                    storeName: 'Pure store . للاجهزة الكهربائية والموبايلات'
-                })
-            });
-            if (!res.ok) {
-                throw new Error(`فشل الاتصال بالخادم (${res.status})`);
-            }
-            const data = await res.json();
-            if (!data || data.ok === false) {
-                throw new Error((data && data.error) || 'تعذر إرسال رمز التحقق عبر البريد الإلكتروني');
-            }
-            return data;
         }
 
         function isPortalRouteActive() {
@@ -1775,29 +1505,19 @@
                 sessionStorage.removeItem(ADMIN_SESSION_UNLOCKED_KEY);
                 if (adminMain) adminMain.classList.add('hidden');
             }
-            syncStickySaveContractBar();
         }
 
         function showAdminLockModal(mode) {
             if (isPortalRouteActive()) return;
             const hasPass = Boolean(localStorage.getItem(ADMIN_PASS_HASH_KEY));
-            if (mode === 'change') {
-                adminLockMode = hasPass ? 'change_pass' : 'setup';
-            } else {
-                adminLockMode = mode || (hasPass ? 'login' : 'setup');
-            }
+            adminLockMode = mode || (hasPass ? 'login' : 'setup');
 
             const modal = document.getElementById('admin-lock-modal');
             const subtitle = document.getElementById('admin-lock-subtitle');
-            const oldPassWrap = document.getElementById('admin-old-pass-wrap');
-            const oldPassInp = document.getElementById('admin-old-pass-input');
-            const mainPassWrap = document.getElementById('admin-main-pass-wrap');
             const label = document.getElementById('admin-pass-label');
             const passInp = document.getElementById('admin-pass-input');
             const confirmWrap = document.getElementById('admin-setup-confirm-wrap');
             const confirmInp = document.getElementById('admin-pass-confirm-input');
-            const otpWrap = document.getElementById('admin-otp-step-wrap');
-            const otpInp = document.getElementById('admin-otp-input');
             const errEl = document.getElementById('admin-lock-error');
             const changeBtn = document.getElementById('admin-change-pass-btn');
             const cancelBtn = document.getElementById('admin-cancel-pass-btn');
@@ -1806,53 +1526,27 @@
             if (!modal) return;
             errEl.classList.add('hidden');
             errEl.textContent = '';
-
-            if (adminLockMode !== 'change_otp') {
-                oldPassInp.value = '';
-                passInp.value = '';
-                confirmInp.value = '';
-                otpInp.value = '';
-            }
+            passInp.value = '';
+            confirmInp.value = '';
 
             if (adminLockMode === 'setup') {
-                clearOtpCountdown();
                 subtitle.textContent = 'أول مرة: أنشئ كلمة مرور خاصة بك لحماية العقود وأرقام الهوية والبطاقات';
-                oldPassWrap.classList.add('hidden');
-                mainPassWrap.classList.remove('hidden');
                 label.textContent = 'تعيين كلمة مرور جديدة (4 أحرف/أرقام على الأقل)';
                 confirmWrap.classList.remove('hidden');
-                otpWrap.classList.add('hidden');
                 changeBtn.classList.add('hidden');
                 cancelBtn.classList.add('hidden');
                 submitBtn.textContent = 'حفظ كلمة المرور والدخول';
-            } else if (adminLockMode === 'change_pass') {
-                clearOtpCountdown();
-                subtitle.textContent = `الخطوة 1 من 2: أدخل كلمة المرور القديمة والجديدة، وسيُرسل رمز تحقق إلى ${ADMIN_OTP_EMAIL}`;
-                oldPassWrap.classList.remove('hidden');
-                mainPassWrap.classList.remove('hidden');
+            } else if (adminLockMode === 'change') {
+                subtitle.textContent = 'تعيين كلمة مرور جديدة للإدارة';
                 label.textContent = 'كلمة المرور الجديدة (4 أحرف/أرقام على الأقل)';
                 confirmWrap.classList.remove('hidden');
-                otpWrap.classList.add('hidden');
                 changeBtn.classList.add('hidden');
                 cancelBtn.classList.remove('hidden');
-                submitBtn.textContent = 'إرسال رمز التحقق (OTP)';
-            } else if (adminLockMode === 'change_otp') {
-                subtitle.textContent = `الخطوة 2 من 2: أدخل رمز التحقق المرسل إلى ${ADMIN_OTP_EMAIL}`;
-                oldPassWrap.classList.add('hidden');
-                mainPassWrap.classList.add('hidden');
-                confirmWrap.classList.add('hidden');
-                otpWrap.classList.remove('hidden');
-                changeBtn.classList.add('hidden');
-                cancelBtn.classList.remove('hidden');
-                submitBtn.textContent = 'تأكيد الرمز وحفظ كلمة المرور';
+                submitBtn.textContent = 'تحديث كلمة المرور';
             } else {
-                clearOtpCountdown();
                 subtitle.textContent = 'أدخل كلمة المرور للوصول إلى العقود والبطاقات والبيانات';
-                oldPassWrap.classList.add('hidden');
-                mainPassWrap.classList.remove('hidden');
                 label.textContent = 'كلمة المرور';
                 confirmWrap.classList.add('hidden');
-                otpWrap.classList.add('hidden');
                 changeBtn.classList.remove('hidden');
                 cancelBtn.classList.add('hidden');
                 submitBtn.textContent = 'دخول';
@@ -1860,19 +1554,10 @@
 
             modal.classList.remove('hidden');
             modal.classList.add('flex');
-            setTimeout(function () {
-                if (adminLockMode === 'change_pass') {
-                    oldPassInp.focus();
-                } else if (adminLockMode === 'change_otp') {
-                    otpInp.focus();
-                } else {
-                    passInp.focus();
-                }
-            }, 60);
+            setTimeout(function () { passInp.focus(); }, 60);
         }
 
         function hideAdminLockModal() {
-            clearOtpCountdown();
             const modal = document.getElementById('admin-lock-modal');
             if (!modal) return;
             modal.classList.add('hidden');
@@ -1880,74 +1565,26 @@
         }
 
         function openChangeAdminPasswordMode() {
-            pendingPasswordChange = { newPassHash: '', otpHash: '', expiresAt: 0 };
-            showAdminLockModal('change_pass');
+            showAdminLockModal('change');
         }
 
         function cancelAdminPasswordAction() {
-            pendingPasswordChange = { newPassHash: '', otpHash: '', expiresAt: 0 };
             const hasPass = Boolean(localStorage.getItem(ADMIN_PASS_HASH_KEY));
             showAdminLockModal(hasPass ? 'login' : 'setup');
         }
 
-        async function sendPasswordChangeOtpStep(newPassHash) {
-            const errEl = document.getElementById('admin-lock-error');
-            const submitBtn = document.getElementById('admin-submit-pass-btn');
-            const resendBtn = document.getElementById('admin-resend-otp-btn');
-
-            const otpCode = generateSixDigitOtp();
-            const expiresAt = Date.now() + ADMIN_OTP_TTL_MS;
-            const otpDigest = await hashPasscodeSha256(otpCode);
-
-            if (submitBtn) submitBtn.disabled = true;
-            if (resendBtn) resendBtn.disabled = true;
-
-            try {
-                await requestAdminOtpViaAppsScript(otpCode, expiresAt);
-                pendingPasswordChange = {
-                    newPassHash: newPassHash,
-                    otpHash: otpDigest,
-                    expiresAt: expiresAt
-                };
-                showAdminLockModal('change_otp');
-                startOtpCountdown(expiresAt);
-                showToast(`تم إرسال رمز التحقق (6 أرقام) إلى ${ADMIN_OTP_EMAIL}`, 'success');
-            } catch (err) {
-                errEl.textContent = `تعذر إرسال رمز التحقق إلى ${ADMIN_OTP_EMAIL}: ${err.message || 'خطأ في الاتصال'}`;
-                errEl.classList.remove('hidden');
-            } finally {
-                if (submitBtn) submitBtn.disabled = false;
-                if (resendBtn) resendBtn.disabled = false;
-            }
-        }
-
-        async function resendAdminChangePasswordOtp() {
-            if (!pendingPasswordChange.newPassHash) {
-                showAdminLockModal('change_pass');
-                return;
-            }
-            const errEl = document.getElementById('admin-lock-error');
-            errEl.classList.add('hidden');
-            errEl.textContent = '';
-            await sendPasswordChangeOtpStep(pendingPasswordChange.newPassHash);
-        }
-
         async function submitAdminLockForm() {
-            const oldPassInp = document.getElementById('admin-old-pass-input');
             const passInp = document.getElementById('admin-pass-input');
             const confirmInp = document.getElementById('admin-pass-confirm-input');
-            const otpInp = document.getElementById('admin-otp-input');
             const errEl = document.getElementById('admin-lock-error');
 
-            const oldP = (oldPassInp.value || '').trim();
             const p1 = (passInp.value || '').trim();
             const p2 = (confirmInp.value || '').trim();
-            const otpVal = (otpInp.value || '').trim();
 
             errEl.classList.add('hidden');
             errEl.textContent = '';
 
-            if (adminLockMode === 'setup') {
+            if (adminLockMode === 'setup' || adminLockMode === 'change') {
                 if (p1.length < 4) {
                     errEl.textContent = 'يرجى إدخال كلمة مرور لا تقل عن 4 خانات';
                     errEl.classList.remove('hidden');
@@ -1963,80 +1600,7 @@
                 const digest = await hashPasscodeSha256(p1);
                 localStorage.setItem(ADMIN_PASS_HASH_KEY, digest);
                 setAdminUnlockedState(true);
-                showToast('تم حفظ كلمة المرور وتفعيل الحماية', 'success');
-                return;
-            }
-
-            if (adminLockMode === 'change_pass') {
-                const savedHash = localStorage.getItem(ADMIN_PASS_HASH_KEY);
-                if (!savedHash) {
-                    showAdminLockModal('setup');
-                    return;
-                }
-                if (!oldP) {
-                    errEl.textContent = 'يرجى إدخال كلمة المرور القديمة أولاً';
-                    errEl.classList.remove('hidden');
-                    oldPassInp.focus();
-                    return;
-                }
-                const oldHash = await hashPasscodeSha256(oldP);
-                if (oldHash !== savedHash) {
-                    errEl.textContent = 'كلمة المرور القديمة غير صحيحة';
-                    errEl.classList.remove('hidden');
-                    oldPassInp.value = '';
-                    oldPassInp.focus();
-                    return;
-                }
-                if (p1.length < 4) {
-                    errEl.textContent = 'يرجى إدخال كلمة مرور جديدة لا تقل عن 4 خانات';
-                    errEl.classList.remove('hidden');
-                    passInp.focus();
-                    return;
-                }
-                if (p1 !== p2) {
-                    errEl.textContent = 'كلمتا المرور الجديدة غير متطابقتين';
-                    errEl.classList.remove('hidden');
-                    confirmInp.focus();
-                    return;
-                }
-                if (oldHash === await hashPasscodeSha256(p1)) {
-                    errEl.textContent = 'يجب أن تكون كلمة المرور الجديدة مختلفة عن كلمة المرور القديمة';
-                    errEl.classList.remove('hidden');
-                    passInp.focus();
-                    return;
-                }
-
-                const newPassDigest = await hashPasscodeSha256(p1);
-                await sendPasswordChangeOtpStep(newPassDigest);
-                return;
-            }
-
-            if (adminLockMode === 'change_otp') {
-                if (!/^\d{6}$/.test(otpVal)) {
-                    errEl.textContent = 'يرجى إدخال رمز التحقق المكون من 6 أرقام';
-                    errEl.classList.remove('hidden');
-                    otpInp.focus();
-                    return;
-                }
-                if (!pendingPasswordChange.otpHash || Date.now() > pendingPasswordChange.expiresAt) {
-                    errEl.textContent = 'انتهت صلاحية رمز التحقق، يرجى إعادة إرسال رمز جديد';
-                    errEl.classList.remove('hidden');
-                    return;
-                }
-                const enteredOtpDigest = await hashPasscodeSha256(otpVal);
-                if (enteredOtpDigest !== pendingPasswordChange.otpHash) {
-                    errEl.textContent = 'رمز التحقق غير صحيح';
-                    errEl.classList.remove('hidden');
-                    otpInp.value = '';
-                    otpInp.focus();
-                    return;
-                }
-
-                localStorage.setItem(ADMIN_PASS_HASH_KEY, pendingPasswordChange.newPassHash);
-                pendingPasswordChange = { newPassHash: '', otpHash: '', expiresAt: 0 };
-                clearOtpCountdown();
-                setAdminUnlockedState(true);
-                showToast('تم التحقق من الرمز وتحديث كلمة المرور بنجاح', 'success');
+                showToast(adminLockMode === 'change' ? 'تم تحديث كلمة المرور بنجاح' : 'تم حفظ كلمة المرور وتفعيل الحماية', 'success');
                 return;
             }
 
@@ -2075,13 +1639,10 @@
                 setAdminUnlockedState(false);
                 showAdminLockModal();
             }
-            syncStickySaveContractBar();
         }
 
         document.addEventListener('DOMContentLoaded', function () {
             try {
-                applyThemeMode(getSavedThemeMode(), false);
-
                 const initParams = new URLSearchParams(window.location.search);
                 if (initParams.get('portal') === '1' || initParams.has('token') || initParams.has('ref')) {
                     const hdrImmediate = document.querySelector('header');
@@ -2108,7 +1669,6 @@
                 updateUniqueCustomersBadge();
                 updateCollectionsCounterBadge();
                 renderMonthlyCollectionSummary();
-                syncStickySaveContractBar();
 
                 initCustomerPortalIfRequested();
                 enforceAdminPasswordGateOnLoad();
@@ -3646,7 +3206,6 @@
                 pushSingleContractToCloud(snapshot, Boolean(silent));
             }
 
-            syncStickySaveContractBar();
             if (!silent) {
                 showToast(`تم حفظ العقد رقم ${snapshot.contractCode} بنجاح (رمز العميل: ${snapshot.portalToken})`, 'success');
             }
