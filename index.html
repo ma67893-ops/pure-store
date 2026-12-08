@@ -1180,7 +1180,7 @@
 
         <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn-success" style="flex:1;" onclick="sendFormSummaryImageToWhatsApp()">
-            📸 إرسال ملخص العقد (كشف حساب صورة) على واتس العميل
+            💬 إرسال ملخص العقد ورابط المتابعة على واتس العميل
           </button>
           <button type="button" class="btn-outline" onclick="resetForm()">مسح الحقول</button>
         </div>
@@ -2004,12 +2004,15 @@
       const trackUrl = `${portalUrl}?phone=${encodeURIComponent(c.clientPhone1 || c.clientNationalId || '')}`;
       const phone = normalizeEgyptPhone(c.clientPhone1);
 
-      const messageText =
-        `تم تسجيل عملية التقسيط / تحديث كشف حسابك لدى Pure Store (بيور ستور).\n` +
-        `العميل: ${c.clientName}\n` +
-        `المنتجات: ${c.productName}\n` +
-        `كود الاستعلام: ${c.queryCode}\n` +
-        `لمتابعة أقساطك مباشرة: ${trackUrl}`;
+      const allPay = Array.isArray(c.payments) ? c.payments : [];
+      const lastPay = allPay.length > 0 ? allPay[allPay.length - 1] : { amount: c.downPayment || 0, date: c.saleDate, method: 'كاش', type: 'مقدم' };
+      const messageText = buildCleanCustomerWhatsAppMessage(
+        c,
+        lastPay.amount || 0,
+        lastPay.date || c.saleDate,
+        lastPay.method || 'كاش',
+        lastPay.type === 'مقدم'
+      );
 
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         try {
@@ -2044,16 +2047,23 @@
       }
     }
 
-    async function sendFormSummaryImageToWhatsApp() {
+    function sendFormSummaryImageToWhatsApp() {
       const clientName = document.getElementById('clientName').value.trim();
       const clientPhone1 = document.getElementById('clientPhone1').value.trim();
       if (!clientName || !clientPhone1) {
-        alert('أدخل اسم العميل ورقم الموبايل أولاً لإرسال كشف الحساب على واتساب');
+        alert('أدخل اسم العميل ورقم الموبايل أولاً لإرسال ملخص العقد على واتساب');
         return;
       }
       const tempContract = buildContractObjectFromForm();
-      document.getElementById('statementModal').classList.add('open');
-      await shareStatementImageToWhatsApp(tempContract);
+      const phone = normalizeEgyptPhone(tempContract.clientPhone1 || tempContract.clientPhone2);
+      const messageText = buildCleanCustomerWhatsAppMessage(
+        tempContract,
+        tempContract.downPayment || 0,
+        tempContract.saleDate,
+        'كاش',
+        true
+      );
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(messageText)}`, '_blank');
     }
 
     function openStatementModalById(id) {
@@ -2121,13 +2131,17 @@
       }
     }
 
-    function openDirectCustomerPaymentWhatsApp(c, paidAmount, payDate, payMethod) {
-      const phone = normalizeEgyptPhone(c.clientPhone1 || c.clientPhone2);
-      if (!phone) {
-        alert('تم حفظ الدفعة، ولكن لا يوجد رقم موبايل مسجل للعميل لفتح واتساب.');
-        return;
+    function formatProductsBulletList(c) {
+      const prods = Array.isArray(c.products) && c.products.length > 0
+        ? c.products.filter(p => (p.name || '').trim())
+        : [];
+      if (prods.length > 0) {
+        return prods.map((p, idx) => `   ${idx + 1}- ${p.name.trim()}`).join('\n');
       }
+      return `   1- ${c.productName || 'جهاز بالتقسيط'}`;
+    }
 
+    function buildCleanCustomerWhatsAppMessage(c, paidAmount, payDate, payMethod, isNewContract = false) {
       const { portalUrl } = getSettings();
       const trackUrl = `${portalUrl}?phone=${encodeURIComponent(c.clientPhone1 || c.clientNationalId || '')}`;
 
@@ -2136,16 +2150,33 @@
       const totalInst = Number(c.installmentsTotal) || 0;
       const remaining = Math.max(0, totalInst - instPaid);
 
-      const messageText =
-        `إيصال استلام دفعة — Pure Store (بيور ستور)\n` +
-        `العميل: ${c.clientName}\n` +
-        `الأجهزة: ${c.productName}\n` +
-        `المبلغ المدفوع الآن: ${formatNum(paidAmount)} جنيه (${payMethod})\n` +
-        `تاريخ السداد: ${formatArabicDate(payDate)}\n` +
-        `إجمالي المدفوع من الأقساط: ${formatNum(instPaid)} جنيه\n` +
-        `المتبقي لإغلاق العقد: ${formatNum(remaining)} جنيه\n` +
-        `لمتابعة جدول أقساطك وكشف حسابك بالكامل:\n${trackUrl}`;
+      const productsBlock = formatProductsBulletList(c);
+      const paidLine = isNewContract
+        ? `💵 *المقدم المدفوع:* ${formatNum(paidAmount)} جنيه`
+        : `💵 *الدفعة المدفوعة:* ${formatNum(paidAmount)} جنيه (${payMethod || 'كاش'})`;
 
+      return (
+        `*إيصال سداد — Pure Store* 🧾\n` +
+        `━━━━━━━━━━━━━━\n` +
+        `👤 *اسم العميل:* ${c.clientName}\n\n` +
+        `🛒 *المنتجات:*\n${productsBlock}\n\n` +
+        `${paidLine}\n` +
+        `📅 *تاريخ الدفع:* ${formatArabicDate(payDate)}\n` +
+        `💰 *المتبقي من الأقساط:* ${formatNum(remaining)} جنيه\n` +
+        `━━━━━━━━━━━━━━\n` +
+        `📲 *لمتابعة أقساطك وكشف حسابك بالتفصيل:*\n` +
+        `${trackUrl}\n\n` +
+        `شكراً لتعاونكم معنا *Pure Store* ❤️`
+      );
+    }
+
+    function openDirectCustomerPaymentWhatsApp(c, paidAmount, payDate, payMethod) {
+      const phone = normalizeEgyptPhone(c.clientPhone1 || c.clientPhone2);
+      if (!phone) {
+        alert('تم حفظ الدفعة، ولكن لا يوجد رقم موبايل مسجل للعميل لفتح واتساب.');
+        return;
+      }
+      const messageText = buildCleanCustomerWhatsAppMessage(c, paidAmount, payDate, payMethod, false);
       window.location.href = `https://wa.me/${phone}?text=${encodeURIComponent(messageText)}`;
     }
 
