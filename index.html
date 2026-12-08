@@ -873,6 +873,48 @@
       border-top: 1px dashed var(--border);
     }
 
+  
+    /* ==================== شريط وضع الأوفلاين والرفع التلقائي ==================== */
+    .offline-queue-banner {
+      display: none;
+      background: linear-gradient(90deg, #fef3c7, #fde68a);
+      color: #92400e;
+      border-bottom: 1px solid #f59e0b;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 800;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    body.dark .offline-queue-banner {
+      background: linear-gradient(90deg, #451a03, #78350f);
+      color: #fde68a;
+      border-bottom-color: #b45309;
+    }
+    .offline-queue-banner.show {
+      display: flex;
+    }
+    .badge-pending-sync {
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #f59e0b;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    body.dark .badge-pending-sync {
+      background: #451a03;
+      color: #fcd34d;
+      border-color: #d97706;
+    }
+
   </style>
 </head>
 <body>
@@ -1134,6 +1176,11 @@
       <span id="syncText">جاهز ومتصل بالسحابة</span>
     </div>
     <div id="lastSyncTime" style="color:var(--text-muted); font-size:11px;"></div>
+  </div>
+
+  <div class="offline-queue-banner" id="offlineQueueBanner">
+    <span id="offlineBannerText">📴 أنت تعمل الآن بدون إنترنت — البيانات محفوظة بأمان على جهازك وستُرفع تلقائياً فور عودة الاتصال.</span>
+    <button type="button" class="btn-primary" style="padding:5px 12px; font-size:12px;" onclick="flushPendingOfflineQueue(false)">🔄 رفع الآن</button>
   </div>
 
   <main class="container" id="adminMainContainer">
@@ -1637,6 +1684,175 @@
     const SETTINGS_KEY = 'pure_store_settings_v4';
     const ADMIN_AUTH_KEY = 'pure_store_admin_pin_v5';
     const FALLBACK_ADMIN_PIN = '261019';
+    const OFFLINE_DB_NAME = 'PureStoreOfflineDB_v1';
+    const OFFLINE_STORE_NAME = 'contracts_backup';
+    const PENDING_IDS_KEY = 'pure_store_pending_sync_ids_v1';
+
+    // ==================== محرك التخزين المحلي الدائم (IndexedDB + Queue) ====================
+    function openOfflineDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('IndexedDB not supported'));
+        const req = indexedDB.open(OFFLINE_DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(OFFLINE_STORE_NAME)) {
+            db.createObjectStore(OFFLINE_STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveContractsToIndexedDB(list) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      } catch (e) {
+        console.warn('localStorage quota warning, relying on IndexedDB:', e);
+      }
+      try {
+        const db = await openOfflineDB();
+        const tx = db.transaction(OFFLINE_STORE_NAME, 'readwrite');
+        const store = tx.objectStore(OFFLINE_STORE_NAME);
+        store.clear();
+        (Array.isArray(list) ? list : []).forEach(c => {
+          if (c && c.id) store.put(c);
+        });
+        await new Promise((res, rej) => {
+          tx.oncomplete = () => res();
+          tx.onerror = () => rej(tx.error);
+        });
+      } catch (err) {
+        console.warn('IndexedDB write error:', err);
+      }
+    }
+
+    async function loadContractsFromIndexedDB() {
+      let lsList = [];
+      try {
+        lsList = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch (e) {
+        lsList = [];
+      }
+      try {
+        const db = await openOfflineDB();
+        const tx = db.transaction(OFFLINE_STORE_NAME, 'readonly');
+        const store = tx.objectStore(OFFLINE_STORE_NAME);
+        const req = store.getAll();
+        const idbList = await new Promise((res, rej) => {
+          req.onsuccess = () => res(req.result || []);
+          req.onerror = () => rej(req.error);
+        });
+        if (idbList.length >= lsList.length && idbList.length > 0) {
+          return idbList;
+        }
+      } catch (err) {
+        console.warn('IndexedDB read fallback to localStorage:', err);
+      }
+      return lsList;
+    }
+
+    function getPendingSyncIds() {
+      try {
+        return new Set(JSON.parse(localStorage.getItem(PENDING_IDS_KEY) || '[]').map(String));
+      } catch (e) {
+        return new Set();
+      }
+    }
+
+    function setPendingSyncIds(setObj) {
+      try {
+        localStorage.setItem(PENDING_IDS_KEY, JSON.stringify(Array.from(setObj)));
+      } catch (e) {}
+      updateOfflineBannerUI();
+    }
+
+    function markContractPendingSync(contractId) {
+      if (!contractId) return;
+      const set = getPendingSyncIds();
+      set.add(String(contractId));
+      setPendingSyncIds(set);
+    }
+
+    function unmarkContractPendingSync(contractId) {
+      if (!contractId) return;
+      const set = getPendingSyncIds();
+      set.delete(String(contractId));
+      setPendingSyncIds(set);
+    }
+
+    function hasUnsyncedBase64Images(c) {
+      return [c.clientIdFront, c.clientIdBack, c.guarantorIdFront, c.guarantorIdBack].some(
+        img => typeof img === 'string' && img.startsWith('data:image')
+      );
+    }
+
+    function updateOfflineBannerUI() {
+      const banner = document.getElementById('offlineQueueBanner');
+      const textEl = document.getElementById('offlineBannerText');
+      if (!banner || !textEl) return;
+
+      const pendingSet = getPendingSyncIds();
+      const pendingCount = contracts.filter(c => pendingSet.has(String(c.id)) || hasUnsyncedBase64Images(c)).length;
+      const isOffline = !navigator.onLine;
+
+      if (isOffline && pendingCount > 0) {
+        banner.classList.add('show');
+        textEl.textContent = `📴 وضع الأوفلاين: الإنترنت مفصول ولديك (${pendingCount}) عقود/دفعات محفوظة محلياً وستُرفع تلقائياً فور عودة النت.`;
+      } else if (isOffline) {
+        banner.classList.add('show');
+        textEl.textContent = `📴 وضع الأوفلاين: الإنترنت مفصول حالياً — يمكنك إضافة عقود وتسجيل أقساط بحرية وستُرفع تلقائياً عند عودة الاتصال.`;
+      } else if (pendingCount > 0) {
+        banner.classList.add('show');
+        textEl.textContent = `⏳ يوجد (${pendingCount}) عقود/دفعات في طابور الرفع للسحابة (شاملة الصور) — جاري الرفع التلقائي...`;
+      } else {
+        banner.classList.remove('show');
+      }
+    }
+
+    let isFlushingQueue = false;
+    async function flushPendingOfflineQueue(silent = true) {
+      if (isFlushingQueue || !navigator.onLine || !isAdminUnlocked()) return false;
+      const pendingSet = getPendingSyncIds();
+      const toUpload = contracts.filter(c => pendingSet.has(String(c.id)) || hasUnsyncedBase64Images(c));
+      if (toUpload.length === 0) {
+        updateOfflineBannerUI();
+        return false;
+      }
+
+      isFlushingQueue = true;
+      setSyncStatus('busy', `⏳ عاد الاتصال! جاري رفع (${toUpload.length}) عقود/صور محفوظة أوفلاين...`);
+      updateOfflineBannerUI();
+
+      let uploadedAny = false;
+      try {
+        for (const item of toUpload) {
+          if (!navigator.onLine) break;
+          try {
+            const res = await pushContractToCloud(item);
+            if (res && res.status === 'success') {
+              unmarkContractPendingSync(item.id);
+              if (res.contract && res.contract.id) {
+                const idx = contracts.findIndex(x => String(x.id) === String(res.contract.id));
+                if (idx >= 0) contracts[idx] = res.contract;
+              }
+              uploadedAny = true;
+            }
+          } catch (singleErr) {
+            console.warn('Retry later for contract:', item.id, singleErr);
+          }
+        }
+        await saveContractsToIndexedDB(contracts);
+        renderContractsList();
+        updateOfflineBannerUI();
+        if (uploadedAny) {
+          setSyncStatus('ok', '✅ تم رفع جميع البيانات والصور المحفوظة أوفلاين إلى السحابة بنجاح!');
+        }
+      } finally {
+        isFlushingQueue = false;
+      }
+      return uploadedAny;
+    }
 
     function getSavedAdminPin() {
       return localStorage.getItem(ADMIN_AUTH_KEY) || '';
@@ -2136,8 +2352,21 @@
       if (idx >= 0) contracts[idx] = contractObj;
       else contracts.unshift(contractObj);
 
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(contracts));
+      // 1) الحفظ الفوري في قاعدة البيانات المحلية الدائمة (IndexedDB + localStorage) ووضعه في طابور الرفع
+      markContractPendingSync(contractObj.id);
+      await saveContractsToIndexedDB(contracts);
       renderContractsList();
+
+      // إذا كان الإنترنت مفصولاً، احفظ العقد بأمان وانتقل لقائمة العقود فوراً دون انتظار
+      if (!navigator.onLine) {
+        setSyncStatus('err', '📴 تم حفظ العقد والصور أوفلاين على الجهاز — سيُرفع تلقائياً فور عودة النت');
+        updateOfflineBannerUI();
+        resetForm();
+        renderContractsList();
+        switchTab('list');
+        alert('✅ تم حفظ العقد وصور البطاقات بأمان على الجهاز في وضع الأوفلاين.\nسيتم رفعها تلقائياً إلى السحابة ومجلد photo user فور عودة الإنترنت.');
+        return;
+      }
 
       const btn = document.getElementById('saveContractBtn');
       btn.disabled = true;
@@ -2153,11 +2382,13 @@
         });
         const data = await res.json();
         if (data.status === 'success') {
+          unmarkContractPendingSync(contractObj.id);
           if (Array.isArray(data.contracts)) {
-            contracts = data.contracts;
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(contracts));
+            contracts = mergeLocalAndCloudContracts(contracts, data.contracts, data.deletedIds || []);
+            await saveContractsToIndexedDB(contracts);
           }
           setSyncStatus('ok', 'تم حفظ العقد والصور في photo user ومزامنتها بنجاح ✅');
+          updateOfflineBannerUI();
           resetForm();
           renderContractsList();
           switchTab('list');
@@ -2166,8 +2397,13 @@
         }
       } catch (err) {
         console.error(err);
-        setSyncStatus('err', 'حُفظ محلياً — تعذر الاتصال بالسحابة حالياً');
-        alert('تم حفظ العقد على الجهاز، وسيتم رفعه تلقائياً عند الضغط على زر (مزامنة) أعلى الشاشة.');
+        markContractPendingSync(contractObj.id);
+        updateOfflineBannerUI();
+        setSyncStatus('err', '📴 حُفظ محلياً في الطابور — سيُرفع تلقائياً عند استقرار الإنترنت');
+        resetForm();
+        renderContractsList();
+        switchTab('list');
+        alert('✅ تم حفظ العقد وصور البطاقات بأمان على جهازك.\nنظراً لضعف أو انقطاع الإنترنت حالياً، سيقوم التطبيق برفعها تلقائياً فور عودة الاتصال.');
       } finally {
         btn.disabled = false;
         btn.textContent = '💾 حفظ العقد ومزامنة السحابة';
@@ -2246,6 +2482,23 @@
         const { gasUrl } = getSettings();
         let data = null;
 
+        if (!navigator.onLine) {
+          isSyncingNow = false;
+          setSyncStatus('err', '📴 وضع الأوفلاين — البيانات محفوظة محلياً وستُرفع تلقائياً عند عودة النت');
+          updateOfflineBannerUI();
+          return;
+        }
+
+        const adminPin = getSavedAdminPin();
+        if (!adminPin) {
+          isSyncingNow = false;
+          showAdminLockScreen('يرجى إدخال الرقم السري للمزامنة.');
+          return;
+        }
+
+        // أولاً: رفع أي عقود أو دفعات أو صور محفوظة أوفلاين في الطابور بالكامل (مع صور Base64)
+        await flushPendingOfflineQueue(true);
+
         // 1) محاولة المزامنة الثنائية عبر POST مع إرسال العقود الخفيفة (بدون إعادة رفع Base64 قديمة)
         const lightContracts = contracts.map(c => ({
           ...c,
@@ -2254,13 +2507,6 @@
           guarantorIdFront: (c.guarantorIdFront && c.guarantorIdFront.startsWith('http')) ? c.guarantorIdFront : '',
           guarantorIdBack: (c.guarantorIdBack && c.guarantorIdBack.startsWith('http')) ? c.guarantorIdBack : ''
         }));
-
-        const adminPin = getSavedAdminPin();
-        if (!adminPin) {
-          isSyncingNow = false;
-          showAdminLockScreen('يرجى إدخال الرقم السري للمزامنة.');
-          return;
-        }
 
         try {
           const res = await fetch(gasUrl, {
@@ -2287,16 +2533,22 @@
         if (data && data.status === 'success' && Array.isArray(data.contracts)) {
           const merged = mergeLocalAndCloudContracts(contracts, data.contracts, data.deletedIds || []);
           contracts = merged;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(contracts));
+          await saveContractsToIndexedDB(contracts);
           renderContractsList();
 
-          // إذا كان هناك عقود محلية لم تصل للسحابة بعد، ارفعها الآن
+          // إذا كان هناك عقود محلية لم تصل للسحابة بعد، ارفعها الآن مع صورها
           const cloudIds = new Set(data.contracts.map(x => String(x.id)));
           const unsynced = contracts.filter(c => !cloudIds.has(String(c.id)));
           for (const u of unsynced) {
-            try { await pushContractToCloud(u); } catch (e) {}
+            try {
+              const upRes = await pushContractToCloud(u);
+              if (upRes && upRes.status === 'success') unmarkContractPendingSync(u.id);
+            } catch (e) {
+              markContractPendingSync(u.id);
+            }
           }
 
+          updateOfflineBannerUI();
           setSyncStatus('ok', `متصل ومتزامن بين الأجهزة (${contracts.length} عقد)`);
         } else {
           throw new Error((data && data.message) || 'Sync failed');
@@ -2614,23 +2866,34 @@
       });
       contracts[idx].updatedAt = new Date().toISOString();
 
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(contracts));
+      const c = contracts[idx];
+      markContractPendingSync(c.id);
+      await saveContractsToIndexedDB(contracts);
       renderContractsList();
       closeModal('paymentModal');
 
-      const c = contracts[idx];
-
-      setSyncStatus('busy', 'جاري تسجيل الدفعة ومزامنتها على السحابة...');
-      try {
-        const syncRes = await pushContractToCloud(c);
-        if (syncRes && syncRes.status === 'success' && Array.isArray(syncRes.contracts)) {
-          contracts = mergeLocalAndCloudContracts(contracts, syncRes.contracts, syncRes.deletedIds || []);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(contracts));
-          renderContractsList();
+      if (!navigator.onLine) {
+        setSyncStatus('err', '📴 تم تسجيل الدفعة أوفلاين — ستُرفع تلقائياً فور عودة النت');
+        updateOfflineBannerUI();
+      } else {
+        setSyncStatus('busy', 'جاري تسجيل الدفعة ومزامنتها على السحابة...');
+        try {
+          const syncRes = await pushContractToCloud(c);
+          if (syncRes && syncRes.status === 'success') {
+            unmarkContractPendingSync(c.id);
+            if (Array.isArray(syncRes.contracts)) {
+              contracts = mergeLocalAndCloudContracts(contracts, syncRes.contracts, syncRes.deletedIds || []);
+              await saveContractsToIndexedDB(contracts);
+              renderContractsList();
+            }
+          }
+          updateOfflineBannerUI();
+          setSyncStatus('ok', 'تم تسجيل الدفعة ومزامنتها على السحابة ✅');
+        } catch (e) {
+          markContractPendingSync(c.id);
+          updateOfflineBannerUI();
+          setSyncStatus('err', '📴 حُفظت الدفعة محلياً — ستُرفع تلقائياً عند عودة النت');
         }
-        setSyncStatus('ok', 'تم تسجيل الدفعة ومزامنتها على السحابة ✅');
-      } catch (e) {
-        setSyncStatus('err', 'حُفظت الدفعة محلياً — اضغط مزامنة لرفعها');
       }
 
       if (autoSend) {
@@ -2930,6 +3193,7 @@
               <div style="font-weight:900; font-size:16px;">${escapeHtml(c.clientName)}</div>
               <div style="font-size:12px; color:var(--text-muted);">${escapeHtml(c.productName)} • ${escapeHtml(c.clientPhone1 || '-')}</div>
               <div style="font-size:11px; color:var(--primary); font-weight:800; margin-top:2px;">كود: ${escapeHtml(c.queryCode || '-')}</div>
+              ${(getPendingSyncIds().has(String(c.id)) || hasUnsyncedBase64Images(c)) ? '<div class="badge-pending-sync">⏳ في انتظار الرفع للسحابة</div>' : ''}
             </div>
             <div style="text-align:left;">
               <span class="badge ${rem === 0 ? 'badge-done' : 'badge-active'}">${rem === 0 ? 'خالص' : 'متبقي ' + formatNum(rem) + ' ج'}</span>
@@ -3463,18 +3727,15 @@
     }
 
     let adminDashboardInitialized = false;
-    function initAdminDashboard() {
+    async function initAdminDashboard() {
       if (!adminDashboardInitialized) {
         adminDashboardInitialized = true;
         document.getElementById('saleDate').value = new Date().toISOString().split('T')[0];
         renderProductRows();
-        try {
-          contracts = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-        } catch (e) {
-          contracts = [];
-        }
+        contracts = await loadContractsFromIndexedDB();
         recalcContract();
         renderContractsList();
+        updateOfflineBannerUI();
 
         // مزامنة تلقائية عند العودة للتطبيق على الموبايل أو اللاب توب
         document.addEventListener('visibilitychange', () => {
@@ -3482,14 +3743,22 @@
             forceFullSync(true);
           }
         });
-        window.addEventListener('online', () => {
-          if (isAdminUnlocked()) forceFullSync(true);
-        });
-        setInterval(() => {
-          if (document.visibilityState === 'visible' && isAdminUnlocked()) {
+        window.addEventListener('online', async () => {
+          updateOfflineBannerUI();
+          if (isAdminUnlocked()) {
+            await flushPendingOfflineQueue(false);
             forceFullSync(true);
           }
-        }, 45000);
+        });
+        window.addEventListener('offline', () => {
+          updateOfflineBannerUI();
+          setSyncStatus('err', '📴 انقطع الإنترنت — التطبيق يعمل أوفلاين ويحفظ بياناتك بأمان');
+        });
+        setInterval(() => {
+          if (document.visibilityState === 'visible' && isAdminUnlocked() && navigator.onLine) {
+            forceFullSync(true);
+          }
+        }, 30000);
       }
       forceFullSync();
     }
