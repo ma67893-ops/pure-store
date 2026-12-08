@@ -135,6 +135,7 @@
       font-weight: 800; font-size: 15px; margin: 0 0 12px;
       display: flex; align-items: center; justify-content: space-between;
       border-bottom: 1px solid var(--border); padding-bottom: 8px;
+      gap: 8px;
     }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -173,10 +174,55 @@
       width: 100%;
     }
 
+    /* Multi-product rows */
+    .product-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr auto;
+      gap: 8px;
+      align-items: end;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+    @media (max-width: 520px) {
+      .product-row { grid-template-columns: 1fr 115px auto; gap: 6px; padding: 8px; }
+    }
+    .remove-prod-btn {
+      background: #fee2e2;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+      border-radius: 10px;
+      height: 43px;
+      padding: 0 11px;
+      font-weight: 900;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .add-prod-btn {
+      background: var(--primary-light);
+      color: var(--primary);
+      border: 1.5px dashed var(--primary);
+      border-radius: 11px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      width: 100%;
+      margin-bottom: 12px;
+    }
+
+    /* Contract Summary Detailed Table */
+    .summary-table-wrap {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-top: 8px;
+    }
     .summary-table {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 8px;
       font-size: 13px;
     }
     .summary-table th, .summary-table td {
@@ -188,8 +234,36 @@
       background: var(--primary);
       color: #fff;
       font-weight: 800;
+      white-space: nowrap;
     }
-    .summary-table td { font-weight: 700; background: var(--surface-2); }
+    .summary-table td { font-weight: 800; background: var(--surface-2); }
+    .summary-kv-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+    .summary-kv-table td {
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+    }
+    .summary-kv-table td.kv-label {
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-weight: 700;
+      width: 48%;
+    }
+    .summary-kv-table td.kv-val {
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 900;
+      text-align: left;
+    }
+    .summary-kv-table tr.highlight-row td {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 14px;
+    }
 
     .photo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
     .photo-box {
@@ -304,7 +378,7 @@
     }
 
     /* ======================================================================
-       قالب كشف الحساب (مطابق للتصميم المطلوب للتصوير والإرسال كصورة للعميل)
+       قالب كشف الحساب (صورة للإرسال للعميل على واتساب)
        ====================================================================== */
     #statementCaptureWrapper {
       background: #ffffff;
@@ -591,24 +665,25 @@
         </div>
       </div>
 
+      <!-- ==================== المنتجات ونظام التقسيط ==================== -->
       <div class="card">
-        <div class="card-title"><span>📱 تفاصيل الجهاز ونظام التقسيط</span></div>
+        <div class="card-title">
+          <span>🛒 المنتجات / الأجهزة المباعة</span>
+          <span style="font-size:12px; color:var(--accent); font-weight:800;" id="productsBadge">1 منتج</span>
+        </div>
+
+        <div id="productsContainer"></div>
+
+        <button type="button" class="add-prod-btn" onclick="addProductRow()">➕ إضافة منتج آخر للعقد</button>
+
         <div class="grid-2">
-          <div class="field">
-            <label>المنتج / الجهاز *</label>
-            <input type="text" id="productName" placeholder="مثال: موبايل اوبو رينو 16f 8/256" oninput="recalcContract()" />
-          </div>
           <div class="field">
             <label>تاريخ البيع</label>
             <input type="date" id="saleDate" onchange="recalcContract()" />
           </div>
           <div class="field">
-            <label>سعر الجهاز كاش (جنيه) *</label>
-            <input type="number" id="devicePrice" placeholder="27000" oninput="recalcContract()" />
-          </div>
-          <div class="field">
             <label>المقدم المدفوع (جنيه)</label>
-            <input type="number" id="downPayment" placeholder="15000" oninput="recalcContract()" />
+            <input type="number" id="downPayment" placeholder="0" oninput="recalcContract()" />
           </div>
           <div class="field">
             <label>مدة التقسيط ونسبة الفائدة</label>
@@ -639,34 +714,74 @@
           </div>
         </div>
 
-        <!-- جدول ملخص العقد المنظم للإرسال للعميل -->
-        <div style="margin-top:14px;">
-          <div style="font-size:13px; font-weight:800; margin-bottom:6px;">📑 جدول ملخص العقد</div>
-          <table class="summary-table">
-            <thead>
-              <tr>
-                <th>المنتج</th>
-                <th>الإجمالي</th>
-                <th>المقدم</th>
-                <th>المتبقي</th>
-              </tr>
-            </thead>
+        <!-- جدول ملخص العقد التفصيلي الكامل -->
+        <div style="margin-top:16px;">
+          <div style="font-size:14px; font-weight:900; margin-bottom:6px; color:var(--primary);">📑 جدول ملخص العقد</div>
+
+          <!-- جدول المنتجات المضافة -->
+          <div class="summary-table-wrap">
+            <table class="summary-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>المنتج</th>
+                  <th>سعر المنتج</th>
+                </tr>
+              </thead>
+              <tbody id="summaryProductsBody">
+                <tr>
+                  <td>1</td>
+                  <td>-</td>
+                  <td>0 ج</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- جدول الحسابات والأقساط الشامل -->
+          <table class="summary-kv-table">
             <tbody>
               <tr>
-                <td id="sumProduct">-</td>
-                <td id="sumTotal">0 ج</td>
-                <td id="sumDown">0 ج</td>
-                <td id="sumRemaining" style="color:var(--primary); font-weight:900;">0 ج</td>
+                <td class="kv-label">سعر المنتجات (كاش)</td>
+                <td class="kv-val" id="sumProductsPrice">0 ج</td>
+              </tr>
+              <tr>
+                <td class="kv-label">المقدم</td>
+                <td class="kv-val" id="sumDown">0 ج</td>
+              </tr>
+              <tr>
+                <td class="kv-label">الباقي بعد المقدم</td>
+                <td class="kv-val" id="sumAfterDown">0 ج</td>
+              </tr>
+              <tr>
+                <td class="kv-label" id="sumInterestLabel">فائدة التقسيط (40%)</td>
+                <td class="kv-val" id="sumInterestAmount">0 ج</td>
+              </tr>
+              <tr class="highlight-row">
+                <td class="kv-label" style="color:var(--primary); font-weight:900;">الإجمالي (شامل المقدم والفائدة)</td>
+                <td class="kv-val" id="sumGrandTotal">0 ج</td>
+              </tr>
+              <tr>
+                <td class="kv-label">إجمالي الأقساط المتبقية</td>
+                <td class="kv-val" id="sumInstallmentsTotal" style="color:var(--primary);">0 ج</td>
+              </tr>
+              <tr>
+                <td class="kv-label">عدد الشهور أو الأسابيع المختارة</td>
+                <td class="kv-val" id="sumDurationLabel">12 شهر</td>
+              </tr>
+              <tr id="rowMonthlyInstallment">
+                <td class="kv-label">القسط الشهري</td>
+                <td class="kv-val" id="sumMonthlyVal" style="color:#16a34a; font-size:15px;">0 ج</td>
+              </tr>
+              <tr id="rowWeeklyInstallment">
+                <td class="kv-label">القسط الأسبوعي (4 دفعات/شهر)</td>
+                <td class="kv-val" id="sumWeeklyVal" style="color:#0d9488; font-size:15px;">0 ج</td>
               </tr>
             </tbody>
           </table>
-          <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-muted); margin-top:8px;">
-            <span>عدد الأقساط: <strong id="sumCount">12</strong></span>
-            <span>قيمة القسط: <strong id="sumInstallmentVal">0 ج</strong></span>
-          </div>
         </div>
 
-        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+        <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn-success" style="flex:1;" onclick="sendFormSummaryImageToWhatsApp()">
             📸 إرسال ملخص العقد (كشف حساب صورة) على واتس العميل
           </button>
@@ -783,21 +898,36 @@
               <div class="st-info-row"><span class="st-info-label">نهاية الأقساط:</span><span class="st-info-val" id="stEndDate">-</span></div>
             </div>
             <div>
-              <div class="st-info-row"><span class="st-info-label">الجهاز:</span><span class="st-info-val" id="stDevice">-</span></div>
+              <div class="st-info-row"><span class="st-info-label">الأجهزة / المنتجات:</span><span class="st-info-val" id="stDevice">-</span></div>
               <div class="st-info-row"><span class="st-info-label">تاريخ البيع:</span><span class="st-info-val" id="stSaleDate">-</span></div>
               <div class="st-info-row"><span class="st-info-label">عدد الأقساط:</span><span class="st-info-val" id="stCount">-</span></div>
               <div class="st-info-row"><span class="st-info-label">كود الاستعلام:</span><span class="st-info-val" id="stCode">-</span></div>
             </div>
           </div>
 
+          <!-- تفاصيل المنتجات داخل كشف الحساب عند وجود أكثر من منتج -->
+          <div id="stProductsSection" style="display:none;">
+            <div class="st-section-heading">المنتجات المشمولة بالعقد</div>
+            <table class="st-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>المنتج</th>
+                  <th>السعر</th>
+                </tr>
+              </thead>
+              <tbody id="stProductsBody"></tbody>
+            </table>
+          </div>
+
           <div class="st-finance-box">
             <div class="st-fin-panel">
-              <div class="st-fin-line"><span class="st-info-label">سعر الجهاز</span><span class="st-info-val" id="stPrice">0 ج</span></div>
+              <div class="st-fin-line"><span class="st-info-label">سعر المنتجات</span><span class="st-info-val" id="stPrice">0 ج</span></div>
               <div class="st-fin-line"><span class="st-info-label">المقدم المدفوع</span><span class="st-info-val" id="stDown">0 ج -</span></div>
               <div class="st-fin-line"><span class="st-info-label">الباقي بعد المقدم</span><span class="st-info-val" id="stAfterDown">0 ج</span></div>
               <div class="st-fin-line"><span class="st-info-label" id="stInterestLabel">فايدة التقسيط</span><span class="st-info-val" id="stInterestVal">0 ج +</span></div>
               <div class="st-fin-line"><span class="st-info-label">إجمالي الأقساط</span><span class="st-info-val" id="stInstallmentsTotal">0 ج</span></div>
-              <div class="st-fin-line"><span class="st-info-label">قيمة القسط</span><span class="st-info-val" id="stInstallmentUnit">0 ج</span></div>
+              <div class="st-fin-line"><span class="st-info-label" id="stUnitLabel">قيمة القسط</span><span class="st-info-val" id="stInstallmentUnit">0 ج</span></div>
               <div class="st-fin-line total"><span>الإجمالي الكلي</span><span id="stGrandTotal">0 ج</span></div>
             </div>
             <div class="st-rem-panel">
@@ -879,6 +1009,7 @@
     const SETTINGS_KEY = 'pure_store_settings_v4';
 
     let contracts = [];
+    let productItems = [{ name: '', price: '' }];
     let currentImages = {
       clientIdFront: '',
       clientIdBack: '',
@@ -934,7 +1065,66 @@
       }
     }
 
-    // ضغط الصور قبل الرفع لضمان سرعة المزامنة وظهورها في photo user بدون فشل
+    // ========================================================================
+    // إدارة المنتجات المتعددة في العقد
+    // ========================================================================
+    function renderProductRows() {
+      const container = document.getElementById('productsContainer');
+      container.innerHTML = '';
+      productItems.forEach((item, index) => {
+        const row = document.createElement('div');
+        row.className = 'product-row';
+        row.innerHTML = `
+          <div class="field">
+            <label>اسم المنتج (${index + 1}) *</label>
+            <input type="text" value="${escapeHtml(item.name)}" placeholder="مثال: ثلاجة / موبايل / غسالة"
+                   oninput="updateProductItem(${index}, 'name', this.value)" />
+          </div>
+          <div class="field">
+            <label>سعر المنتج (ج)</label>
+            <input type="number" value="${item.price}" placeholder="0"
+                   oninput="updateProductItem(${index}, 'price', this.value)" />
+          </div>
+          ${productItems.length > 1
+            ? `<button type="button" class="remove-prod-btn" onclick="removeProductRow(${index})" title="حذف المنتج">✕</button>`
+            : `<div></div>`}
+        `;
+        container.appendChild(row);
+      });
+      document.getElementById('productsBadge').textContent =
+        productItems.length === 1 ? '1 منتج' : `${productItems.length} منتجات`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function addProductRow() {
+      productItems.push({ name: '', price: '' });
+      renderProductRows();
+      recalcContract();
+    }
+
+    function removeProductRow(index) {
+      if (productItems.length <= 1) return;
+      productItems.splice(index, 1);
+      renderProductRows();
+      recalcContract();
+    }
+
+    function updateProductItem(index, key, val) {
+      if (!productItems[index]) return;
+      productItems[index][key] = val;
+      recalcContract();
+    }
+
+    // ========================================================================
+    // ضغط ورفع الصور
+    // ========================================================================
     function compressImageFile(file, maxWidth = 1000, quality = 0.72) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -985,10 +1175,21 @@
       return `QS-${part(4)}-${part(3)}-${part(3)}`;
     }
 
+    // ========================================================================
+    // الحسابات الكاملة للعقد (متعدد المنتجات + شهري / أسبوعي)
+    // ========================================================================
     function getCalculatedContractData() {
-      const productName = document.getElementById('productName').value.trim() || 'جهاز بالتقسيط';
+      const validProducts = productItems.map(p => ({
+        name: (p.name || '').trim(),
+        price: Number(p.price) || 0
+      }));
+      const namedProducts = validProducts.filter(p => p.name);
+      const productName = namedProducts.length > 0
+        ? namedProducts.map(p => p.name).join(' + ')
+        : 'جهاز بالتقسيط';
+
+      const devicePrice = validProducts.reduce((sum, p) => sum + p.price, 0);
       const saleDate = document.getElementById('saleDate').value || new Date().toISOString().split('T')[0];
-      const devicePrice = Number(document.getElementById('devicePrice').value) || 0;
       const downPayment = Number(document.getElementById('downPayment').value) || 0;
       const plan = document.getElementById('installmentPlan').value;
       const freq = document.getElementById('paymentFrequency').value;
@@ -1008,38 +1209,73 @@
         rate = Number(parts[1]);
       }
 
+      const weeks = months * 4;
       const afterDown = Math.max(0, devicePrice - downPayment);
       const interestAmount = Math.round(afterDown * (rate / 100));
       const installmentsTotal = afterDown + interestAmount;
       const grandTotal = downPayment + installmentsTotal;
-      const count = freq === 'weekly' ? months * 4 : months;
-      const installmentUnit = count > 0 ? Math.ceil(installmentsTotal / count) : 0;
+
+      const monthlyInstallment = months > 0 ? Math.ceil(installmentsTotal / months) : 0;
+      const weeklyInstallment = weeks > 0 ? Math.ceil(installmentsTotal / weeks) : 0;
+
+      const count = freq === 'weekly' ? weeks : months;
+      const installmentUnit = freq === 'weekly' ? weeklyInstallment : monthlyInstallment;
 
       return {
+        products: validProducts,
         productName,
         saleDate,
         devicePrice,
         downPayment,
         afterDown,
         months,
+        weeks,
         rate,
         interestAmount,
         installmentsTotal,
         grandTotal,
         freq,
         count,
+        monthlyInstallment,
+        weeklyInstallment,
         installmentUnit
       };
     }
 
     function recalcContract() {
       const d = getCalculatedContractData();
-      document.getElementById('sumProduct').textContent = d.productName;
-      document.getElementById('sumTotal').textContent = formatNum(d.grandTotal) + ' ج';
+
+      // تحديث جدول المنتجات داخل ملخص العقد
+      const prodBody = document.getElementById('summaryProductsBody');
+      prodBody.innerHTML = '';
+      d.products.forEach((p, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td>${escapeHtml(p.name || 'منتج ' + (idx + 1))}</td>
+          <td>${formatNum(p.price)} ج</td>
+        `;
+        prodBody.appendChild(tr);
+      });
+
+      document.getElementById('sumProductsPrice').textContent = formatNum(d.devicePrice) + ' ج';
       document.getElementById('sumDown').textContent = formatNum(d.downPayment) + ' ج';
-      document.getElementById('sumRemaining').textContent = formatNum(d.installmentsTotal) + ' ج';
-      document.getElementById('sumCount').textContent = d.count + (d.freq === 'weekly' ? ' أسبوع' : ' شهر');
-      document.getElementById('sumInstallmentVal').textContent = formatNum(d.installmentUnit) + ' ج';
+      document.getElementById('sumAfterDown').textContent = formatNum(d.afterDown) + ' ج';
+      document.getElementById('sumInterestLabel').textContent = `فائدة التقسيط (${d.rate}%)`;
+      document.getElementById('sumInterestAmount').textContent = formatNum(d.interestAmount) + ' ج';
+      document.getElementById('sumGrandTotal').textContent = formatNum(d.grandTotal) + ' ج';
+      document.getElementById('sumInstallmentsTotal').textContent = formatNum(d.installmentsTotal) + ' ج';
+
+      document.getElementById('sumDurationLabel').textContent =
+        d.freq === 'weekly'
+          ? `${d.weeks} أسبوع (${d.months} شهور × 4 أسابيع)`
+          : `${d.months} شهر`;
+
+      document.getElementById('sumMonthlyVal').textContent = formatNum(d.monthlyInstallment) + ' ج / شهر';
+      document.getElementById('sumWeeklyVal').textContent = formatNum(d.weeklyInstallment) + ' ج / أسبوع';
+
+      document.getElementById('rowMonthlyInstallment').style.opacity = d.freq === 'monthly' ? '1' : '0.75';
+      document.getElementById('rowWeeklyInstallment').style.opacity = d.freq === 'weekly' ? '1' : '0.75';
     }
 
     function buildContractObjectFromForm() {
@@ -1130,7 +1366,6 @@
       }
     }
 
-    // مزامنة ثنائية كاملة: ترفع أي عقود محلية وتسحب أحدث العقود من الشيت
     async function forceFullSync() {
       setSyncStatus('busy', 'جاري المزامنة الكاملة مع السحابة...');
       try {
@@ -1173,12 +1408,31 @@
       activeStatementContract = c;
       const { portalUrl } = getSettings();
 
+      const prods = Array.isArray(c.products) && c.products.length > 0
+        ? c.products
+        : [{ name: c.productName || 'جهاز بالتقسيط', price: c.devicePrice || 0 }];
+
       document.getElementById('stClientName').textContent = c.clientName || '-';
       document.getElementById('stClientPhone').textContent = c.clientPhone1 || '-';
-      document.getElementById('stDevice').textContent = c.productName || '-';
+      document.getElementById('stDevice').textContent = prods.map(p => p.name).filter(Boolean).join(' + ') || '-';
       document.getElementById('stSaleDate').textContent = formatArabicDate(c.saleDate);
-      document.getElementById('stCount').textContent = `${c.count} قسط`;
+      document.getElementById('stCount').textContent =
+        c.freq === 'weekly' ? `${c.count} قسط أسبوعي` : `${c.count} قسط شهري`;
       document.getElementById('stCode').textContent = c.queryCode || '-';
+
+      const stProdSec = document.getElementById('stProductsSection');
+      const stProdBody = document.getElementById('stProductsBody');
+      if (prods.length > 1) {
+        stProdSec.style.display = 'block';
+        stProdBody.innerHTML = '';
+        prods.forEach((p, idx) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${idx + 1}</td><td>${escapeHtml(p.name || '-')}</td><td>${formatNum(p.price)} ج</td>`;
+          stProdBody.appendChild(tr);
+        });
+      } else {
+        stProdSec.style.display = 'none';
+      }
 
       const start = new Date(c.saleDate || Date.now());
       const dayOfMonth = start.getDate();
@@ -1197,10 +1451,10 @@
       document.getElementById('stInterestLabel').textContent = `فايدة التقسيط ${c.rate}%`;
       document.getElementById('stInterestVal').textContent = formatNum(c.interestAmount) + ' ج +';
       document.getElementById('stInstallmentsTotal').textContent = formatNum(c.installmentsTotal) + ' ج';
+      document.getElementById('stUnitLabel').textContent = c.freq === 'weekly' ? 'القسط الأسبوعي' : 'القسط الشهري';
       document.getElementById('stInstallmentUnit').textContent = formatNum(c.installmentUnit) + ' ج';
       document.getElementById('stGrandTotal').textContent = formatNum(c.grandTotal) + ' ج';
 
-      // حساب المدفوع من الأقساط (بعد المقدم)
       const allPayments = Array.isArray(c.payments) ? c.payments : [];
       const installmentPayments = allPayments.filter(p => p.type !== 'مقدم');
       const paidInstallmentsSum = installmentPayments.reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
@@ -1215,7 +1469,6 @@
             ? 'لسه مدفعش أي قسط'
             : `تم سداد ${formatNum(paidInstallmentsSum)} ج من الأقساط`;
 
-      // توليد QR Code
       const qrBox = document.getElementById('stQrCode');
       qrBox.innerHTML = '';
       const trackLink = `${portalUrl}?code=${encodeURIComponent(c.queryCode || '')}`;
@@ -1227,7 +1480,6 @@
         colorLight: '#ffffff'
       });
 
-      // بناء جدول الأقساط وتوزيع المدفوعات عليه تلقائياً
       let pool = paidInstallmentsSum;
       const scheduleBody = document.getElementById('stScheduleBody');
       scheduleBody.innerHTML = '';
@@ -1271,7 +1523,6 @@
         scheduleBody.appendChild(tr);
       }
 
-      // بناء جدول الدفعات المستلمة
       const paymentsBody = document.getElementById('stPaymentsBody');
       paymentsBody.innerHTML = '';
       let totalReceived = 0;
@@ -1319,13 +1570,11 @@
       URL.revokeObjectURL(url);
     }
 
-    // إرسال الصورة وتحويل تلقائي لواتساب العميل
     async function shareStatementImageToWhatsApp(contractOverride = null) {
       const c = contractOverride || activeStatementContract;
       if (!c) return;
       populateStatementView(c);
 
-      // انتظار بسيط لضمان رسم الـ QR Code
       await new Promise(r => setTimeout(r, 250));
 
       const blob = await generateStatementBlob();
@@ -1339,11 +1588,10 @@
       const messageText =
         `تم تسجيل عملية التقسيط / تحديث كشف حسابك لدى Pure Store (بيور ستور).\n` +
         `العميل: ${c.clientName}\n` +
-        `الجهاز: ${c.productName}\n` +
+        `المنتجات: ${c.productName}\n` +
         `كود الاستعلام: ${c.queryCode}\n` +
         `لمتابعة أقساطك مباشرة: ${trackUrl}`;
 
-      // 1) على الموبايل: استخدام Web Share API لإرسال ملف الصورة مباشرة إلى تطبيق واتساب
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         try {
           await navigator.share({
@@ -1357,7 +1605,6 @@
         }
       }
 
-      // 2) على الكمبيوتر أو عند عدم دعم مشاركة الملفات: تحميل الصورة + نسخها للحافظة + فتح واتساب العميل تلقائياً
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -1378,7 +1625,6 @@
       }
     }
 
-    // زر "إرسال ملخص العقد" داخل شاشة إنشاء العقد
     async function sendFormSummaryImageToWhatsApp() {
       const clientName = document.getElementById('clientName').value.trim();
       const clientPhone1 = document.getElementById('clientPhone1').value.trim();
@@ -1440,7 +1686,6 @@
       renderContractsList();
       closeModal('paymentModal');
 
-      // مزامنة الدفعة مع السحابة
       try {
         const { gasUrl } = getSettings();
         fetch(gasUrl, {
@@ -1521,9 +1766,15 @@
       document.getElementById('guarantorNationalId').value = c.guarantorNationalId || '';
       document.getElementById('guarantorPhone1').value = c.guarantorPhone1 || '';
       document.getElementById('guarantorPhone2').value = c.guarantorPhone2 || '';
-      document.getElementById('productName').value = c.productName || '';
+
+      if (Array.isArray(c.products) && c.products.length > 0) {
+        productItems = c.products.map(p => ({ name: p.name || '', price: p.price || '' }));
+      } else {
+        productItems = [{ name: c.productName || '', price: c.devicePrice || '' }];
+      }
+      renderProductRows();
+
       document.getElementById('saleDate').value = c.saleDate || '';
-      document.getElementById('devicePrice').value = c.devicePrice || '';
       document.getElementById('downPayment').value = c.downPayment || '';
       document.getElementById('paymentFrequency').value = c.freq || 'monthly';
 
@@ -1548,9 +1799,11 @@
       document.getElementById('formModeLabel').textContent = 'إضافة عقد جديد';
       ['clientName', 'clientNationalId', 'clientPhone1', 'clientPhone2',
        'guarantorName', 'guarantorNationalId', 'guarantorPhone1', 'guarantorPhone2',
-       'productName', 'devicePrice', 'downPayment'].forEach(id => {
+       'downPayment'].forEach(id => {
         document.getElementById(id).value = '';
       });
+      productItems = [{ name: '', price: '' }];
+      renderProductRows();
       document.getElementById('saleDate').value = new Date().toISOString().split('T')[0];
       ['clientIdFront', 'clientIdBack', 'guarantorIdFront', 'guarantorIdBack'].forEach(k => {
         currentImages[k] = '';
@@ -1618,6 +1871,7 @@
         document.getElementById('themeBtn').textContent = '☀️';
       }
       document.getElementById('saleDate').value = new Date().toISOString().split('T')[0];
+      renderProductRows();
       try {
         contracts = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
       } catch (e) {
@@ -1625,7 +1879,6 @@
       }
       recalcContract();
       renderContractsList();
-      // سحب ومزامنة تلقائية عند فتح التطبيق على الموبايل أو اللابتوب
       forceFullSync();
     });
   </script>
