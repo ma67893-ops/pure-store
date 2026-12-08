@@ -918,12 +918,19 @@
       internalPin: '1234',
       externalPin: '1234',
       assignedClientIds: [],
+      deletedContractIds: [],
       internalSalary: 3000,
       extCommType: 'percent',
       extCommValue: 5,
       darkMode: false
     }, loadRecoveredSettings())
   };
+
+  if (!Array.isArray(state.settings.deletedContractIds)) {
+    state.settings.deletedContractIds = [];
+  }
+  // Filter out any locally cached contracts that are in deletedContractIds
+  state.contracts = state.contracts.filter(c => !state.settings.deletedContractIds.includes(c.id));
 
   if (!state.settings.portalUrl || state.settings.portalUrl === 'https://ln.run/purestore') {
     state.settings.portalUrl = DEFAULT_PORTAL_URL;
@@ -1587,14 +1594,21 @@
 
   function deleteCurrentContract() {
     if (state.role !== 'admin' || !currentEditingContractId) return;
-    if (!confirm('هل أنت متأكد من حذف هذا العقد نهائياً؟')) return;
-    state.contracts = state.contracts.filter(x => x.id !== currentEditingContractId);
-    state.settings.assignedClientIds = (state.settings.assignedClientIds || []).filter(id => id !== currentEditingContractId);
+    if (!confirm('هل أنت متأكد من حذف هذا العقد نهائياً من جميع الأجهزة؟')) return;
+
+    const idToDelete = currentEditingContractId;
+    state.settings.deletedContractIds = state.settings.deletedContractIds || [];
+    if (!state.settings.deletedContractIds.includes(idToDelete)) {
+      state.settings.deletedContractIds.push(idToDelete);
+    }
+
+    state.contracts = state.contracts.filter(x => x.id !== idToDelete);
+    state.settings.assignedClientIds = (state.settings.assignedClientIds || []).filter(id => id !== idToDelete);
     persistLocal(true);
     syncWithCloud(false, true);
     renderAll();
     closeContractModal();
-    showToast('🗑️ تم حذف العقد');
+    showToast('🗑️ تم حذف العقد نهائياً');
   }
 
   function sendContractSummaryWhatsApp(c) {
@@ -1883,9 +1897,7 @@
   function persistLocal(markPending = false) {
     try {
       localStorage.setItem('ps_contracts', JSON.stringify(state.contracts));
-    } catch (e) {
-      // If localStorage is full due to base64 photos, strip local base64 after cloud upload
-    }
+    } catch (e) {}
     localStorage.setItem('ps_advances', JSON.stringify(state.advances));
     localStorage.setItem('ps_settings', JSON.stringify(state.settings));
     if (markPending) {
@@ -1895,14 +1907,15 @@
     updateNetworkBadges();
   }
 
-  // Merge cloud contracts and local contracts by ID & updatedAt so neither device loses new contracts
-  function mergeContracts(localList, cloudList) {
+  // Merge cloud contracts and local contracts while strictly respecting deletedContractIds
+  function mergeContracts(localList, cloudList, deletedIds) {
+    const deletedSet = new Set(deletedIds || []);
     const map = {};
     (cloudList || []).forEach(c => {
-      if (c && c.id) map[c.id] = c;
+      if (c && c.id && !deletedSet.has(c.id)) map[c.id] = c;
     });
     (localList || []).forEach(c => {
-      if (!c || !c.id) return;
+      if (!c || !c.id || deletedSet.has(c.id)) return;
       if (!map[c.id]) {
         map[c.id] = c;
       } else {
@@ -1965,22 +1978,28 @@
 
     state.isSyncing = true;
     try {
-      // 1. Always pull latest from cloud first and merge with local so we never overwrite another device's new contracts!
       statusEl.textContent = 'جاري جلب أحدث البيانات...';
       const pullRes = await fetch(url + '?action=syncAll&t=' + Date.now());
       const pullData = await pullRes.json();
 
       if (pullData.status === 'success') {
+        const cloudDeleted = (pullData.settings && Array.isArray(pullData.settings.deletedContractIds))
+          ? pullData.settings.deletedContractIds
+          : [];
+        const combinedDeleted = Array.from(new Set([...(state.settings.deletedContractIds || []), ...cloudDeleted]));
+        state.settings.deletedContractIds = combinedDeleted;
+
         if (Array.isArray(pullData.contracts)) {
           state.contracts = shouldPush
-            ? mergeContracts(state.contracts, pullData.contracts)
-            : pullData.contracts;
+            ? mergeContracts(state.contracts, pullData.contracts, combinedDeleted)
+            : pullData.contracts.filter(c => !combinedDeleted.includes(c.id));
         }
         if (!shouldPush && Array.isArray(pullData.advances)) {
           state.advances = pullData.advances;
         }
         if (!shouldPush && pullData.settings && Object.keys(pullData.settings).length > 0) {
           state.settings = Object.assign(state.settings, pullData.settings);
+          state.settings.deletedContractIds = combinedDeleted;
           if (!state.settings.portalUrl || state.settings.portalUrl === 'https://ln.run/purestore') {
             state.settings.portalUrl = DEFAULT_PORTAL_URL;
           }
@@ -1988,7 +2007,6 @@
         }
       }
 
-      // 2. If there are pending local changes, upload any inline photos to Drive first, then push merged state
       if (shouldPush) {
         statusEl.textContent = 'جاري رفع الصور والتعديلات...';
         await uploadInlinePhotosFirst(url);
