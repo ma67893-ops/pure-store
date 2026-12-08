@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#0284c7" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
   <title>Pure Store | نظام إدارة الأقساط والمبيعات</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -42,7 +43,6 @@
       padding-bottom: 92px;
     }
 
-    /* Responsive container: Mobile full-width, Laptop/Desktop spacious & wide */
     .app-shell {
       width: 100%;
       max-width: 100%;
@@ -126,6 +126,14 @@
       border-radius: 999px;
       font-size: 12px;
       font-weight: 700;
+    }
+    .pending-sync-pill {
+      background: rgba(245, 158, 11, 0.16);
+      color: #d97706;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
     }
     .container { padding: 14px; }
     .card {
@@ -348,10 +356,8 @@
       <button class="icon-btn" onclick="closeContractModal()">✕ إغلاق</button>
     </div>
 
-    <!-- Quick Contact Actions inside Modal -->
     <div id="modalQuickContactBar" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;"></div>
 
-    <!-- Editable Client Info -->
     <div class="card" style="background:var(--bg);margin-bottom:12px;">
       <div class="card-title">بيانات العميل (قابلة للتعديل)</div>
       <label>اسم العميل</label>
@@ -372,7 +378,6 @@
       <input type="text" id="editCNotes" placeholder="عنوان العميل أو أي ملاحظات إضافية" />
     </div>
 
-    <!-- Editable Guarantor Info -->
     <div class="card" style="background:var(--bg);margin-bottom:12px;">
       <div class="card-title">بيانات الضامن (قابلة للتعديل)</div>
       <label>اسم الضامن</label>
@@ -391,14 +396,12 @@
       <input type="text" id="editGNid" maxlength="14" inputmode="numeric" />
     </div>
 
-    <!-- Financial & Products Summary -->
     <div class="card" style="background:var(--bg);margin-bottom:12px;">
       <div class="card-title">ملخص الأجهزة والأقساط</div>
       <div id="modalFinancialSummary"></div>
       <div id="modalPaymentsHistory" style="margin-top:10px;"></div>
     </div>
 
-    <!-- ID Photos Viewer -->
     <div class="card" style="background:var(--bg);margin-bottom:14px;">
       <div class="card-title">صور البطاقات المسجلة</div>
       <div id="modalPhotosGrid" class="id-preview-grid"></div>
@@ -418,6 +421,7 @@
       <div class="logo-svg" style="width:60px;height:60px;font-size:25px;margin:0 auto 10px;">PS</div>
       <h2 style="margin:0;font-size:22px;font-weight:800;">Pure Store</h2>
       <p style="margin:4px 0 0;font-size:13px;color:var(--muted);">إدارة الأقساط والمبيعات وبوابة العملاء</p>
+      <span id="loginOfflineIndicator" class="pending-sync-pill hidden" style="margin-top:8px;display:inline-block;">📴 وضع الأوفلاين جاهز</span>
     </div>
 
     <div class="tab-pills" style="justify-content:center;">
@@ -425,7 +429,6 @@
       <button class="pill" id="modeClientBtn" onclick="switchLoginMode('client')">استعلام عميل</button>
     </div>
 
-    <!-- Staff / Admin Login -->
     <div id="staffLoginBox">
       <label>اختر الحساب</label>
       <select id="loginAccountSelect" onchange="onAccountSelectChange()">
@@ -444,7 +447,6 @@
       </div>
     </div>
 
-    <!-- Customer Lookup Portal -->
     <div id="clientLoginBox" class="hidden">
       <label>رقم الهاتف أو الرقم القومي</label>
       <input type="text" id="portalQueryInput" inputmode="numeric" placeholder="أدخل رقم الموبايل أو الرقم القومي" />
@@ -465,6 +467,7 @@
       </div>
     </div>
     <div class="top-actions">
+      <span id="pendingSyncBadge" class="pending-sync-pill hidden">⏳ بانتظار الرفع</span>
       <span id="currentRoleBadge" class="role-badge">المدير</span>
       <button class="icon-btn" onclick="syncWithCloud(true, false)" title="تحديث ومزامنة">🔄 تحديث</button>
       <button class="icon-btn" onclick="toggleTheme()" title="الوضع الليلي/النهاري">🌓</button>
@@ -494,7 +497,7 @@
       <div id="contractsListContainer" class="contracts-grid"></div>
     </div>
 
-    <!-- TAB 2: Add New Contract (Admin & Internal Employee only) -->
+    <!-- TAB 2: Add New Contract -->
     <div id="tab-new" class="tab-view hidden">
       <div class="card">
         <div class="card-title">بيانات العميل</div>
@@ -612,7 +615,7 @@
       </div>
     </div>
 
-    <!-- TAB 3: External Collector Assignment (Admin ONLY) -->
+    <!-- TAB 3: External Collector Assignment -->
     <div id="tab-assign" class="tab-view hidden">
       <div class="card">
         <div class="card-title">
@@ -632,7 +635,7 @@
       </div>
     </div>
 
-    <!-- TAB 4: Custody & Advances Settlement (تصفية العهدة والسلف - Admin ONLY) -->
+    <!-- TAB 4: Custody & Advances Settlement -->
     <div id="tab-custody" class="tab-view hidden">
       <div class="card">
         <div class="card-title">تسجيل سُلفة جديدة على موظف</div>
@@ -707,7 +710,7 @@
       </div>
     </div>
 
-    <!-- TAB 5: Statistics & Settings (Admin ONLY) -->
+    <!-- TAB 5: Statistics & Settings -->
     <div id="tab-stats" class="tab-view hidden">
       <div class="stat-grid">
         <div class="stat-box"><div class="val" id="statTotalContracts">0</div><div class="lbl">إجمالي العقود</div></div>
@@ -766,6 +769,13 @@
   const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyNcwG4NDIkDjFk3e52MYTAfCEKKzzwNHypyrubedszQV4oHtvHol6MO4CvOZGly3G06A/exec';
   const PORTAL_SHORT_URL = 'https://ln.run/purestore';
 
+  // Register Service Worker for full Offline PWA support
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
   function loadRecoveredLocalContracts() {
     const map = {};
     const candidateKeys = ['ps_contracts', 'pureStoreContracts', 'pure_store_contracts', 'contracts', 'installmentContracts'];
@@ -812,6 +822,7 @@
     role: null,
     contracts: loadRecoveredLocalContracts(),
     advances: JSON.parse(localStorage.getItem('ps_advances') || '[]'),
+    pendingSync: localStorage.getItem('ps_pending_sync') === 'true',
     settings: Object.assign({
       scriptUrl: DEFAULT_SCRIPT_URL,
       adminPin: '0000',
@@ -829,6 +840,28 @@
   let assignFilter = 'all';
   let currentEditingContractId = null;
 
+  function updateNetworkBadges() {
+    const isOnline = navigator.onLine;
+    const loginOffline = document.getElementById('loginOfflineIndicator');
+    if (loginOffline) loginOffline.classList.toggle('hidden', isOnline);
+
+    const pendingBadge = document.getElementById('pendingSyncBadge');
+    if (pendingBadge) pendingBadge.classList.toggle('hidden', !state.pendingSync);
+  }
+
+  window.addEventListener('online', () => {
+    updateNetworkBadges();
+    showToast('🌐 عاد الاتصال بالإنترنت — جاري رفع التعديلات تلقائياً...');
+    syncWithCloud(false, state.pendingSync);
+  });
+
+  window.addEventListener('offline', () => {
+    updateNetworkBadges();
+    const statusEl = document.getElementById('syncStatusText');
+    if (statusEl) statusEl.textContent = 'وضع الأوفلاين (محفوظ محلياً)';
+    showToast('📴 انقطع الإنترنت — التطبيق يعمل أوفلاين وسيحفظ التعديلات محلياً');
+  });
+
   (function init() {
     if (state.settings.darkMode) document.body.classList.add('dark');
     const today = new Date().toISOString().split('T')[0];
@@ -836,14 +869,16 @@
     document.getElementById('advDate').value = today;
     onContractDateChange();
     addProductRow();
-    syncWithCloud(false, false);
+    updateNetworkBadges();
+    // If there are offline changes waiting to upload, push them first before pulling!
+    syncWithCloud(false, state.pendingSync);
   })();
 
   function showToast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg;
     t.classList.remove('hidden');
-    setTimeout(() => t.classList.add('hidden'), 3000);
+    setTimeout(() => t.classList.add('hidden'), 3200);
   }
 
   function formatDateDMY(isoStr) {
@@ -856,7 +891,7 @@
   function toggleTheme() {
     document.body.classList.toggle('dark');
     state.settings.darkMode = document.body.classList.contains('dark');
-    persistLocal();
+    persistLocal(true);
     syncWithCloud(false, true);
   }
 
@@ -888,7 +923,7 @@
     document.getElementById('mainApp').classList.remove('hidden');
     applyRolePermissions();
     renderAll();
-    syncWithCloud(false, false);
+    syncWithCloud(false, state.pendingSync);
   }
 
   function logout() {
@@ -1030,11 +1065,11 @@
     };
 
     state.contracts.unshift(contract);
-    persistLocal();
+    persistLocal(true);
     syncWithCloud(false, true);
     showToast('✅ تم حفظ العقد بنجاح');
 
-    sendContractSummaryWhatsApp(contract);
+    if (navigator.onLine) sendContractSummaryWhatsApp(contract);
 
     document.getElementById('cName').value = '';
     document.getElementById('cPhone1').value = '';
@@ -1138,9 +1173,6 @@
     }).join('');
   }
 
-  // ============================================================
-  // Open / Edit Client Contract Modal
-  // ============================================================
   function openContractModal(contractId) {
     const c = state.contracts.find(x => x.id === contractId);
     if (!c) return;
@@ -1148,7 +1180,6 @@
 
     document.getElementById('modalContractSub').textContent = `رقم العقد: ${c.id} • تاريخ الإنشاء: ${formatDateDMY(c.contractDate)}`;
 
-    // Quick contact bar for Phone 1 & Phone 2 (Call, WhatsApp, SMS)
     let contactHtml = `
       <a class="btn btn-call btn-sm" href="tel:${c.clientPhone1}">📞 اتصال (${c.clientPhone1})</a>
       <button class="btn btn-whatsapp btn-sm" onclick="sendStatementWhatsApp('${c.id}')">💬 واتساب (${c.clientPhone1})</button>
@@ -1162,7 +1193,6 @@
     }
     document.getElementById('modalQuickContactBar').innerHTML = contactHtml;
 
-    // Populate editable fields
     document.getElementById('editCName').value = c.clientName || '';
     document.getElementById('editCPhone1').value = c.clientPhone1 || '';
     document.getElementById('editCPhone2').value = c.clientPhone2 || '';
@@ -1174,7 +1204,6 @@
     document.getElementById('editGPhone2').value = c.guarantorPhone2 || '';
     document.getElementById('editGNid').value = c.guarantorNationalId || '';
 
-    // Financial & Products summary
     const prodList = (c.products || []).map(p => `${p.name} (${(p.price || 0).toLocaleString()} ج.م)`).join(' ، ');
     document.getElementById('modalFinancialSummary').innerHTML = `
       <div style="font-size:13px;line-height:1.8;">
@@ -1184,7 +1213,6 @@
       </div>
     `;
 
-    // Payments history
     const pays = c.payments || [];
     if (pays.length === 0) {
       document.getElementById('modalPaymentsHistory').innerHTML = `<div style="font-size:12px;color:var(--muted);">لم يتم تسجيل دفعات أقساط بعد.</div>`;
@@ -1200,7 +1228,6 @@
       `;
     }
 
-    // Photos viewer
     const photos = c.photos || {};
     const photoSlots = [
       { label: 'بطاقة العميل (أمام)', src: photos.cFront },
@@ -1215,9 +1242,7 @@
       </div>
     `).join('');
 
-    // Delete button visible only for admin
     document.getElementById('modalDeleteContractBtn').classList.toggle('hidden', state.role !== 'admin');
-
     document.getElementById('contractModal').classList.remove('hidden');
   }
 
@@ -1247,7 +1272,7 @@
     c.guarantorNationalId = document.getElementById('editGNid').value.trim();
     c.updatedAt = new Date().toISOString();
 
-    persistLocal();
+    persistLocal(true);
     syncWithCloud(false, true);
     renderAll();
     closeContractModal();
@@ -1259,7 +1284,7 @@
     if (!confirm('هل أنت متأكد من حذف هذا العقد نهائياً؟')) return;
     state.contracts = state.contracts.filter(x => x.id !== currentEditingContractId);
     state.settings.assignedClientIds = (state.settings.assignedClientIds || []).filter(id => id !== currentEditingContractId);
-    persistLocal();
+    persistLocal(true);
     syncWithCloud(false, true);
     renderAll();
     closeContractModal();
@@ -1287,23 +1312,25 @@
     c.remainingAmount = Math.max(0, c.remainingAmount - amount);
     c.updatedAt = new Date().toISOString();
 
-    persistLocal();
+    persistLocal(true);
     syncWithCloud(false, true);
     renderAll();
     showToast('✅ تم تسجيل الدفعة وإعداد إيصال واتساب');
 
-    const prodNames = (c.products || []).map(p => p.name).join(' + ');
-    const msg =
-      `مرحباً أ/ ${c.clientName} 🌿\n` +
-      `تم استلام دفعة قسط بنجاح في *Pure Store*\n` +
-      `━━━━━━━━━━━━━━\n` +
-      `📦 المنتج: ${prodNames}\n` +
-      `💵 المبلغ المدفوع: ${amount.toLocaleString()} ج.م\n` +
-      `📅 تاريخ الدفع: ${formatDateDMY(today)}\n` +
-      `💰 المتبقي: ${c.remainingAmount.toLocaleString()} ج.م\n` +
-      `━━━━━━━━━━━━━━\n` +
-      `لمتابعة كافة أقساطك إلكترونياً:\n${PORTAL_SHORT_URL}`;
-    openWhatsApp(c.clientPhone1, msg);
+    if (navigator.onLine) {
+      const prodNames = (c.products || []).map(p => p.name).join(' + ');
+      const msg =
+        `مرحباً أ/ ${c.clientName} 🌿\n` +
+        `تم استلام دفعة قسط بنجاح في *Pure Store*\n` +
+        `━━━━━━━━━━━━━━\n` +
+        `📦 المنتج: ${prodNames}\n` +
+        `💵 المبلغ المدفوع: ${amount.toLocaleString()} ج.م\n` +
+        `📅 تاريخ الدفع: ${formatDateDMY(today)}\n` +
+        `💰 المتبقي: ${c.remainingAmount.toLocaleString()} ج.م\n` +
+        `━━━━━━━━━━━━━━\n` +
+        `لمتابعة كافة أقساطك إلكترونياً:\n${PORTAL_SHORT_URL}`;
+      openWhatsApp(c.clientPhone1, msg);
+    }
   }
 
   function sendContractSummaryWhatsApp(c) {
@@ -1363,7 +1390,7 @@
       showToast('🗑️ تم إخفاء العميل من قائمة الموظف الخارجي');
     }
     state.settings.assignedClientIds = list;
-    persistLocal();
+    persistLocal(true);
     syncWithCloud(false, true);
     renderAssignList();
   }
@@ -1429,7 +1456,7 @@
 
     document.getElementById('advAmount').value = '';
     document.getElementById('advNote').value = '';
-    persistLocal();
+    persistLocal(true);
     syncWithCloud(false, true);
     renderCustody();
     showToast('✅ تم تسجيل السلفة على الموظف');
@@ -1439,7 +1466,7 @@
     state.settings.internalSalary = parseFloat(document.getElementById('internalSalaryInput').value) || 0;
     state.settings.extCommType = document.getElementById('extCommType').value;
     state.settings.extCommValue = parseFloat(document.getElementById('extCommValue').value) || 0;
-    persistLocal();
+    persistLocal(true);
     renderCustody();
   }
 
@@ -1510,7 +1537,7 @@
 
   function deleteAdvance(id) {
     state.advances = state.advances.filter(a => a.id !== id);
-    persistLocal();
+    persistLocal(true);
     syncWithCloud(false, true);
     renderCustody();
   }
@@ -1520,7 +1547,7 @@
     state.advances.forEach(a => {
       if (a.employee === empType) a.settled = true;
     });
-    persistLocal();
+    persistLocal(true);
     syncWithCloud(false, true);
     renderCustody();
     showToast('✅ تم تصفية السُلف بنجاح');
@@ -1536,7 +1563,7 @@
     state.advances.forEach(a => {
       if (a.employee === 'external') a.settled = true;
     });
-    persistLocal();
+    persistLocal(true);
     syncWithCloud(false, true);
     renderCustody();
     showToast('✅ تم تصفية عهدة الموظف الخارجي بنجاح');
@@ -1567,7 +1594,7 @@
     if (newAdminPin) state.settings.adminPin = newAdminPin;
     document.getElementById('pinAdminNewInput').value = '';
 
-    persistLocal();
+    persistLocal(true);
     syncWithCloud(true, true);
     showToast('✅ تم حفظ الإعدادات والمزامنة');
   }
@@ -1581,36 +1608,34 @@
     }
   }
 
-  function persistLocal() {
+  function persistLocal(markPending = false) {
     localStorage.setItem('ps_contracts', JSON.stringify(state.contracts));
     localStorage.setItem('ps_advances', JSON.stringify(state.advances));
     localStorage.setItem('ps_settings', JSON.stringify(state.settings));
-  }
-
-  function mergeContracts(localArr, cloudArr) {
-    const map = {};
-    (localArr || []).forEach(c => { if (c && c.id) map[c.id] = c; });
-    (cloudArr || []).forEach(c => {
-      if (c && c.id) {
-        if (!map[c.id] || (c.updatedAt && (!map[c.id].updatedAt || c.updatedAt >= map[c.id].updatedAt))) {
-          map[c.id] = c;
-        }
-      }
-    });
-    return Object.values(map);
+    if (markPending) {
+      state.pendingSync = true;
+      localStorage.setItem('ps_pending_sync', 'true');
+    }
+    updateNetworkBadges();
   }
 
   async function syncWithCloud(manual = false, push = false) {
     const url = state.settings.scriptUrl;
     const statusEl = document.getElementById('syncStatusText');
+    const shouldPush = push || state.pendingSync;
+
     if (!url || !navigator.onLine) {
-      statusEl.textContent = 'وضع الأوفلاين (محفوظ محلياً)';
+      statusEl.textContent = state.pendingSync
+        ? 'وضع الأوفلاين (تعديلات بانتظار الإنترنت)'
+        : 'وضع الأوفلاين (محفوظ محلياً)';
+      updateNetworkBadges();
       return;
     }
+
     try {
-      statusEl.textContent = 'جاري المزامنة...';
-      if (push) {
-        await fetch(url, {
+      statusEl.textContent = shouldPush ? 'جاري رفع التعديلات...' : 'جاري المزامنة...';
+      if (shouldPush) {
+        const pushRes = await fetch(url, {
           method: 'POST',
           body: JSON.stringify({
             action: 'saveAll',
@@ -1619,27 +1644,37 @@
             advances: state.advances
           })
         });
+        const pushData = await pushRes.json();
+        if (pushData.status === 'success') {
+          state.pendingSync = false;
+          localStorage.setItem('ps_pending_sync', 'false');
+          updateNetworkBadges();
+        }
       }
+
       const res = await fetch(url + '?action=syncAll');
       const data = await res.json();
       if (data.status === 'success') {
-        if (!push && Array.isArray(data.contracts)) {
+        if (!shouldPush && Array.isArray(data.contracts)) {
           state.contracts = data.contracts;
         }
-        if (!push && Array.isArray(data.advances)) {
+        if (!shouldPush && Array.isArray(data.advances)) {
           state.advances = data.advances;
         }
-        if (!push && data.settings && Object.keys(data.settings).length > 0) {
+        if (!shouldPush && data.settings && Object.keys(data.settings).length > 0) {
           state.settings = Object.assign(state.settings, data.settings);
           if (state.settings.darkMode) document.body.classList.add('dark');
         }
-        persistLocal();
+        persistLocal(false);
         if (state.role) renderAll();
         statusEl.textContent = `تمت المزامنة (${state.contracts.length} عقد) ✓`;
-        if (manual) showToast(`🔄 تمت المزامنة بنجاح`);
+        if (manual) showToast(shouldPush ? '✅ تم رفع التعديلات المحلية ومزامنتها' : '🔄 تم تحديث البيانات من السحابة');
       }
     } catch (e) {
-      statusEl.textContent = 'وضع الأوفلاين (محفوظ محلياً)';
+      statusEl.textContent = state.pendingSync
+        ? 'وضع الأوفلاين (تعديلات بانتظار الإنترنت)'
+        : 'وضع الأوفلاين (محفوظ محلياً)';
+      updateNetworkBadges();
     }
   }
 
@@ -1649,7 +1684,7 @@
     if (!q) return showToast('⚠️ أدخل رقم الهاتف أو الرقم القومي');
 
     box.innerHTML = '<div style="text-align:center;font-size:13px;">جاري البحث...</div>';
-    await syncWithCloud(false, false);
+    if (navigator.onLine) await syncWithCloud(false, state.pendingSync);
 
     const matched = state.contracts.filter(c =>
       (c.clientPhone1 && String(c.clientPhone1).includes(q)) ||
@@ -1682,6 +1717,7 @@
   async function requestAdminOtp() {
     const url = state.settings.scriptUrl;
     if (!url) return showToast('⚠️ رابط السكربت غير مضبوط');
+    if (!navigator.onLine) return showToast('⚠️ استعادة الرقم السري تتطلب اتصالاً بالإنترنت');
     try {
       showToast('⏳ جاري إرسال رمز التحقق للبريد...');
       const res = await fetch(url + '?action=sendOtp');
@@ -1692,7 +1728,7 @@
           const newPin = prompt('أدخل الرقم السري الجديد للمدير:');
           if (newPin) {
             state.settings.adminPin = newPin.trim();
-            persistLocal();
+            persistLocal(true);
             syncWithCloud(false, true);
             showToast('✅ تم تحديث الرقم السري للمدير');
           }
