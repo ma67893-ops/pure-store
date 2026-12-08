@@ -802,9 +802,130 @@
       border-radius: 999px;
       transition: width 0.4s ease;
     }
+  
+    /* ==================== شاشة قفل الإدارة (Admin Lock Screen) ==================== */
+    #adminLockOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #0f766e 100%);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #adminLockOverlay.open {
+      display: flex;
+    }
+    .lock-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px 22px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+      text-align: center;
+    }
+    .lock-logo {
+      width: 74px;
+      height: 74px;
+      border-radius: 18px;
+      margin: 0 auto 12px;
+      overflow: hidden;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+      border: 2px solid var(--border);
+    }
+    .lock-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .lock-pin-input {
+      width: 100%;
+      padding: 14px;
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 8px;
+      text-align: center;
+      border-radius: 14px;
+      border: 2px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      margin: 14px 0 10px;
+      direction: ltr;
+    }
+    .lock-pin-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    .lock-error {
+      color: #dc2626;
+      font-size: 13px;
+      font-weight: 800;
+      min-height: 20px;
+      margin-bottom: 10px;
+    }
+    .security-box {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+    }
+
   </style>
 </head>
 <body>
+
+  <!-- ==================== شاشة قفل لوحة الإدارة برقم سري ==================== -->
+  <div id="adminLockOverlay">
+    <div class="lock-card">
+      <div class="lock-logo">
+        <img src="data:image/png;base64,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" alt="Pure Store" />
+      </div>
+      <div style="font-size:20px; font-weight:900; color:var(--text);">Pure Store | بيور ستور</div>
+      <div style="font-size:13px; color:var(--text-muted); font-weight:700; margin-top:4px;">🔒 نظام إدارة التقسيط محمي برقم سري</div>
+
+      <input type="password" inputmode="numeric" id="adminPinInput" class="lock-pin-input"
+             placeholder="••••••" maxlength="12"
+             onkeydown="if(event.key==='Enter') submitAdminPin()" />
+
+      <div id="lockErrorMsg" class="lock-error"></div>
+
+      <button type="button" class="btn-primary" id="unlockBtn" style="width:100%; padding:13px; font-size:15px;" onclick="submitAdminPin()">
+        🔓 دخول لوحة الإدارة
+      </button>
+
+      <div style="margin-top:14px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn-outline" style="font-size:12px; padding:8px 10px; flex:1;" onclick="openForgotPinBox()">
+          🔑 نسيت الرقم السري؟
+        </button>
+        <button type="button" class="btn-outline" style="font-size:12px; padding:8px 10px; flex:1;" onclick="switchToCustomerPortalFromLock()">
+          👤 بوابة استعلام العميل
+        </button>
+      </div>
+
+      <!-- قسم استعادة الرقم السري عبر الإيميل -->
+      <div id="forgotPinSection" style="display:none; margin-top:14px; padding-top:12px; border-top:1px solid var(--border); text-align:right;">
+        <div style="font-size:12px; color:var(--text-muted); font-weight:700; margin-bottom:8px;">
+          سيتم إرسال كود تحقق مكون من 6 أرقام إلى إيميل الإدارة المسجل (ma67893@gmail.com):
+        </div>
+        <button type="button" class="btn-outline" id="sendOtpBtn" style="width:100%; margin-bottom:10px;" onclick="requestAdminOtp()">
+          📧 إرسال كود التحقق للإيميل
+        </button>
+        <div id="otpVerifyFields" style="display:none;">
+          <input type="text" inputmode="numeric" id="otpCodeInput" placeholder="أدخل كود التحقق (6 أرقام)"
+                 style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); margin-bottom:8px; text-align:center; font-weight:800;" />
+          <input type="password" inputmode="numeric" id="otpNewPinInput" placeholder="الرقم السري الجديد (4 أرقام على الأقل)"
+                 style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); margin-bottom:8px; text-align:center; font-weight:800;" />
+          <button type="button" class="btn-primary" style="width:100%;" onclick="confirmResetPinWithOtp()">
+            ✅ تأكيد وتعيين الرقم السري الجديد
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
 
   <!-- ==================== بوابة متابعة أقساط العميل ==================== -->
   <div id="customerPortalView">
@@ -1002,6 +1123,7 @@
       <button class="icon-btn install-pwa-btn" id="installPwaBtn" onclick="triggerPwaInstall()" title="تثبيت التطبيق على الجهاز">📲 تثبيت التطبيق</button>
       <button class="icon-btn" onclick="forceFullSync()" title="مزامنة الآن">🔄 مزامنة</button>
       <button class="icon-btn" onclick="toggleTheme()" id="themeBtn">🌙</button>
+      <button class="icon-btn" onclick="lockAdminSession()" title="قفل النظام">🔒</button>
       <button class="icon-btn" onclick="openSettingsModal()">⚙️</button>
     </div>
   </header>
@@ -1492,6 +1614,19 @@
         <button class="btn-primary" onclick="saveSettings()">حفظ الإعدادات</button>
         <button class="btn-outline" onclick="testCloudPing()">اختبار الاتصال</button>
       </div>
+
+      <div class="security-box">
+        <div style="font-size:14px; font-weight:900; margin-bottom:8px; color:var(--text);">🔐 تغيير الرقم السري للإدارة</div>
+        <div class="field" style="margin-bottom:8px;">
+          <label>الرقم السري الحالي</label>
+          <input type="password" inputmode="numeric" id="currentPinInput" placeholder="••••••" />
+        </div>
+        <div class="field" style="margin-bottom:10px;">
+          <label>الرقم السري الجديد</label>
+          <input type="password" inputmode="numeric" id="newPinInput" placeholder="أدخل الرقم الجديد (4 أرقام على الأقل)" />
+        </div>
+        <button type="button" class="btn-outline" style="width:100%;" onclick="changeAdminPinFromSettings()">💾 تحديث الرقم السري</button>
+      </div>
     </div>
   </div>
 
@@ -1500,6 +1635,186 @@
     const DEFAULT_PORTAL_URL = 'https://ma67893-ops.github.io/pure-store/';
     const STORAGE_KEY = 'pure_store_contracts_v4';
     const SETTINGS_KEY = 'pure_store_settings_v4';
+    const ADMIN_AUTH_KEY = 'pure_store_admin_pin_v5';
+    const FALLBACK_ADMIN_PIN = '261019';
+
+    function getSavedAdminPin() {
+      return localStorage.getItem(ADMIN_AUTH_KEY) || '';
+    }
+
+    function isAdminUnlocked() {
+      return Boolean(getSavedAdminPin());
+    }
+
+    function showAdminLockScreen(msg = '') {
+      const overlay = document.getElementById('adminLockOverlay');
+      if (overlay) overlay.classList.add('open');
+      const errEl = document.getElementById('lockErrorMsg');
+      if (errEl) errEl.textContent = msg;
+      const inp = document.getElementById('adminPinInput');
+      if (inp) {
+        inp.value = '';
+        setTimeout(() => inp.focus(), 100);
+      }
+    }
+
+    function hideAdminLockScreen() {
+      const overlay = document.getElementById('adminLockOverlay');
+      if (overlay) overlay.classList.remove('open');
+      const errEl = document.getElementById('lockErrorMsg');
+      if (errEl) errEl.textContent = '';
+    }
+
+    function lockAdminSession() {
+      localStorage.removeItem(ADMIN_AUTH_KEY);
+      showAdminLockScreen('تم قفل النظام بنجاح.');
+    }
+
+    function switchToCustomerPortalFromLock() {
+      hideAdminLockScreen();
+      activateCustomerPortalMode('');
+    }
+
+    function openForgotPinBox() {
+      const sec = document.getElementById('forgotPinSection');
+      sec.style.display = sec.style.display === 'none' ? 'block' : 'none';
+    }
+
+    async function submitAdminPin() {
+      const inp = document.getElementById('adminPinInput');
+      const errEl = document.getElementById('lockErrorMsg');
+      const btn = document.getElementById('unlockBtn');
+      const entered = (inp.value || '').trim();
+
+      if (!entered) {
+        errEl.textContent = '⚠️ من فضلك أدخل الرقم السري أولاً';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '⏳ جاري التحقق...';
+      errEl.textContent = '';
+
+      try {
+        const { gasUrl } = getSettings();
+        const res = await fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'verifyPin', pin: entered })
+        });
+        const data = await res.json();
+
+        if (data && data.status === 'success' && data.verified) {
+          localStorage.setItem(ADMIN_AUTH_KEY, entered);
+          hideAdminLockScreen();
+          initAdminDashboard();
+          return;
+        } else if (data && data.status === 'unauthorized') {
+          errEl.textContent = '❌ الرقم السري غير صحيح، حاول مرة أخرى';
+        } else if (entered === FALLBACK_ADMIN_PIN) {
+          localStorage.setItem(ADMIN_AUTH_KEY, entered);
+          hideAdminLockScreen();
+          initAdminDashboard();
+          return;
+        } else {
+          errEl.textContent = '❌ الرقم السري غير صحيح';
+        }
+      } catch (e) {
+        if (entered === FALLBACK_ADMIN_PIN) {
+          localStorage.setItem(ADMIN_AUTH_KEY, entered);
+          hideAdminLockScreen();
+          initAdminDashboard();
+          return;
+        }
+        errEl.textContent = '❌ تعذر الاتصال بالسيرفر، تأكد من الإنترنت أو الرقم السري';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔓 دخول لوحة الإدارة';
+      }
+    }
+
+    async function requestAdminOtp() {
+      const btn = document.getElementById('sendOtpBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ جاري إرسال الكود...';
+      try {
+        const { gasUrl } = getSettings();
+        const res = await fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'sendOtp' })
+        });
+        const data = await res.json();
+        if (data && data.status === 'success') {
+          document.getElementById('otpVerifyFields').style.display = 'block';
+          alert('✅ تم إرسال كود التحقق إلى إيميلك (ma67893@gmail.com). افحص البريد الوارد أو الرسائل غير المرغوب فيها (Spam).');
+        } else {
+          alert('❌ تعذر إرسال الكود: ' + ((data && data.message) || 'خطأ غير معروف'));
+        }
+      } catch (e) {
+        alert('❌ تعذر الاتصال بالسيرفر لإرسال كود التحقق.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '📧 إرسال كود التحقق للإيميل';
+      }
+    }
+
+    async function confirmResetPinWithOtp() {
+      const otp = (document.getElementById('otpCodeInput').value || '').trim();
+      const newPin = (document.getElementById('otpNewPinInput').value || '').trim();
+      if (!otp || newPin.length < 4) {
+        alert('أدخل كود التحقق المكون من 6 أرقام والرقم السري الجديد (4 أرقام على الأقل).');
+        return;
+      }
+      try {
+        const { gasUrl } = getSettings();
+        const res = await fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'resetPinWithOtp', otp, newPin })
+        });
+        const data = await res.json();
+        if (data && data.status === 'success') {
+          localStorage.setItem(ADMIN_AUTH_KEY, newPin);
+          alert('✅ تم تعيين الرقم السري الجديد بنجاح!');
+          hideAdminLockScreen();
+          initAdminDashboard();
+        } else {
+          alert('❌ ' + ((data && data.message) || 'كود التحقق غير صحيح'));
+        }
+      } catch (e) {
+        alert('❌ تعذر الاتصال بالسيرفر.');
+      }
+    }
+
+    async function changeAdminPinFromSettings() {
+      const currentPin = (document.getElementById('currentPinInput').value || '').trim();
+      const newPin = (document.getElementById('newPinInput').value || '').trim();
+      if (!currentPin || newPin.length < 4) {
+        alert('أدخل الرقم السري الحالي والرقم السري الجديد (4 أرقام على الأقل).');
+        return;
+      }
+      try {
+        const { gasUrl } = getSettings();
+        const res = await fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'changePin', pin: currentPin, newPin })
+        });
+        const data = await res.json();
+        if (data && data.status === 'success') {
+          localStorage.setItem(ADMIN_AUTH_KEY, newPin);
+          document.getElementById('currentPinInput').value = '';
+          document.getElementById('newPinInput').value = '';
+          alert('✅ تم تغيير الرقم السري بنجاح على السيرفر!');
+          closeModal('settingsModal');
+        } else {
+          alert('❌ ' + ((data && data.message) || 'الرقم السري الحالي غير صحيح'));
+        }
+      } catch (e) {
+        alert('❌ تعذر الاتصال بالسيرفر.');
+      }
+    }
 
     let contracts = [];
     let productItems = [{ name: '', price: '' }];
@@ -1834,7 +2149,7 @@
         const res = await fetch(gasUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'saveContract', contract: contractObj })
+          body: JSON.stringify({ action: 'saveContract', pin: getSavedAdminPin(), contract: contractObj })
         });
         const data = await res.json();
         if (data.status === 'success') {
@@ -1916,7 +2231,7 @@
         method: 'POST',
         redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'saveContract', contract: lightContract })
+        body: JSON.stringify({ action: 'saveContract', pin: getSavedAdminPin(), contract: lightContract })
       });
       const text = await res.text();
       return JSON.parse(text);
@@ -1940,20 +2255,33 @@
           guarantorIdBack: (c.guarantorIdBack && c.guarantorIdBack.startsWith('http')) ? c.guarantorIdBack : ''
         }));
 
+        const adminPin = getSavedAdminPin();
+        if (!adminPin) {
+          isSyncingNow = false;
+          showAdminLockScreen('يرجى إدخال الرقم السري للمزامنة.');
+          return;
+        }
+
         try {
           const res = await fetch(gasUrl, {
             method: 'POST',
             redirect: 'follow',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'syncAll', contracts: lightContracts })
+            body: JSON.stringify({ action: 'syncAll', pin: adminPin, contracts: lightContracts })
           });
           const raw = await res.text();
           data = JSON.parse(raw);
         } catch (postErr) {
           // 2) خطة بديلة عبر GET لجلب أحدث العقود من السحابة في حال حظر POST
-          const resGet = await fetch(`${gasUrl}?action=getAll&t=${Date.now()}`, { redirect: 'follow' });
+          const resGet = await fetch(`${gasUrl}?action=getAll&pin=${encodeURIComponent(adminPin)}&t=${Date.now()}`, { redirect: 'follow' });
           const rawGet = await resGet.text();
           data = JSON.parse(rawGet);
+        }
+
+        if (data && data.status === 'unauthorized') {
+          localStorage.removeItem(ADMIN_AUTH_KEY);
+          showAdminLockScreen('⚠️ تم تغيير الرقم السري، يرجى إدخال الرقم الجديد.');
+          return;
         }
 
         if (data && data.status === 'success' && Array.isArray(data.contracts)) {
@@ -2855,7 +3183,7 @@
         const resPost = await fetch(gasUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'syncAll', contracts: [] })
+          body: JSON.stringify({ action: 'clientLookup', query: queryDigits })
         });
         const dataPost = await resPost.json();
         if (dataPost && Array.isArray(dataPost.contracts)) {
@@ -2918,7 +3246,7 @@
         const resPost = await fetch(gasUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'syncAll', contracts: [] })
+          body: JSON.stringify({ action: 'clientLookup', code: code })
         });
         const dataPost = await resPost.json();
         if (dataPost && Array.isArray(dataPost.contracts)) allContracts = dataPost.contracts;
@@ -3134,6 +3462,38 @@
       }
     }
 
+    let adminDashboardInitialized = false;
+    function initAdminDashboard() {
+      if (!adminDashboardInitialized) {
+        adminDashboardInitialized = true;
+        document.getElementById('saleDate').value = new Date().toISOString().split('T')[0];
+        renderProductRows();
+        try {
+          contracts = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        } catch (e) {
+          contracts = [];
+        }
+        recalcContract();
+        renderContractsList();
+
+        // مزامنة تلقائية عند العودة للتطبيق على الموبايل أو اللاب توب
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && isAdminUnlocked()) {
+            forceFullSync(true);
+          }
+        });
+        window.addEventListener('online', () => {
+          if (isAdminUnlocked()) forceFullSync(true);
+        });
+        setInterval(() => {
+          if (document.visibilityState === 'visible' && isAdminUnlocked()) {
+            forceFullSync(true);
+          }
+        }, 45000);
+      }
+      forceFullSync();
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       if (localStorage.getItem('pure_store_theme') === 'dark') {
         document.body.classList.add('dark');
@@ -3156,29 +3516,11 @@
         return;
       }
 
-      document.getElementById('saleDate').value = new Date().toISOString().split('T')[0];
-      renderProductRows();
-      try {
-        contracts = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-      } catch (e) {
-        contracts = [];
+      if (!isAdminUnlocked()) {
+        showAdminLockScreen();
+        return;
       }
-      recalcContract();
-      renderContractsList();
-      forceFullSync();
-
-      // مزامنة تلقائية عند العودة للتطبيق على الموبايل أو اللاب توب
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
-          forceFullSync(true);
-        }
-      });
-      window.addEventListener('online', () => forceFullSync(true));
-      setInterval(() => {
-        if (document.visibilityState === 'visible') {
-          forceFullSync(true);
-        }
-      }, 45000);
+      initAdminDashboard();
     });
 
     // ========================================================================
