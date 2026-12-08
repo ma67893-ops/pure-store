@@ -1263,9 +1263,9 @@
       </div>
       <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; margin-bottom:14px; cursor:pointer;">
         <input type="checkbox" id="autoSendStatementAfterPay" checked />
-        توليد كشف الحساب كصورة وتحويل تلقائي لواتساب العميل بعد الحفظ
+        فتح واتساب العميل مباشرة بإيصال الدفعة ورابط المتابعة بعد الحفظ
       </label>
-      <button class="btn-primary" style="width:100%;" onclick="confirmInstallmentPayment()">✅ حفظ الدفعة وإرسال كشف الحساب</button>
+      <button class="btn-primary" style="width:100%;" onclick="confirmInstallmentPayment()">✅ حفظ الدفعة وفتح واتساب العميل</button>
     </div>
   </div>
 
@@ -2105,19 +2105,48 @@
       renderContractsList();
       closeModal('paymentModal');
 
+      const c = contracts[idx];
+
       try {
         const { gasUrl } = getSettings();
         fetch(gasUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'saveContract', contract: contracts[idx] })
+          body: JSON.stringify({ action: 'saveContract', contract: c })
         }).then(() => setSyncStatus('ok', 'تم تسجيل الدفعة ومزامنتها ✅'));
       } catch (e) {}
 
       if (autoSend) {
-        document.getElementById('statementModal').classList.add('open');
-        await shareStatementImageToWhatsApp(contracts[idx]);
+        openDirectCustomerPaymentWhatsApp(c, amount, date, method);
       }
+    }
+
+    function openDirectCustomerPaymentWhatsApp(c, paidAmount, payDate, payMethod) {
+      const phone = normalizeEgyptPhone(c.clientPhone1 || c.clientPhone2);
+      if (!phone) {
+        alert('تم حفظ الدفعة، ولكن لا يوجد رقم موبايل مسجل للعميل لفتح واتساب.');
+        return;
+      }
+
+      const { portalUrl } = getSettings();
+      const trackUrl = `${portalUrl}?phone=${encodeURIComponent(c.clientPhone1 || c.clientNationalId || '')}`;
+
+      const allPay = Array.isArray(c.payments) ? c.payments : [];
+      const instPaid = allPay.filter(p => p.type !== 'مقدم').reduce((s, p) => s + (Number(p.amount) || 0), 0);
+      const totalInst = Number(c.installmentsTotal) || 0;
+      const remaining = Math.max(0, totalInst - instPaid);
+
+      const messageText =
+        `إيصال استلام دفعة — Pure Store (بيور ستور)\n` +
+        `العميل: ${c.clientName}\n` +
+        `الأجهزة: ${c.productName}\n` +
+        `المبلغ المدفوع الآن: ${formatNum(paidAmount)} جنيه (${payMethod})\n` +
+        `تاريخ السداد: ${formatArabicDate(payDate)}\n` +
+        `إجمالي المدفوع من الأقساط: ${formatNum(instPaid)} جنيه\n` +
+        `المتبقي لإغلاق العقد: ${formatNum(remaining)} جنيه\n` +
+        `لمتابعة جدول أقساطك وكشف حسابك بالكامل:\n${trackUrl}`;
+
+      window.location.href = `https://wa.me/${phone}?text=${encodeURIComponent(messageText)}`;
     }
 
     function getLocalTelPhone(phone) {
@@ -2667,6 +2696,41 @@
       renderCustomerPortalContract(matches[0]);
     }
 
+    async function loadCustomerContractByLegacyCode(code) {
+      const banner = document.getElementById('portalStatusBanner');
+      banner.style.display = 'block';
+      banner.style.color = 'var(--primary)';
+      banner.textContent = '⏳ جاري تحميل بيانات عقدك...';
+
+      let allContracts = [];
+      const { gasUrl } = getSettings();
+      try {
+        const resPost = await fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'syncAll', contracts: [] })
+        });
+        const dataPost = await resPost.json();
+        if (dataPost && Array.isArray(dataPost.contracts)) allContracts = dataPost.contracts;
+      } catch (e) {}
+
+      if (allContracts.length === 0) {
+        try { allContracts = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch (e) {}
+      }
+
+      const found = allContracts.find(c => String(c.queryCode || '').trim().toUpperCase() === String(code || '').trim().toUpperCase());
+      if (!found) {
+        banner.style.color = '#dc2626';
+        banner.textContent = '⚠️ أدخل رقم الموبايل المسجل في العقد أو الرقم القومي لعرض تفاصيل أقساطك.';
+        return;
+      }
+      banner.style.display = 'none';
+      if (found.clientPhone1) {
+        document.getElementById('portalSearchInput').value = found.clientPhone1;
+      }
+      renderCustomerPortalContract(found);
+    }
+
     function renderCustomerPortalContract(c) {
       const resultBox = document.getElementById('portalResultContainer');
       resultBox.style.display = 'block';
@@ -2867,11 +2931,18 @@
         if (tBtn) tBtn.textContent = '☀️';
       }
 
-      // فحص هل الرابط خاص ببوابة استعلام العميل (?phone=... أو ?id=... أو ?portal)
+      // فحص هل الرابط خاص ببوابة استعلام العميل (?phone= أو ?id= أو ?code= أو ?portal أو #phone=)
       const urlParams = new URLSearchParams(window.location.search);
-      const clientQuery = urlParams.get('phone') || urlParams.get('id') || urlParams.get('portal');
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const clientQuery = urlParams.get('phone') || urlParams.get('id') || urlParams.get('portal') || hashParams.get('phone') || hashParams.get('id');
+      const legacyCode = urlParams.get('code') || hashParams.get('code');
       if (clientQuery !== null) {
         activateCustomerPortalMode(clientQuery);
+        return;
+      }
+      if (legacyCode !== null) {
+        activateCustomerPortalMode('');
+        loadCustomerContractByLegacyCode(legacyCode);
         return;
       }
 
