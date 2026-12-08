@@ -698,6 +698,46 @@
     }
     .p-stat-label { font-size: 12px; color: var(--text-muted); font-weight: 700; }
     .p-stat-val { font-size: 22px; font-weight: 900; margin-top: 4px; }
+
+    .portal-next-due-banner {
+      background: linear-gradient(135deg, #eff6ff, #f0fdfa);
+      border: 1.5px solid #93c5fd;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    body.dark .portal-next-due-banner {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border-color: #3b82f6;
+    }
+    .portal-progress-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .portal-progress-bar-bg {
+      width: 100%;
+      height: 12px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-top: 8px;
+    }
+    .portal-progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #16a34a, #0d9488);
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
   </style>
 </head>
 <body>
@@ -716,30 +756,46 @@
     </div>
 
     <div class="portal-search-card">
-      <div style="font-size:13px; font-weight:800; margin-bottom:8px;">🔍 الاستعلام بكود العقد:</div>
+      <div style="font-size:13px; font-weight:800; margin-bottom:8px;">🔍 الاستعلام برقم الموبايل المسجل في العقد أو الرقم القومي:</div>
       <div style="display:flex; gap:8px;">
-        <input type="text" id="portalCodeInput" placeholder="أدخل كود الاستعلام مثال: QS-XXXX-XXX-XXX"
+        <input type="tel" id="portalSearchInput" placeholder="أدخل رقم الموبايل (010xxxxxxxx) أو الرقم القومي (14 رقم)"
+               onkeydown="if(event.key==='Enter') searchPortalByPhoneOrId()"
                style="flex:1; padding:11px 12px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-weight:800; direction:ltr; text-align:center;" />
-        <button class="btn-primary" style="flex:0 0 auto; padding:11px 18px;" onclick="searchPortalByCode()">استعلام</button>
+        <button class="btn-primary" style="flex:0 0 auto; padding:11px 18px;" onclick="searchPortalByPhoneOrId()">استعلام</button>
+      </div>
+      <div id="portalMultiContractsBar" style="display:none; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
+        <div style="font-size:12px; font-weight:800; color:var(--primary); margin-bottom:6px;">📋 يوجد أكثر من عقد مسجل بهذا الرقم — اختر العقد لعرض تفاصيله:</div>
+        <div id="portalMultiContractsList" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
       </div>
     </div>
 
     <div id="portalStatusBanner" style="display:none; text-align:center; padding:18px; background:var(--surface); border-radius:14px; border:1px solid var(--border); margin-bottom:14px; font-weight:800;"></div>
 
     <div id="portalResultContainer" style="display:none;">
-      <div class="card">
-        <div class="card-title">
-          <span>👤 بيانات العقد: <span id="pClientName" style="color:var(--primary);"></span></span>
-          <span class="badge badge-active" id="pQueryCodeBadge"></span>
+      <!-- تنبيه القسط القادم أو المتأخر -->
+      <div class="portal-next-due-banner" id="pNextDueBanner">
+        <div>
+          <div style="font-size:12px; color:var(--text-muted); font-weight:800;" id="pNextDueTitle">📌 القسط القادم</div>
+          <div style="font-size:16px; font-weight:900; color:var(--primary); margin-top:2px;" id="pNextDueDate">-</div>
         </div>
-        <div class="view-grid">
-          <div class="view-item"><span>الأجهزة / المنتجات:</span><span id="pProducts">-</span></div>
-          <div class="view-item"><span>تاريخ الشراء:</span><span id="pSaleDate">-</span></div>
-          <div class="view-item"><span>نظام الأقساط:</span><span id="pPlanInfo">-</span></div>
-          <div class="view-item"><span>قيمة القسط:</span><span id="pInstallmentUnit" style="color:var(--primary);">-</span></div>
+        <div style="text-align:left;">
+          <div style="font-size:11px; color:var(--text-muted); font-weight:700;">المبلغ المستحق</div>
+          <div style="font-size:19px; font-weight:900; color:#dc2626;" id="pNextDueAmount">0 ج</div>
         </div>
       </div>
 
+      <!-- شريط نسبة السداد -->
+      <div class="portal-progress-wrap">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:800;">
+          <span>📊 نسبة السداد المكتملة</span>
+          <span id="pProgressText" style="color:#16a34a;">0% (0 من 0 قسط)</span>
+        </div>
+        <div class="portal-progress-bar-bg">
+          <div class="portal-progress-bar-fill" id="pProgressBarFill" style="width:0%;"></div>
+        </div>
+      </div>
+
+      <!-- 3 بطاقات الملخص السريع -->
       <div class="portal-summary-cards">
         <div class="p-stat-box">
           <div class="p-stat-label">إجمالي الأقساط</div>
@@ -755,8 +811,81 @@
         </div>
       </div>
 
+      <!-- بيانات العميل والعقد والمواعيد -->
       <div class="card">
-        <div class="card-title"><span>📅 جدول الأقساط ومواعيد الاستحقاق</span></div>
+        <div class="card-title">
+          <span>👤 بيانات العميل والعقد: <span id="pClientName" style="color:var(--primary);"></span></span>
+          <span class="badge badge-active" id="pQueryCodeBadge"></span>
+        </div>
+        <div class="view-grid">
+          <div class="view-item"><span>رقم الموبايل:</span><span id="pClientPhone">-</span></div>
+          <div class="view-item"><span>الضامن:</span><span id="pGuarantorName">-</span></div>
+          <div class="view-item"><span>تاريخ الشراء:</span><span id="pSaleDate">-</span></div>
+          <div class="view-item"><span>موعد السداد الدوري:</span><span id="pDueDayRule">-</span></div>
+          <div class="view-item"><span>تاريخ أول قسط:</span><span id="pFirstDueDate">-</span></div>
+          <div class="view-item"><span>تاريخ آخر قسط:</span><span id="pLastDueDate">-</span></div>
+          <div class="view-item"><span>نظام وعدد الأقساط:</span><span id="pPlanInfo">-</span></div>
+          <div class="view-item"><span>قيمة القسط الدوري:</span><span id="pInstallmentUnit" style="color:var(--primary);">-</span></div>
+        </div>
+      </div>
+
+      <!-- تفاصيل الأجهزة والحساب المالي الكامل -->
+      <div class="card">
+        <div class="card-title"><span>🛒 تفاصيل الأجهزة والحساب المالي</span></div>
+        <div class="summary-table-wrap" style="margin-bottom:12px;">
+          <table class="summary-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>المنتج / الجهاز</th>
+                <th>السعر كاش</th>
+              </tr>
+            </thead>
+            <tbody id="pProductsBody"></tbody>
+          </table>
+        </div>
+
+        <table class="summary-kv-table">
+          <tbody>
+            <tr>
+              <td class="kv-label">إجمالي سعر الأجهزة (كاش)</td>
+              <td class="kv-val" id="pDevicePrice">0 ج</td>
+            </tr>
+            <tr>
+              <td class="kv-label">المقدم المدفوع عند الشراء</td>
+              <td class="kv-val" style="color:#16a34a;" id="pDownPayment">0 ج</td>
+            </tr>
+            <tr>
+              <td class="kv-label">المبلغ المتبقي بعد المقدم</td>
+              <td class="kv-val" id="pAfterDown">0 ج</td>
+            </tr>
+            <tr>
+              <td class="kv-label" id="pInterestLabel">فائدة التقسيط</td>
+              <td class="kv-val" id="pInterestAmount">0 ج</td>
+            </tr>
+            <tr class="highlight-row">
+              <td class="kv-label" style="color:var(--primary); font-weight:900;">إجمالي قيمة العقد (شامل المقدم)</td>
+              <td class="kv-val" id="pGrandTotal">0 ج</td>
+            </tr>
+            <tr>
+              <td class="kv-label">إجمالي الأقساط المطلوبة</td>
+              <td class="kv-val" style="color:var(--primary);" id="pTotalInstallmentsRow">0 ج</td>
+            </tr>
+            <tr>
+              <td class="kv-label">إجمالي ما تم سداده (مقدم + أقساط)</td>
+              <td class="kv-val" style="color:#16a34a;" id="pTotalAllPaid">0 ج</td>
+            </tr>
+            <tr>
+              <td class="kv-label">المتبقي النهائي لإغلاق العقد</td>
+              <td class="kv-val" style="color:#dc2626; font-size:15px;" id="pRemainingRow">0 ج</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- جدول الأقساط التفصيلي -->
+      <div class="card">
+        <div class="card-title"><span>📅 جدول الأقساط التفصيلي ومواعيد الاستحقاق</span></div>
         <div class="summary-table-wrap">
           <table class="summary-table">
             <thead>
@@ -765,6 +894,7 @@
                 <th>تاريخ الاستحقاق</th>
                 <th>المطلوب</th>
                 <th>المدفوع</th>
+                <th>المتبقي</th>
                 <th>الحالة</th>
               </tr>
             </thead>
@@ -773,8 +903,9 @@
         </div>
       </div>
 
+      <!-- سجل الدفعات المسددة -->
       <div class="card">
-        <div class="card-title"><span>💵 سجل الدفعات المسددة</span></div>
+        <div class="card-title"><span>💵 سجل الدفعات المسددة (المقدم والأقساط)</span></div>
         <div class="summary-table-wrap">
           <table class="summary-table">
             <thead>
@@ -1759,7 +1890,7 @@
 
       const qrBox = document.getElementById('stQrCode');
       qrBox.innerHTML = '';
-      const trackLink = `${portalUrl}?code=${encodeURIComponent(c.queryCode || '')}`;
+      const trackLink = `${portalUrl}?phone=${encodeURIComponent(c.clientPhone1 || c.clientNationalId || '')}`;
       new QRCode(qrBox, {
         text: trackLink,
         width: 68,
@@ -1870,7 +2001,7 @@
       const file = new File([blob], fileName, { type: 'image/png' });
 
       const { portalUrl } = getSettings();
-      const trackUrl = `${portalUrl}?code=${encodeURIComponent(c.queryCode || '')}`;
+      const trackUrl = `${portalUrl}?phone=${encodeURIComponent(c.clientPhone1 || c.clientNationalId || '')}`;
       const phone = normalizeEgyptPhone(c.clientPhone1);
 
       const messageText =
@@ -2420,9 +2551,16 @@
     }
 
     // ========================================================================
-    // منطق بوابة استعلام العميل (?code=QS-XXXX)
+    // منطق بوابة استعلام العميل (برقم الموبايل أو الرقم القومي فقط)
     // ========================================================================
-    function activateCustomerPortalMode(initialCode) {
+    function cleanDigitsOnly(val) {
+      let d = String(val || '').replace(/\D/g, '');
+      if (d.startsWith('0020')) d = '0' + d.slice(4);
+      else if (d.startsWith('20') && d.length === 12) d = '0' + d.slice(2);
+      return d;
+    }
+
+    function activateCustomerPortalMode(initialQuery) {
       document.getElementById('adminTopbar').style.display = 'none';
       document.getElementById('adminSyncBar').style.display = 'none';
       document.getElementById('adminMainContainer').style.display = 'none';
@@ -2431,73 +2569,102 @@
       const portalEl = document.getElementById('customerPortalView');
       portalEl.style.display = 'block';
 
-      const codeInput = document.getElementById('portalCodeInput');
-      if (initialCode) {
-        codeInput.value = initialCode.trim().toUpperCase();
-        loadCustomerContractByCode(codeInput.value);
+      const searchInput = document.getElementById('portalSearchInput');
+      if (initialQuery && initialQuery.trim()) {
+        searchInput.value = initialQuery.trim();
+        loadCustomerContractByPhoneOrId(searchInput.value);
       }
     }
 
-    function searchPortalByCode() {
-      const code = (document.getElementById('portalCodeInput').value || '').trim().toUpperCase();
-      if (!code) {
-        alert('من فضلك أدخل كود الاستعلام الخاص بك');
+    function searchPortalByPhoneOrId() {
+      const raw = (document.getElementById('portalSearchInput').value || '').trim();
+      const digits = cleanDigitsOnly(raw);
+      if (!digits || digits.length < 10) {
+        alert('من فضلك أدخل رقم الموبايل المسجل في العقد (11 رقم) أو الرقم القومي (14 رقم)');
         return;
       }
-      loadCustomerContractByCode(code);
+      loadCustomerContractByPhoneOrId(digits);
     }
 
-    async function loadCustomerContractByCode(code) {
+    async function loadCustomerContractByPhoneOrId(rawQuery) {
       const banner = document.getElementById('portalStatusBanner');
       const resultBox = document.getElementById('portalResultContainer');
+      const multiBar = document.getElementById('portalMultiContractsBar');
+      const multiList = document.getElementById('portalMultiContractsList');
+
+      const queryDigits = cleanDigitsOnly(rawQuery);
+      if (!queryDigits || queryDigits.length < 10) {
+        banner.style.display = 'block';
+        banner.style.color = '#dc2626';
+        banner.textContent = '⚠️ من فضلك أدخل رقم موبايل صحيح (11 رقم) أو رقم قومي صحيح (14 رقم).';
+        resultBox.style.display = 'none';
+        multiBar.style.display = 'none';
+        return;
+      }
 
       banner.style.display = 'block';
       banner.style.color = 'var(--primary)';
-      banner.textContent = '⏳ جاري تحميل بيانات عقدك وأقساطك من السحابة...';
+      banner.textContent = '⏳ جاري البحث عن بيانات عقدك وأقساطك في السحابة...';
       resultBox.style.display = 'none';
+      multiBar.style.display = 'none';
+      multiList.innerHTML = '';
 
-      let found = null;
+      let allContracts = [];
       const { gasUrl } = getSettings();
 
       try {
-        const resGet = await fetch(`${gasUrl}?action=getContract&code=${encodeURIComponent(code)}`);
-        const dataGet = await resGet.json();
-        if (dataGet && dataGet.status === 'success' && dataGet.contract) {
-          found = dataGet.contract;
-        } else if (dataGet && Array.isArray(dataGet.contracts)) {
-          found = dataGet.contracts.find(c => String(c.queryCode || '').trim().toUpperCase() === code);
+        const resPost = await fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'syncAll', contracts: [] })
+        });
+        const dataPost = await resPost.json();
+        if (dataPost && Array.isArray(dataPost.contracts)) {
+          allContracts = dataPost.contracts;
         }
       } catch (e) {}
 
-      if (!found) {
+      if (allContracts.length === 0) {
         try {
-          const resPost = await fetch(gasUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'syncAll', contracts: [] })
-          });
-          const dataPost = await resPost.json();
-          if (dataPost && Array.isArray(dataPost.contracts)) {
-            found = dataPost.contracts.find(c => String(c.queryCode || '').trim().toUpperCase() === code);
-          }
+          allContracts = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
         } catch (e) {}
       }
 
-      if (!found) {
-        try {
-          const localList = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-          found = localList.find(c => String(c.queryCode || '').trim().toUpperCase() === code);
-        } catch (e) {}
-      }
+      // المطابقة الحصرية برقم موبايل العميل (1 أو 2) أو الرقم القومي للعميل فقط
+      const matches = allContracts.filter(c => {
+        const p1 = cleanDigitsOnly(c.clientPhone1);
+        const p2 = cleanDigitsOnly(c.clientPhone2);
+        const nid = cleanDigitsOnly(c.clientNationalId);
+        return (p1 && p1 === queryDigits) || (p2 && p2 === queryDigits) || (nid && nid === queryDigits);
+      });
 
-      if (!found) {
+      if (matches.length === 0) {
         banner.style.color = '#dc2626';
-        banner.textContent = `❌ لم يتم العثور على عقد بالكود (${code}). تأكد من كتابة الكود بشكل صحيح أو تواصل مع Pure Store.`;
+        banner.textContent = `❌ لم يتم العثور على أي عقد مسجل بالرقم (${rawQuery}). تأكد من إدخال رقم الموبايل المسجل بالعقد أو الرقم القومي بشكل صحيح.`;
         return;
       }
 
       banner.style.display = 'none';
-      renderCustomerPortalContract(found);
+
+      if (matches.length > 1) {
+        multiBar.style.display = 'block';
+        matches.forEach((m, idx) => {
+          const btn = document.createElement('button');
+          btn.className = idx === 0 ? 'btn-primary' : 'btn-outline';
+          btn.style.padding = '7px 12px';
+          btn.style.fontSize = '12px';
+          btn.style.flex = '0 0 auto';
+          btn.textContent = `${m.productName || 'عقد ' + (idx + 1)} (${formatArabicDate(m.saleDate)})`;
+          btn.onclick = () => {
+            Array.from(multiList.children).forEach(b => b.className = 'btn-outline');
+            btn.className = 'btn-primary';
+            renderCustomerPortalContract(m);
+          };
+          multiList.appendChild(btn);
+        });
+      }
+
+      renderCustomerPortalContract(matches[0]);
     }
 
     function renderCustomerPortalContract(c) {
@@ -2505,44 +2672,101 @@
       resultBox.style.display = 'block';
 
       const prods = Array.isArray(c.products) && c.products.length > 0
-        ? c.products.map(p => p.name).filter(Boolean).join(' + ')
-        : (c.productName || '-');
+        ? c.products
+        : [{ name: c.productName || 'جهاز بالتقسيط', price: Number(c.devicePrice) || 0 }];
 
+      const count = Number(c.count) || 1;
+      const unit = Number(c.installmentUnit) || 0;
+      const devicePrice = Number(c.devicePrice) || 0;
+      const downPayment = Number(c.downPayment) || 0;
+      const afterDown = Number(c.afterDown) || Math.max(0, devicePrice - downPayment);
+      const rate = Number(c.rate) || 0;
+      const interestAmount = Number(c.interestAmount) || 0;
+      const totalInst = Number(c.installmentsTotal) || 0;
+      const grandTotal = Number(c.grandTotal) || (downPayment + totalInst);
+
+      // بيانات العميل والعقد
       document.getElementById('pClientName').textContent = c.clientName || '-';
       document.getElementById('pQueryCodeBadge').textContent = c.queryCode || '-';
-      document.getElementById('pProducts').textContent = prods;
+      document.getElementById('pClientPhone').textContent = c.clientPhone1 || '-';
+      document.getElementById('pGuarantorName').textContent = c.guarantorName || 'لا يوجد';
       document.getElementById('pSaleDate').textContent = formatArabicDate(c.saleDate);
-      document.getElementById('pPlanInfo').textContent =
-        c.freq === 'weekly' ? `${c.count} قسط أسبوعي` : `${c.count} قسط شهري`;
-      document.getElementById('pInstallmentUnit').textContent =
-        `${formatNum(c.installmentUnit)} ج / ${c.freq === 'weekly' ? 'أسبوع' : 'شهر'}`;
 
+      const start = new Date(c.saleDate || Date.now());
+      document.getElementById('pDueDayRule').textContent = c.freq === 'weekly'
+        ? 'أسبوعي (كل 7 أيام)'
+        : `يوم ${start.getDate()} من كل شهر`;
+
+      const firstDue = new Date(start);
+      if (c.freq === 'weekly') firstDue.setDate(firstDue.getDate() + 7);
+      else firstDue.setMonth(firstDue.getMonth() + 1);
+      document.getElementById('pFirstDueDate').textContent = formatArabicDate(firstDue.toISOString());
+
+      const lastDue = new Date(start);
+      if (c.freq === 'weekly') lastDue.setDate(lastDue.getDate() + (count * 7));
+      else lastDue.setMonth(lastDue.getMonth() + count);
+      document.getElementById('pLastDueDate').textContent = formatArabicDate(lastDue.toISOString());
+
+      document.getElementById('pPlanInfo').textContent =
+        c.freq === 'weekly' ? `${count} قسط أسبوعي` : `${count} قسط شهري`;
+      document.getElementById('pInstallmentUnit').textContent =
+        `${formatNum(unit)} ج / ${c.freq === 'weekly' ? 'أسبوع' : 'شهر'}`;
+
+      // جدول الأجهزة
+      const pProdBody = document.getElementById('pProductsBody');
+      pProdBody.innerHTML = '';
+      prods.forEach((p, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td>${escapeHtml(p.name || '-')}</td>
+          <td>${formatNum(p.price)} ج</td>
+        `;
+        pProdBody.appendChild(tr);
+      });
+
+      // المدفوعات والحسابات
       const allPay = Array.isArray(c.payments) ? c.payments : [];
       const instPayments = allPay.filter(p => p.type !== 'مقدم');
       const paidInstSum = instPayments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
-      const totalInst = Number(c.installmentsTotal) || 0;
+      const totalAllPaid = allPay.reduce((s, p) => s + (Number(p.amount) || 0), 0);
       const rem = Math.max(0, totalInst - paidInstSum);
 
       document.getElementById('pTotalInstallments').textContent = formatNum(totalInst) + ' ج';
       document.getElementById('pPaidInstallments').textContent = formatNum(paidInstSum) + ' ج';
       document.getElementById('pRemainingInstallments').textContent = formatNum(rem) + ' ج';
 
-      const start = new Date(c.saleDate || Date.now());
+      document.getElementById('pDevicePrice').textContent = formatNum(devicePrice) + ' ج';
+      document.getElementById('pDownPayment').textContent = formatNum(downPayment) + ' ج';
+      document.getElementById('pAfterDown').textContent = formatNum(afterDown) + ' ج';
+      document.getElementById('pInterestLabel').textContent = rate > 0 ? `فائدة التقسيط (${rate}%)` : 'فائدة التقسيط';
+      document.getElementById('pInterestAmount').textContent = formatNum(interestAmount) + ' ج';
+      document.getElementById('pGrandTotal').textContent = formatNum(grandTotal) + ' ج';
+      document.getElementById('pTotalInstallmentsRow').textContent = formatNum(totalInst) + ' ج';
+      document.getElementById('pTotalAllPaid').textContent = formatNum(totalAllPaid) + ' ج';
+      document.getElementById('pRemainingRow').textContent = formatNum(rem) + ' ج';
+
+      // جدول الأقساط + حساب القسط القادم والمتأخرات ونسبة الإنجاز
       const today = new Date();
       today.setHours(23, 59, 59, 999);
 
       let pool = paidInstSum;
+      let paidCount = 0;
+      let nextUnpaidInst = null;
+      let overdueTotal = 0;
+      let overdueCount = 0;
+
       const schedBody = document.getElementById('pScheduleBody');
       schedBody.innerHTML = '';
 
-      for (let i = 1; i <= (Number(c.count) || 1); i++) {
+      for (let i = 1; i <= count; i++) {
         const due = new Date(start);
         if (c.freq === 'weekly') due.setDate(due.getDate() + (i * 7));
         else due.setMonth(due.getMonth() + i);
 
-        const required = i === c.count
-          ? Math.max(0, totalInst - (c.installmentUnit * (c.count - 1)))
-          : c.installmentUnit;
+        const required = i === count
+          ? Math.max(0, totalInst - (unit * (count - 1)))
+          : unit;
 
         let paidForThis = 0;
         if (pool >= required) {
@@ -2553,26 +2777,71 @@
           pool = 0;
         }
 
+        const remForThis = Math.max(0, required - paidForThis);
         const isPaid = paidForThis >= required && required > 0;
         const isPartial = paidForThis > 0 && paidForThis < required;
         const isLate = !isPaid && due < today;
 
+        if (isPaid) {
+          paidCount++;
+        } else {
+          if (!nextUnpaidInst) {
+            nextUnpaidInst = { num: i, due, remForThis, isLate };
+          }
+          if (isLate) {
+            overdueTotal += remForThis;
+            overdueCount++;
+          }
+        }
+
         let statusBadge = '<span style="color:#64748b;">قادم</span>';
         if (isPaid) statusBadge = '<span style="color:#16a34a; font-weight:900;">✅ مدفوع</span>';
-        else if (isPartial) statusBadge = '<span style="color:#d97706; font-weight:900;">⏳ مدفوع جزئياً</span>';
-        else if (isLate) statusBadge = '<span style="color:#dc2626; font-weight:900;">⚠️ مستحق</span>';
+        else if (isPartial) statusBadge = '<span style="color:#d97706; font-weight:900;">⏳ جزئي</span>';
+        else if (isLate) statusBadge = '<span style="color:#dc2626; font-weight:900;">⚠️ متأخر</span>';
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td>${i}</td>
           <td>${formatArabicDate(due.toISOString())}</td>
           <td>${formatNum(required)} ج</td>
-          <td>${paidForThis > 0 ? formatNum(paidForThis) + ' ج' : '-'}</td>
+          <td style="color:#16a34a;">${paidForThis > 0 ? formatNum(paidForThis) + ' ج' : '-'}</td>
+          <td style="color:${remForThis > 0 ? '#dc2626' : '#64748b'};">${remForThis > 0 ? formatNum(remForThis) + ' ج' : '0 ج'}</td>
           <td>${statusBadge}</td>
         `;
         schedBody.appendChild(tr);
       }
 
+      // شريط التقدم
+      const pct = totalInst > 0 ? Math.min(100, Math.round((paidInstSum / totalInst) * 100)) : 100;
+      document.getElementById('pProgressBarFill').style.width = pct + '%';
+      document.getElementById('pProgressText').textContent = `${pct}% (${paidCount} من ${count} قسط مدفوع بالكامل)`;
+
+      // تنبيه القسط القادم / المتأخر
+      const bannerTitle = document.getElementById('pNextDueTitle');
+      const bannerDate = document.getElementById('pNextDueDate');
+      const bannerAmt = document.getElementById('pNextDueAmount');
+
+      if (rem === 0) {
+        bannerTitle.textContent = '🎉 حالة العقد';
+        bannerDate.textContent = 'تم سداد جميع الأقساط بالكامل — شكراً لتعاملكم مع Pure Store';
+        bannerDate.style.color = '#16a34a';
+        bannerAmt.textContent = 'خالص ✅';
+        bannerAmt.style.color = '#16a34a';
+      } else if (overdueTotal > 0) {
+        bannerTitle.textContent = `⚠️ تنبيه: يوجد ${overdueCount} قسط مستحق السداد`;
+        bannerDate.textContent = `أقدم استحقاق منذ ${formatArabicDate(nextUnpaidInst.due.toISOString())}`;
+        bannerDate.style.color = '#dc2626';
+        bannerAmt.textContent = formatNum(overdueTotal) + ' ج';
+        bannerAmt.style.color = '#dc2626';
+      } else if (nextUnpaidInst) {
+        bannerTitle.textContent = `📌 القسط القادم رقم (${nextUnpaidInst.num})`;
+        bannerDate.textContent = `موعد الاستحقاق: ${formatArabicDate(nextUnpaidInst.due.toISOString())}`;
+        bannerDate.style.color = 'var(--primary)';
+        bannerAmt.textContent = formatNum(nextUnpaidInst.remForThis) + ' ج';
+        bannerAmt.style.color = 'var(--primary)';
+      }
+
+      // سجل الدفعات المسددة
       const payBody = document.getElementById('pPaymentsBody');
       payBody.innerHTML = '';
       if (allPay.length === 0) {
@@ -2598,11 +2867,11 @@
         if (tBtn) tBtn.textContent = '☀️';
       }
 
-      // فحص هل الرابط يحتوي على كود استعلام عميل (?code=...)
+      // فحص هل الرابط خاص ببوابة استعلام العميل (?phone=... أو ?id=... أو ?portal)
       const urlParams = new URLSearchParams(window.location.search);
-      const clientCode = urlParams.get('code') || urlParams.get('portal');
-      if (clientCode !== null) {
-        activateCustomerPortalMode(clientCode);
+      const clientQuery = urlParams.get('phone') || urlParams.get('id') || urlParams.get('portal');
+      if (clientQuery !== null) {
+        activateCustomerPortalMode(clientQuery);
         return;
       }
 
