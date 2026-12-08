@@ -39,11 +39,13 @@
       background: var(--bg);
       color: var(--text);
       transition: background 0.25s, color 0.25s;
-      padding-bottom: 85px;
+      padding-bottom: 92px;
     }
-    /* Keep mobile layout centered and comfortable on laptop screens */
+
+    /* Responsive container: Mobile full-width, Laptop/Desktop spacious & wide */
     .app-shell {
-      max-width: 540px;
+      width: 100%;
+      max-width: 100%;
       margin: 0 auto;
       min-height: 100vh;
       background: var(--bg);
@@ -51,51 +53,78 @@
     }
     @media (min-width: 768px) {
       .app-shell {
-        max-width: 620px;
+        max-width: 1020px;
         border-left: 1px solid var(--border);
         border-right: 1px solid var(--border);
         box-shadow: var(--shadow);
       }
+      .container {
+        padding: 22px 28px;
+      }
+      .contracts-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+      }
+      .contracts-grid .card {
+        margin-bottom: 0;
+      }
+      .stat-grid {
+        grid-template-columns: repeat(4, 1fr) !important;
+      }
+      .card-title {
+        font-size: 17px;
+      }
+      input, select, textarea {
+        font-size: 15px;
+        padding: 12px 14px;
+      }
     }
+    @media (min-width: 1200px) {
+      .app-shell {
+        max-width: 1220px;
+      }
+    }
+
     .topbar {
       position: sticky;
       top: 0;
       z-index: 40;
       background: var(--card);
       border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
+      padding: 14px 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
     .logo-svg {
-      width: 40px; height: 40px; border-radius: 12px;
+      width: 44px; height: 44px; border-radius: 12px;
       background: linear-gradient(135deg, #0284c7, #10b981);
       display: flex; align-items: center; justify-content: center;
-      color: #fff; font-weight: 800; font-size: 18px;
+      color: #fff; font-weight: 800; font-size: 19px;
       box-shadow: 0 3px 10px rgba(14,165,233,0.3);
     }
-    .brand h1 { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.2; }
-    .brand span { font-size: 11px; color: var(--muted); display: block; }
-    .top-actions { display: flex; align-items: center; gap: 6px; }
+    .brand h1 { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.2; }
+    .brand span { font-size: 12px; color: var(--muted); display: block; }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
     .icon-btn {
       background: var(--bg);
       border: 1px solid var(--border);
       color: var(--text);
       border-radius: 10px;
-      padding: 7px 10px;
+      padding: 8px 12px;
       cursor: pointer;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 700;
     }
     .role-badge {
       background: rgba(14,165,233,0.14);
       color: var(--primary);
-      padding: 4px 10px;
+      padding: 5px 12px;
       border-radius: 999px;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
     }
     .container { padding: 14px; }
@@ -103,7 +132,7 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 15px;
+      padding: 16px;
       margin-bottom: 14px;
       box-shadow: var(--shadow);
     }
@@ -128,7 +157,7 @@
       outline: none;
     }
     input:focus, select:focus { border-color: var(--primary); }
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .btn {
       width: 100%;
       padding: 11px 14px;
@@ -149,48 +178,52 @@
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-warning { background: var(--warning); color: #fff; }
     .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
-    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; width: auto; }
+    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 9px; width: auto; }
     .nav-bar {
       position: fixed;
       bottom: 0;
       left: 50%;
       transform: translateX(-50%);
       width: 100%;
-      max-width: 620px;
+      max-width: 1020px;
       background: var(--card);
       border-top: 1px solid var(--border);
       display: flex;
       justify-content: space-around;
-      padding: 8px 4px;
+      padding: 9px 6px;
       z-index: 50;
+    }
+    @media (min-width: 1200px) {
+      .nav-bar { max-width: 1220px; }
     }
     .nav-item {
       background: none;
       border: none;
       color: var(--muted);
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 2px;
+      gap: 3px;
       cursor: pointer;
-      padding: 4px 6px;
+      padding: 4px 10px;
     }
     .nav-item.active { color: var(--primary); }
-    .nav-item span.ico { font-size: 18px; }
-    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .nav-item span.ico { font-size: 20px; }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
     .stat-box {
-      background: var(--bg);
+      background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 13px;
-      padding: 12px;
+      border-radius: 14px;
+      padding: 14px;
       text-align: center;
+      box-shadow: var(--shadow);
     }
-    .stat-box .val { font-size: 18px; font-weight: 800; color: var(--primary); }
-    .stat-box .lbl { font-size: 11px; color: var(--muted); }
+    .stat-box .val { font-size: 20px; font-weight: 800; color: var(--primary); }
+    .stat-box .lbl { font-size: 12px; color: var(--muted); }
     .badge {
-      padding: 3px 8px;
+      padding: 4px 10px;
       border-radius: 8px;
       font-size: 11px;
       font-weight: 700;
@@ -200,10 +233,10 @@
     .badge-info { background: rgba(14,165,233,0.15); color: #0ea5e9; }
     .pinned-save {
       position: sticky;
-      bottom: 66px;
+      bottom: 72px;
       z-index: 35;
       background: var(--card);
-      padding: 10px;
+      padding: 12px;
       border-radius: 14px;
       border: 1px solid var(--border);
       box-shadow: 0 -4px 16px rgba(0,0,0,0.08);
@@ -221,37 +254,37 @@
     }
     .login-card {
       width: 100%;
-      max-width: 420px;
+      max-width: 460px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 20px;
-      padding: 22px;
+      padding: 26px;
       box-shadow: var(--shadow);
     }
-    .tab-pills { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; }
+    .tab-pills { display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto; }
     .pill {
-      padding: 6px 12px;
+      padding: 7px 14px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--text);
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
     }
     .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .summary-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
-    .summary-table td { padding: 7px 6px; border-bottom: 1px solid var(--border); }
+    .summary-table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+    .summary-table td { padding: 8px 6px; border-bottom: 1px solid var(--border); }
     .summary-table td:last-child { text-align: left; font-weight: 800; }
     .toast {
       position: fixed;
-      top: 70px;
+      top: 74px;
       left: 50%;
       transform: translateX(-50%);
       background: #0f172a;
       color: #fff;
-      padding: 10px 18px;
+      padding: 10px 20px;
       border-radius: 999px;
       font-size: 13px;
       font-weight: 700;
@@ -267,10 +300,10 @@
 <!-- Login & Customer Self-Service Screen -->
 <div id="loginScreen" class="login-overlay">
   <div class="login-card">
-    <div style="text-align:center; margin-bottom:16px;">
-      <div class="logo-svg" style="width:56px;height:56px;font-size:24px;margin:0 auto 10px;">PS</div>
-      <h2 style="margin:0;font-size:20px;font-weight:800;">Pure Store</h2>
-      <p style="margin:4px 0 0;font-size:12px;color:var(--muted);">إدارة الأقساط والمبيعات وبوابة العملاء</p>
+    <div style="text-align:center; margin-bottom:18px;">
+      <div class="logo-svg" style="width:60px;height:60px;font-size:25px;margin:0 auto 10px;">PS</div>
+      <h2 style="margin:0;font-size:22px;font-weight:800;">Pure Store</h2>
+      <p style="margin:4px 0 0;font-size:13px;color:var(--muted);">إدارة الأقساط والمبيعات وبوابة العملاء</p>
     </div>
 
     <div class="tab-pills" style="justify-content:center;">
@@ -292,7 +325,7 @@
 
       <button class="btn btn-primary" onclick="doLogin()">دخول النظام</button>
 
-      <div id="adminRecoveryLink" style="text-align:center;margin-top:10px;">
+      <div id="adminRecoveryLink" style="text-align:center;margin-top:12px;">
         <button class="btn btn-outline btn-sm" onclick="requestAdminOtp()">نسيت الرقم السري للمدير؟ (استعادة عبر البريد)</button>
       </div>
     </div>
@@ -302,7 +335,7 @@
       <label>رقم الهاتف أو الرقم القومي</label>
       <input type="text" id="portalQueryInput" inputmode="numeric" placeholder="أدخل رقم الموبايل أو الرقم القومي" />
       <button class="btn btn-success" onclick="lookupCustomerPortal()">استعلام عن الأقساط</button>
-      <div id="portalResults" style="margin-top:12px;max-height:280px;overflow-y:auto;"></div>
+      <div id="portalResults" style="margin-top:12px;max-height:300px;overflow-y:auto;"></div>
     </div>
   </div>
 </div>
@@ -319,7 +352,7 @@
     </div>
     <div class="top-actions">
       <span id="currentRoleBadge" class="role-badge">المدير</span>
-      <button class="icon-btn" onclick="syncWithCloud(true)" title="مزامنة">🔄</button>
+      <button class="icon-btn" onclick="syncWithCloud(true, false)" title="سحب ومزامنة العقود من السحابة">🔄 تحديث</button>
       <button class="icon-btn" onclick="toggleTheme()" title="الوضع الليلي/النهاري">🌓</button>
       <button class="icon-btn" onclick="logout()" title="خروج">🚪</button>
     </div>
@@ -330,21 +363,21 @@
     <!-- TAB 1: Contracts List & Collection -->
     <div id="tab-contracts" class="tab-view">
       <div id="externalNoticeBanner" class="card hidden" style="border-color:var(--primary);background:rgba(14,165,233,0.08);">
-        <div style="font-size:13px;font-weight:700;color:var(--primary);">📋 قائمة التحصيل المُسندة إليك</div>
+        <div style="font-size:14px;font-weight:700;color:var(--primary);">📋 قائمة التحصيل المُسندة إليك</div>
         <div style="font-size:12px;color:var(--muted);margin-top:3px;">تظهر هنا فقط مجموعة العملاء التي حددتها لك الإدارة للتحصيل.</div>
       </div>
 
       <div class="card">
-        <input type="text" id="searchInput" placeholder="🔍 بحث بالاسم، رقم الهاتف، أو الرقم القومي..." oninput="renderContracts()" style="margin-bottom:8px;" />
+        <input type="text" id="searchInput" placeholder="🔍 بحث بالاسم، رقم الهاتف، أو الرقم القومي..." oninput="renderContracts()" style="margin-bottom:10px;" />
         <div class="tab-pills" style="margin-bottom:0;">
-          <button class="pill active" onclick="setContractFilter('all', this)">الكل</button>
+          <button class="pill active" onclick="setContractFilter('all', this)">الكل (<span id="countAllSpan">0</span>)</button>
           <button class="pill" onclick="setContractFilter('overdue', this)">المتأخرون فقط</button>
           <button class="pill" onclick="setContractFilter('active', this)">السارية</button>
           <button class="pill" onclick="setContractFilter('completed', this)">المكتملة</button>
         </div>
       </div>
 
-      <div id="contractsListContainer"></div>
+      <div id="contractsListContainer" class="contracts-grid"></div>
     </div>
 
     <!-- TAB 2: Add New Contract (Admin & Internal Employee only) -->
@@ -454,7 +487,7 @@
           <tr><td>المقدم</td><td id="sumDown">0 ج.م</td></tr>
           <tr><td>المتبقي للتقسيط</td><td id="sumRemaining">0 ج.م</td></tr>
           <tr><td>عدد الأقساط</td><td id="sumCount">12 قسط</td></tr>
-          <tr><td>قيمة القسط</td><td id="sumInstallment" style="color:var(--primary);font-size:15px;">0 ج.م</td></tr>
+          <tr><td>قيمة القسط</td><td id="sumInstallment" style="color:var(--primary);font-size:16px;">0 ج.م</td></tr>
         </table>
       </div>
 
@@ -470,7 +503,7 @@
           <span>تخصيص عملاء الموظف الخارجي</span>
           <span class="badge badge-info" id="assignedCountBadge">0 عميل</span>
         </div>
-        <p style="font-size:12px;color:var(--muted);margin-top:0;">
+        <p style="font-size:13px;color:var(--muted);margin-top:0;">
           العملاء المحددون هنا فقط هم من يراهم <b>الموظف الخارجي</b> في حسابه. أي عميل غير محدد يكون مخفياً عنه تماماً.
         </p>
         <input type="text" id="assignSearchInput" placeholder="🔍 ابحث عن عميل لإضافته أو إزالته..." oninput="renderAssignList()" />
@@ -513,46 +546,48 @@
         <button class="btn btn-warning" onclick="addAdvance()">➕ إضافة سلفة</button>
       </div>
 
-      <!-- Internal Employee Settlement -->
-      <div class="card">
-        <div class="card-title">تصفية حساب: موظف داخل المحل</div>
-        <label>المرتب الشهري الأساسي (ج.م)</label>
-        <input type="number" id="internalSalaryInput" value="3000" oninput="savePayrollConfig()" />
-        <table class="summary-table">
-          <tr><td>المرتب الأساسي</td><td id="settleIntSalary">0 ج.م</td></tr>
-          <tr><td>إجمالي السُلف المسحوبة</td><td id="settleIntAdvances" style="color:var(--danger);">0 ج.م</td></tr>
-          <tr><td>صافي المرتب المستحق للدفع</td><td id="settleIntNet" style="color:var(--accent);font-size:15px;">0 ج.م</td></tr>
-        </table>
-        <button class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="clearEmployeeAdvances('internal')">✅ تصفية وتصفير سُلف موظف المحل</button>
-      </div>
-
-      <!-- External Employee Custody & Commission Settlement -->
-      <div class="card">
-        <div class="card-title">تصفية عهدة: موظف خارجي</div>
-        <div class="row-2">
-          <div>
-            <label>نوع العمولـة</label>
-            <select id="extCommType" onchange="savePayrollConfig()">
-              <option value="percent">نسبة مئوية (%) من التحصيل</option>
-              <option value="fixed">مبلغ ثابت لكل قسط محصّل</option>
-            </select>
-          </div>
-          <div>
-            <label>قيمة النسبة / المبلغ</label>
-            <input type="number" id="extCommValue" value="5" oninput="savePayrollConfig()" />
-          </div>
+      <div class="contracts-grid">
+        <!-- Internal Employee Settlement -->
+        <div class="card">
+          <div class="card-title">تصفية حساب: موظف داخل المحل</div>
+          <label>المرتب الشهري الأساسي (ج.م)</label>
+          <input type="number" id="internalSalaryInput" value="3000" oninput="savePayrollConfig()" />
+          <table class="summary-table">
+            <tr><td>المرتب الأساسي</td><td id="settleIntSalary">0 ج.م</td></tr>
+            <tr><td>إجمالي السُلف المسحوبة</td><td id="settleIntAdvances" style="color:var(--danger);">0 ج.م</td></tr>
+            <tr><td>صافي المرتب المستحق للدفع</td><td id="settleIntNet" style="color:var(--accent);font-size:16px;">0 ج.م</td></tr>
+          </table>
+          <button class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="clearEmployeeAdvances('internal')">✅ تصفية وتصفير سُلف موظف المحل</button>
         </div>
-        <table class="summary-table">
-          <tr><td>إجمالي التحصيل النقدي بالعهدة</td><td id="settleExtCollected">0 ج.م</td></tr>
-          <tr><td>عمولة التحصيل المستحقة له</td><td id="settleExtComm">0 ج.م</td></tr>
-          <tr><td>إجمالي السُلف المسحوبة عليه</td><td id="settleExtAdvances" style="color:var(--danger);">0 ج.م</td></tr>
-          <tr><td>صافي عمولة الموظف بعد خصم السلفة</td><td id="settleExtNetComm" style="color:var(--accent);font-size:15px;">0 ج.م</td></tr>
-          <tr><td>صافي النقدية المطلوب توريدها للمحل</td><td id="settleExtHandover" style="color:var(--primary);font-size:15px;">0 ج.م</td></tr>
-        </table>
-        <button class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="clearExternalCustody()">✅ إتمام تصفية عهدة وسُلف الموظف الخارجي</button>
+
+        <!-- External Employee Custody & Commission Settlement -->
+        <div class="card">
+          <div class="card-title">تصفية عهدة: موظف خارجي</div>
+          <div class="row-2">
+            <div>
+              <label>نوع العمولـة</label>
+              <select id="extCommType" onchange="savePayrollConfig()">
+                <option value="percent">نسبة مئوية (%) من التحصيل</option>
+                <option value="fixed">مبلغ ثابت لكل قسط محصّل</option>
+              </select>
+            </div>
+            <div>
+              <label>قيمة النسبة / المبلغ</label>
+              <input type="number" id="extCommValue" value="5" oninput="savePayrollConfig()" />
+            </div>
+          </div>
+          <table class="summary-table">
+            <tr><td>إجمالي التحصيل النقدي بالعهدة</td><td id="settleExtCollected">0 ج.م</td></tr>
+            <tr><td>عمولة التحصيل المستحقة له</td><td id="settleExtComm">0 ج.م</td></tr>
+            <tr><td>إجمالي السُلف المسحوبة عليه</td><td id="settleExtAdvances" style="color:var(--danger);">0 ج.م</td></tr>
+            <tr><td>صافي عمولة الموظف بعد خصم السلفة</td><td id="settleExtNetComm" style="color:var(--accent);font-size:16px;">0 ج.م</td></tr>
+            <tr><td>صافي النقدية المطلوب توريدها للمحل</td><td id="settleExtHandover" style="color:var(--primary);font-size:16px;">0 ج.م</td></tr>
+          </table>
+          <button class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="clearExternalCustody()">✅ إتمام تصفية عهدة وسُلف الموظف الخارجي</button>
+        </div>
       </div>
 
-      <div class="card">
+      <div class="card" style="margin-top:14px;">
         <div class="card-title">سجل السُلف المسجلة</div>
         <div id="advancesHistoryList"></div>
       </div>
@@ -613,33 +648,73 @@
 </div>
 
 <script>
-  // Tiered interest rates (kept hidden from UI labels as requested)
   const INTEREST_RATES = { 3: 0.10, 6: 0.20, 8: 0.27, 10: 0.35, 12: 0.40, 18: 0.60 };
   const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyNcwG4NDIkDjFk3e52MYTAfCEKKzzwNHypyrubedszQV4oHtvHol6MO4CvOZGly3G06A/exec';
   const PORTAL_SHORT_URL = 'https://ln.run/purestore';
 
+  // Recover any contracts stored under ANY previous localStorage key so nothing is ever lost
+  function loadRecoveredLocalContracts() {
+    const map = {};
+    const candidateKeys = ['ps_contracts', 'pureStoreContracts', 'pure_store_contracts', 'contracts', 'installmentContracts'];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (candidateKeys.includes(k) || k.toLowerCase().includes('contract'))) {
+        try {
+          const arr = JSON.parse(localStorage.getItem(k));
+          if (Array.isArray(arr)) {
+            arr.forEach(c => {
+              if (c && (c.clientName || c.name)) {
+                const id = String(c.id || ('LOCAL_' + (c.clientPhone1 || c.phone || Math.random())));
+                c.id = id;
+                c.clientName = c.clientName || c.name;
+                c.clientPhone1 = String(c.clientPhone1 || c.phone || c.phone1 || '');
+                c.payments = Array.isArray(c.payments) ? c.payments : [];
+                map[id] = c;
+              }
+            });
+          }
+        } catch (e) {}
+      }
+    }
+    return Object.values(map);
+  }
+
+  function loadRecoveredSettings() {
+    let saved = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k === 'ps_settings' || k.toLowerCase().includes('setting'))) {
+        try {
+          const obj = JSON.parse(localStorage.getItem(k));
+          if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+            saved = Object.assign(saved, obj);
+          }
+        } catch (e) {}
+      }
+    }
+    return saved;
+  }
+
   let state = {
-    role: null, // 'admin' | 'internal' | 'external'
-    contracts: JSON.parse(localStorage.getItem('ps_contracts') || '[]'),
+    role: null,
+    contracts: loadRecoveredLocalContracts(),
     advances: JSON.parse(localStorage.getItem('ps_advances') || '[]'),
     settings: Object.assign({
       scriptUrl: DEFAULT_SCRIPT_URL,
       adminPin: '0000',
       internalPin: '1234',
       externalPin: '1234',
-      assignedClientIds: [], // Only clients explicitly selected by admin appear for external employee
+      assignedClientIds: [],
       internalSalary: 3000,
       extCommType: 'percent',
       extCommValue: 5,
       darkMode: false
-    }, JSON.parse(localStorage.getItem('ps_settings') || '{}'))
+    }, loadRecoveredSettings())
   };
 
   let contractFilter = 'all';
   let assignFilter = 'all';
-  let pendingOtp = null;
 
-  // Init
   (function init() {
     if (state.settings.darkMode) document.body.classList.add('dark');
     const today = new Date().toISOString().split('T')[0];
@@ -647,7 +722,8 @@
     document.getElementById('advDate').value = today;
     onContractDateChange();
     addProductRow();
-    syncWithCloud(false);
+    // Pull existing contracts from Google Sheets immediately on startup (never overwrite with empty)
+    syncWithCloud(false, false);
   })();
 
   function showToast(msg) {
@@ -659,7 +735,7 @@
 
   function formatDateDMY(isoStr) {
     if (!isoStr) return '';
-    const parts = isoStr.split('T')[0].split('-');
+    const parts = String(isoStr).split('T')[0].split('-');
     if (parts.length !== 3) return isoStr;
     return `${parts[2]}-${parts[1]}-${parts[0]}`;
   }
@@ -699,6 +775,8 @@
     document.getElementById('mainApp').classList.remove('hidden');
     applyRolePermissions();
     renderAll();
+    // Also trigger cloud sync on login to ensure latest contracts from Sheet are shown
+    syncWithCloud(false, false);
   }
 
   function logout() {
@@ -716,11 +794,9 @@
     };
     document.getElementById('currentRoleBadge').textContent = roleNames[state.role];
 
-    // Admin tabs visibility
     document.querySelectorAll('.admin-only').forEach(el => {
       el.classList.toggle('hidden', state.role !== 'admin');
     });
-    // External employee cannot create contracts (only collects assigned clients)
     document.querySelectorAll('.staff-only-new').forEach(el => {
       el.classList.toggle('hidden', state.role === 'external');
     });
@@ -737,7 +813,6 @@
     renderAll();
   }
 
-  // Products & Contract Calculation
   function addProductRow() {
     const container = document.getElementById('productsContainer');
     const div = document.createElement('div');
@@ -845,10 +920,8 @@
     syncWithCloud(false, true);
     showToast('✅ تم حفظ العقد بنجاح');
 
-    // Open WhatsApp with structured contract summary
     sendContractSummaryWhatsApp(contract);
 
-    // Reset form
     document.getElementById('cName').value = '';
     document.getElementById('cPhone1').value = '';
     document.getElementById('cPhone2').value = '';
@@ -885,10 +958,13 @@
     const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
     const assignedIds = state.settings.assignedClientIds || [];
 
-    // CRITICAL VISIBILITY RULE:
-    // External employee sees ONLY contracts explicitly assigned by admin (empty by default).
-    let list = state.contracts.filter(c => {
+    const visibleBase = state.contracts.filter(c => {
       if (state.role === 'external' && !assignedIds.includes(c.id)) return false;
+      return true;
+    });
+    document.getElementById('countAllSpan').textContent = visibleBase.length;
+
+    let list = visibleBase.filter(c => {
       if (q) {
         const hay = `${c.clientName} ${c.clientPhone1} ${c.clientPhone2} ${c.clientNationalId}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -900,8 +976,8 @@
     });
 
     if (list.length === 0) {
-      container.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);padding:28px;">
-        ${state.role === 'external' ? 'لا يوجد عملاء مُعيّنون لك حالياً من الإدارة.' : 'لا توجد عقود مطابقة للبحث.'}
+      container.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);padding:28px;grid-column:1/-1;">
+        ${state.role === 'external' ? 'لا يوجد عملاء مُعيّنون لك حالياً من الإدارة.' : 'لا توجد عقود مطابقة للبحث. اضغط زر 🔄 تحديث بالأعلى لجلب العقود من السحابة.'}
       </div>`;
       return;
     }
@@ -913,20 +989,20 @@
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
             <div>
-              <div style="font-weight:800;font-size:15px;">${c.clientName}</div>
-              <div style="font-size:12px;color:var(--muted);">📱 ${c.clientPhone1} ${c.clientPhone2 ? ' | ' + c.clientPhone2 : ''}</div>
-              <div style="font-size:12px;color:var(--primary);margin-top:2px;">📦 ${prodNames}</div>
+              <div style="font-weight:800;font-size:16px;">${c.clientName}</div>
+              <div style="font-size:13px;color:var(--muted);">📱 ${c.clientPhone1} ${c.clientPhone2 ? ' | ' + c.clientPhone2 : ''}</div>
+              <div style="font-size:13px;color:var(--primary);margin-top:2px;">📦 ${prodNames}</div>
             </div>
             <span class="badge ${c.remainingAmount <= 0 ? 'badge-ok' : (overdue ? 'badge-late' : 'badge-info')}">
               ${c.remainingAmount <= 0 ? 'مكتمل' : (overdue ? 'متأخر' : 'منتظم')}
             </span>
           </div>
 
-          <div class="row-2" style="margin-top:10px;background:var(--bg);padding:8px 10px;border-radius:10px;font-size:12px;">
-            <div>القسط: <b>${c.installmentAmount.toLocaleString()} ج.م</b></div>
-            <div>المتبقي: <b style="color:var(--danger);">${c.remainingAmount.toLocaleString()} ج.م</b></div>
+          <div class="row-2" style="margin-top:10px;background:var(--bg);padding:10px 12px;border-radius:10px;font-size:13px;">
+            <div>القسط: <b>${(c.installmentAmount || 0).toLocaleString()} ج.م</b></div>
+            <div>المتبقي: <b style="color:var(--danger);">${(c.remainingAmount || 0).toLocaleString()} ج.م</b></div>
             <div>تاريخ العقد: <b>${formatDateDMY(c.contractDate)}</b></div>
-            <div>المدفوع: <b>${(c.payments || []).length} / ${c.installmentsCount}</b></div>
+            <div>المدفوع: <b>${(c.payments || []).length} / ${c.installmentsCount || 12}</b></div>
           </div>
 
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;">
@@ -954,7 +1030,7 @@
       id: 'P_' + Date.now(),
       amount: amount,
       date: today,
-      collectedBy: state.role, // Tracks whether collected by 'external', 'internal', or 'admin'
+      collectedBy: state.role,
       settled: false
     });
     c.remainingAmount = Math.max(0, c.remainingAmount - amount);
@@ -964,7 +1040,6 @@
     renderAll();
     showToast('✅ تم تسجيل الدفعة وإعداد إيصال واتساب');
 
-    // Structured text receipt on WhatsApp without image
     const prodNames = (c.products || []).map(p => p.name).join(' + ');
     const msg =
       `مرحباً أ/ ${c.clientName} 🌿\n` +
@@ -1018,9 +1093,6 @@
     window.open(`https://wa.me/${clean}?text=${encodeURIComponent(text)}`, '_blank');
   }
 
-  // ============================================================
-  // Admin Feature: External Employee Client Assignment
-  // ============================================================
   function setAssignFilter(f, btn) {
     assignFilter = f;
     btn.parentElement.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
@@ -1076,7 +1148,7 @@
               ${c.clientName}
               ${overdue ? '<span class="badge badge-late">متأخر</span>' : ''}
             </div>
-            <div style="font-size:12px;color:var(--muted);">📱 ${c.clientPhone1} | المتبقي: ${c.remainingAmount.toLocaleString()} ج.م</div>
+            <div style="font-size:12px;color:var(--muted);">📱 ${c.clientPhone1} | المتبقي: ${(c.remainingAmount || 0).toLocaleString()} ج.م</div>
           </div>
           <button class="btn btn-sm ${isAssigned ? 'btn-danger' : 'btn-primary'}" onclick="toggleAssignClient('${c.id}')">
             ${isAssigned ? 'إزالة من عهدته' : '+ إضافة للتحصيل'}
@@ -1086,9 +1158,6 @@
     }).join('');
   }
 
-  // ============================================================
-  // Admin Feature: Custody & Advances Settlement (تصفية العهدة والسلف)
-  // ============================================================
   function addAdvance() {
     const emp = document.getElementById('advEmployee').value;
     const amount = parseFloat(document.getElementById('advAmount').value);
@@ -1099,7 +1168,7 @@
 
     state.advances.unshift({
       id: 'ADV_' + Date.now(),
-      employee: emp, // 'internal' | 'external'
+      employee: emp,
       amount: amount,
       date: date,
       note: note,
@@ -1127,7 +1196,6 @@
     document.getElementById('extCommType').value = state.settings.extCommType || 'percent';
     document.getElementById('extCommValue').value = state.settings.extCommValue || 0;
 
-    // 1. Internal Employee Settlement
     const intAdvances = state.advances
       .filter(a => a.employee === 'internal' && !a.settled)
       .reduce((sum, a) => sum + a.amount, 0);
@@ -1138,7 +1206,6 @@
     document.getElementById('settleIntAdvances').textContent = '- ' + intAdvances.toLocaleString() + ' ج.م';
     document.getElementById('settleIntNet').textContent = netSalary.toLocaleString() + ' ج.م';
 
-    // 2. External Employee Custody & Commission Settlement
     let extCollected = 0;
     let extInstallmentsCount = 0;
     state.contracts.forEach(c => {
@@ -1161,7 +1228,6 @@
       .reduce((sum, a) => sum + a.amount, 0);
 
     const netComm = grossComm - extAdvances;
-    // Cash to hand over = Total cash collected - Net commission paid to employee
     const cashHandover = extCollected - Math.max(0, netComm);
 
     document.getElementById('settleExtCollected').textContent = extCollected.toLocaleString() + ' ج.م';
@@ -1170,17 +1236,16 @@
     document.getElementById('settleExtNetComm').textContent = netComm.toLocaleString() + ' ج.م';
     document.getElementById('settleExtHandover').textContent = cashHandover.toLocaleString() + ' ج.م';
 
-    // 3. Advances History
     const activeAdvances = state.advances.filter(a => !a.settled);
     const histEl = document.getElementById('advancesHistoryList');
     if (activeAdvances.length === 0) {
-      histEl.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;">لا توجد سُلف قائمة غير مُصفّاة.</div>`;
+      histEl.innerHTML = `<div style="font-size:13px;color:var(--muted);text-align:center;">لا توجد سُلف قائمة غير مُصفّاة.</div>`;
     } else {
       histEl.innerHTML = activeAdvances.map(a => `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px;">
           <div>
             <b>${a.employee === 'internal' ? 'موظف داخل المحل' : 'موظف خارجي'}</b>
-            <div style="font-size:11px;color:var(--muted);">${formatDateDMY(a.date)} ${a.note ? '• ' + a.note : ''}</div>
+            <div style="font-size:12px;color:var(--muted);">${formatDateDMY(a.date)} ${a.note ? '• ' + a.note : ''}</div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
             <b style="color:var(--danger);">${a.amount.toLocaleString()} ج.م</b>
@@ -1225,9 +1290,6 @@
     showToast('✅ تم تصفية عهدة الموظف الخارجي بنجاح');
   }
 
-  // ============================================================
-  // Stats, Settings & Cloud Sync
-  // ============================================================
   function renderStatsAndSettings() {
     let overdue = 0, rem = 0, col = 0;
     state.contracts.forEach(c => {
@@ -1273,6 +1335,19 @@
     localStorage.setItem('ps_settings', JSON.stringify(state.settings));
   }
 
+  function mergeContracts(localArr, cloudArr) {
+    const map = {};
+    (localArr || []).forEach(c => { if (c && c.id) map[c.id] = c; });
+    (cloudArr || []).forEach(c => {
+      if (c && c.id) {
+        if (!map[c.id] || (c.payments || []).length >= (map[c.id].payments || []).length) {
+          map[c.id] = c;
+        }
+      }
+    });
+    return Object.values(map);
+  }
+
   async function syncWithCloud(manual = false, push = false) {
     const url = state.settings.scriptUrl;
     const statusEl = document.getElementById('syncStatusText');
@@ -1282,7 +1357,8 @@
     }
     try {
       statusEl.textContent = 'جاري المزامنة...';
-      if (push) {
+      // Push ONLY when explicitly pushing AND we have non-empty contracts so we never overwrite cloud
+      if (push && state.contracts.length > 0) {
         await fetch(url, {
           method: 'POST',
           body: JSON.stringify({
@@ -1296,10 +1372,10 @@
       const res = await fetch(url + '?action=syncAll');
       const data = await res.json();
       if (data.status === 'success') {
-        if (!push && Array.isArray(data.contracts) && data.contracts.length > 0) {
-          state.contracts = data.contracts;
+        if (Array.isArray(data.contracts) && data.contracts.length > 0) {
+          state.contracts = mergeContracts(state.contracts, data.contracts);
         }
-        if (!push && Array.isArray(data.advances)) {
+        if (Array.isArray(data.advances) && data.advances.length > 0) {
           state.advances = data.advances;
         }
         if (!push && data.settings && Object.keys(data.settings).length > 0) {
@@ -1308,15 +1384,14 @@
         }
         persistLocal();
         if (state.role) renderAll();
-        statusEl.textContent = 'تمت المزامنة السحابية ✓';
-        if (manual) showToast('🔄 تمت المزامنة بنجاح');
+        statusEl.textContent = `تمت المزامنة (${state.contracts.length} عقد) ✓`;
+        if (manual) showToast(`🔄 تم استرجاع ومزامنة ${state.contracts.length} عقد بنجاح`);
       }
     } catch (e) {
       statusEl.textContent = 'وضع الأوفلاين (محفوظ محلياً)';
     }
   }
 
-  // Customer Portal Lookup (Phone or National ID only)
   async function lookupCustomerPortal() {
     const q = document.getElementById('portalQueryInput').value.trim();
     const box = document.getElementById('portalResults');
@@ -1326,9 +1401,9 @@
     await syncWithCloud(false, false);
 
     const matched = state.contracts.filter(c =>
-      (c.clientPhone1 && c.clientPhone1.includes(q)) ||
-      (c.clientPhone2 && c.clientPhone2.includes(q)) ||
-      (c.clientNationalId && c.clientNationalId === q)
+      (c.clientPhone1 && String(c.clientPhone1).includes(q)) ||
+      (c.clientPhone2 && String(c.clientPhone2).includes(q)) ||
+      (c.clientNationalId && String(c.clientNationalId) === q)
     );
 
     if (matched.length === 0) {
@@ -1343,9 +1418,9 @@
           <div style="font-weight:800;">${c.clientName}</div>
           <div style="font-size:12px;color:var(--primary);">📦 ${prodNames}</div>
           <div style="font-size:12px;margin-top:6px;">
-            إجمالي العقد: <b>${c.totalAmount.toLocaleString()} ج.م</b><br/>
-            المتبقي: <b style="color:var(--danger);">${c.remainingAmount.toLocaleString()} ج.م</b><br/>
-            قيمة القسط: <b>${c.installmentAmount.toLocaleString()} ج.م</b><br/>
+            إجمالي العقد: <b>${(c.totalAmount || 0).toLocaleString()} ج.م</b><br/>
+            المتبقي: <b style="color:var(--danger);">${(c.remainingAmount || 0).toLocaleString()} ج.م</b><br/>
+            قيمة القسط: <b>${(c.installmentAmount || 0).toLocaleString()} ج.م</b><br/>
             الأقساط المسددة: <b>${(c.payments || []).length} من ${c.installmentsCount}</b>
           </div>
         </div>
