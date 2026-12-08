@@ -542,6 +542,113 @@
       color: #94a3b8;
       margin-top: 12px;
     }
+
+    /* Quick Contact Bar (Call, WhatsApp, SMS) */
+    .contact-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+    .c-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 8px 6px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 800;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.12s;
+    }
+    .c-btn:active { transform: scale(0.97); }
+    .c-btn-call { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .c-btn-wa { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+    .c-btn-sms { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+    body.dark .c-btn-call { background: #1e3a8a; color: #dbeafe; border-color: #2563eb; }
+    body.dark .c-btn-wa { background: #14532d; color: #dcfce7; border-color: #16a34a; }
+    body.dark .c-btn-sms { background: #78350f; color: #fef3c7; border-color: #d97706; }
+
+    /* Contract Details View Modal */
+    .view-section {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .view-section-title {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--primary);
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 5px;
+    }
+    .view-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 13px;
+    }
+    @media (max-width: 560px) {
+      .view-grid { grid-template-columns: 1fr; }
+    }
+    .view-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 0;
+      border-bottom: 1px dashed var(--border);
+    }
+    .view-item span:first-child { color: var(--text-muted); font-weight: 700; }
+    .view-item span:last-child { font-weight: 800; }
+    .id-cards-preview {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .id-card-thumb {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      background: var(--surface);
+      text-align: center;
+    }
+    .id-card-thumb img {
+      width: 100%;
+      max-height: 170px;
+      object-fit: contain;
+      border-radius: 8px;
+      margin-top: 5px;
+      cursor: pointer;
+    }
+
+    /* Overdue Clients List in Stats */
+    .overdue-card {
+      border: 1px solid #fecaca;
+      background: var(--surface);
+      border-radius: 14px;
+      padding: 13px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.12s;
+    }
+    .overdue-card:hover { border-color: #dc2626; }
+    body.dark .overdue-card { border-color: #7f1d1d; }
+    .overdue-actions-drawer {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      display: none;
+    }
+    .overdue-actions-drawer.open { display: block; }
   </style>
 </head>
 <body>
@@ -610,14 +717,14 @@
           <div class="photo-box">
             <span class="photo-label">بطاقة العميل (وجه)</span>
             <label class="upload-trigger">📷 تصوير / اختيار
-              <input type="file" accept="image/*" capture="environment" hidden onchange="handleImageUpload(event, 'clientIdFront')" />
+              <input type="file" accept="image/*" hidden onchange="handleImageUpload(event, 'clientIdFront')" />
             </label>
             <img id="prev_clientIdFront" alt="بطاقة العميل وجه" />
           </div>
           <div class="photo-box">
             <span class="photo-label">بطاقة العميل (ظهر)</span>
             <label class="upload-trigger">📷 تصوير / اختيار
-              <input type="file" accept="image/*" capture="environment" hidden onchange="handleImageUpload(event, 'clientIdBack')" />
+              <input type="file" accept="image/*" hidden onchange="handleImageUpload(event, 'clientIdBack')" />
             </label>
             <img id="prev_clientIdBack" alt="بطاقة العميل ظهر" />
           </div>
@@ -651,14 +758,14 @@
           <div class="photo-box">
             <span class="photo-label">بطاقة الضامن (وجه)</span>
             <label class="upload-trigger">📷 تصوير / اختيار
-              <input type="file" accept="image/*" capture="environment" hidden onchange="handleImageUpload(event, 'guarantorIdFront')" />
+              <input type="file" accept="image/*" hidden onchange="handleImageUpload(event, 'guarantorIdFront')" />
             </label>
             <img id="prev_guarantorIdFront" alt="بطاقة الضامن وجه" />
           </div>
           <div class="photo-box">
             <span class="photo-label">بطاقة الضامن (ظهر)</span>
             <label class="upload-trigger">📷 تصوير / اختيار
-              <input type="file" accept="image/*" capture="environment" hidden onchange="handleImageUpload(event, 'guarantorIdBack')" />
+              <input type="file" accept="image/*" hidden onchange="handleImageUpload(event, 'guarantorIdBack')" />
             </label>
             <img id="prev_guarantorIdBack" alt="بطاقة الضامن ظهر" />
           </div>
@@ -820,6 +927,17 @@
           <div style="font-size:24px; font-weight:900; color:#d97706;" id="statTotalRemaining">0 ج</div>
         </div>
       </div>
+
+      <div class="card" style="border-color:#fecaca;">
+        <div class="card-title">
+          <span style="color:#dc2626;">⚠️ العملاء المتأخرين في السداد (<span id="overdueCountBadge">0</span>)</span>
+          <span style="font-size:12px; color:#dc2626; font-weight:900;" id="statTotalOverdueAmount">0 ج</span>
+        </div>
+        <div style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+          اضغط على أي عميل متأخر لإظهار خيارات التواصل الفوري (اتصال / واتساب / SMS):
+        </div>
+        <div id="overdueClientsContainer"></div>
+      </div>
     </section>
   </main>
 
@@ -977,6 +1095,17 @@
           <div class="st-footer-note" id="stPrintDate">Pure Store - نظام إدارة التقسيط</div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: فتح العقد (عرض كامل بدون تعديل) ==================== -->
+  <div class="modal-backdrop" id="contractViewModal">
+    <div class="modal-card">
+      <div class="card-title">
+        <span>📂 تفاصيل العقد: <span id="viewModalClientTitle" style="color:var(--primary);"></span></span>
+        <button class="icon-btn" onclick="closeModal('contractViewModal')">✕</button>
+      </div>
+      <div id="contractViewBody"></div>
     </div>
   </div>
 
@@ -1701,6 +1830,203 @@
       }
     }
 
+    function getLocalTelPhone(phone) {
+      let digits = String(phone || '').replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('0020')) digits = '0' + digits.slice(4);
+      else if (digits.startsWith('20') && digits.length === 12) digits = '0' + digits.slice(2);
+      else if (!digits.startsWith('0') && digits.length === 10) digits = '0' + digits;
+      return digits;
+    }
+
+    function buildContactButtonsHtml(phone, clientName, customMessage) {
+      const waPhone = normalizeEgyptPhone(phone);
+      const telPhone = getLocalTelPhone(phone);
+      if (!telPhone) {
+        return `<div style="font-size:11px; color:var(--text-muted); margin-top:8px;">لا يوجد رقم هاتف مسجل</div>`;
+      }
+      const msgText = customMessage || `أهلاً بك أستاذ ${clientName || 'عميلنا العزيز'} من Pure Store (بيور ستور).`;
+      const encodedMsg = encodeURIComponent(msgText);
+      return `
+        <div class="contact-bar" onclick="event.stopPropagation()">
+          <a href="tel:${telPhone}" class="c-btn c-btn-call">📞 اتصال</a>
+          <a href="https://wa.me/${waPhone}?text=${encodedMsg}" target="_blank" class="c-btn c-btn-wa">💬 واتساب</a>
+          <a href="sms:${telPhone}?body=${encodedMsg}" class="c-btn c-btn-sms">✉️ SMS</a>
+        </div>
+      `;
+    }
+
+    function calculateContractOverdueInfo(c) {
+      const allPay = Array.isArray(c.payments) ? c.payments : [];
+      const instPaid = allPay.filter(p => p.type !== 'مقدم').reduce((s, p) => s + (Number(p.amount) || 0), 0);
+      const installmentsTotal = Number(c.installmentsTotal) || 0;
+      const rem = Math.max(0, installmentsTotal - instPaid);
+
+      if (rem <= 0) {
+        return { isOverdue: false, overdueAmount: 0, overdueCount: 0, nextDueDate: null, rem: 0, instPaid };
+      }
+
+      const start = new Date(c.saleDate || Date.now());
+      const today = new Date();
+      today.setHours(23, 59, 59, 999);
+
+      const count = Number(c.count) || 1;
+      const unit = Number(c.installmentUnit) || 0;
+      let expectedDueSum = 0;
+      let dueInstallmentsCount = 0;
+      let oldestUnpaidDueDate = null;
+
+      let pool = instPaid;
+      for (let i = 1; i <= count; i++) {
+        const due = new Date(start);
+        if (c.freq === 'weekly') due.setDate(due.getDate() + (i * 7));
+        else due.setMonth(due.getMonth() + i);
+
+        const required = i === count
+          ? Math.max(0, installmentsTotal - (unit * (count - 1)))
+          : unit;
+
+        let paidForThis = 0;
+        if (pool >= required) {
+          paidForThis = required;
+          pool -= required;
+        } else if (pool > 0) {
+          paidForThis = pool;
+          pool = 0;
+        }
+
+        if (due <= today) {
+          expectedDueSum += required;
+          if (paidForThis < required) {
+            dueInstallmentsCount++;
+            if (!oldestUnpaidDueDate) oldestUnpaidDueDate = due;
+          }
+        }
+      }
+
+      const overdueAmount = Math.max(0, expectedDueSum - instPaid);
+      return {
+        isOverdue: overdueAmount > 0,
+        overdueAmount,
+        overdueCount: dueInstallmentsCount,
+        oldestUnpaidDueDate,
+        rem,
+        instPaid
+      };
+    }
+
+    function toggleOverdueDrawer(contractId) {
+      const el = document.getElementById('overdue_drawer_' + contractId);
+      if (el) el.classList.toggle('open');
+    }
+
+    function openContractViewModal(id) {
+      const c = contracts.find(item => item.id === id);
+      if (!c) return;
+      document.getElementById('viewModalClientTitle').textContent = c.clientName || '-';
+
+      const info = calculateContractOverdueInfo(c);
+      const prods = Array.isArray(c.products) && c.products.length > 0
+        ? c.products
+        : [{ name: c.productName || '-', price: c.devicePrice || 0 }];
+
+      const allPay = Array.isArray(c.payments) ? c.payments : [];
+
+      const renderIdCardImg = (label, src) => {
+        if (!src) {
+          return `<div class="id-card-thumb"><div style="font-size:12px; font-weight:700; color:var(--text-muted);">${label}</div><div style="font-size:11px; color:var(--text-muted); margin-top:16px;">لا توجد صورة</div></div>`;
+        }
+        return `
+          <div class="id-card-thumb">
+            <div style="font-size:12px; font-weight:800;">${label}</div>
+            <a href="${src}" target="_blank" title="اضغط لفتح الصورة بحجم كامل">
+              <img src="${src}" alt="${label}" />
+            </a>
+          </div>
+        `;
+      };
+
+      const bodyHtml = `
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+          <button class="btn-primary" style="flex:1; padding:10px;" onclick="closeModal('contractViewModal'); openPaymentModal('${c.id}')">💵 تنزيل دفعة</button>
+          <button class="btn-success" style="flex:1; padding:10px;" onclick="closeModal('contractViewModal'); openStatementModalById('${c.id}')">📄 كشف حساب صورة</button>
+          <button class="btn-outline" style="padding:10px;" onclick="closeModal('contractViewModal'); editContract('${c.id}')">✏️ تعديل العقد</button>
+        </div>
+
+        <div class="view-section">
+          <div class="view-section-title">👤 بيانات العميل والتواصل</div>
+          <div class="view-grid">
+            <div class="view-item"><span>الاسم:</span><span>${escapeHtml(c.clientName || '-')}</span></div>
+            <div class="view-item"><span>الرقم القومي:</span><span>${escapeHtml(c.clientNationalId || '-')}</span></div>
+            <div class="view-item"><span>موبايل (1):</span><span>${escapeHtml(c.clientPhone1 || '-')}</span></div>
+            <div class="view-item"><span>موبايل (2):</span><span>${escapeHtml(c.clientPhone2 || '-')}</span></div>
+            <div class="view-item"><span>كود الاستعلام:</span><span style="color:var(--primary);">${escapeHtml(c.queryCode || '-')}</span></div>
+            <div class="view-item"><span>تاريخ البيع:</span><span>${formatArabicDate(c.saleDate)}</span></div>
+          </div>
+          ${buildContactButtonsHtml(c.clientPhone1, c.clientName)}
+          ${c.clientPhone2 ? `<div style="margin-top:6px; font-size:11px; color:var(--text-muted); font-weight:700;">تواصل على الرقم الإضافي (${escapeHtml(c.clientPhone2)}):</div>${buildContactButtonsHtml(c.clientPhone2, c.clientName)}` : ''}
+        </div>
+
+        <div class="view-section">
+          <div class="view-section-title">🤝 بيانات الضامن</div>
+          <div class="view-grid">
+            <div class="view-item"><span>اسم الضامن:</span><span>${escapeHtml(c.guarantorName || '-')}</span></div>
+            <div class="view-item"><span>الرقم القومي:</span><span>${escapeHtml(c.guarantorNationalId || '-')}</span></div>
+            <div class="view-item"><span>موبايل الضامن (1):</span><span>${escapeHtml(c.guarantorPhone1 || '-')}</span></div>
+            <div class="view-item"><span>موبايل الضامن (2):</span><span>${escapeHtml(c.guarantorPhone2 || '-')}</span></div>
+          </div>
+          ${c.guarantorPhone1 ? buildContactButtonsHtml(c.guarantorPhone1, c.guarantorName, `أهلاً بك أستاذ ${c.guarantorName} بخصوص عقد التقسيط الخاص بالعميل ${c.clientName} لدى Pure Store.`) : ''}
+        </div>
+
+        <div class="view-section">
+          <div class="view-section-title">🛒 المنتجات والحسابات المالية</div>
+          <table class="summary-table" style="margin-bottom:10px;">
+            <thead>
+              <tr><th>#</th><th>المنتج</th><th>السعر</th></tr>
+            </thead>
+            <tbody>
+              ${prods.map((p, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(p.name || '-')}</td><td>${formatNum(p.price)} ج</td></tr>`).join('')}
+            </tbody>
+          </table>
+          <div class="view-grid">
+            <div class="view-item"><span>سعر المنتجات كاش:</span><span>${formatNum(c.devicePrice)} ج</span></div>
+            <div class="view-item"><span>المقدم المدفوع:</span><span>${formatNum(c.downPayment)} ج</span></div>
+            <div class="view-item"><span>الباقي بعد المقدم:</span><span>${formatNum(c.afterDown)} ج</span></div>
+            <div class="view-item"><span>فائدة التقسيط (${c.rate || 0}%):</span><span>${formatNum(c.interestAmount)} ج</span></div>
+            <div class="view-item"><span>إجمالي الأقساط:</span><span style="color:var(--primary);">${formatNum(c.installmentsTotal)} ج</span></div>
+            <div class="view-item"><span>قيمة القسط (${c.freq === 'weekly' ? 'أسبوعي' : 'شهري'}):</span><span>${formatNum(c.installmentUnit)} ج</span></div>
+            <div class="view-item"><span>المدفوع من الأقساط:</span><span style="color:#16a34a;">${formatNum(info.instPaid)} ج</span></div>
+            <div class="view-item"><span>المتبقي على العميل:</span><span style="color:#dc2626; font-size:15px;">${formatNum(info.rem)} ج</span></div>
+          </div>
+        </div>
+
+        <div class="view-section">
+          <div class="view-section-title">💵 سجل الدفعات المستلمة (${allPay.length})</div>
+          <table class="summary-table">
+            <thead>
+              <tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>الوسيلة</th></tr>
+            </thead>
+            <tbody>
+              ${allPay.length ? allPay.map(p => `<tr><td>${formatArabicDate(p.date)}</td><td>${escapeHtml(p.type || 'قسط')}</td><td>${formatNum(p.amount)} ج</td><td>${escapeHtml(p.method || 'كاش')}</td></tr>`).join('') : '<tr><td colspan="4">لا توجد دفعات مسجلة</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="view-section">
+          <div class="view-section-title">🪪 صور البطاقات (اضغط على الصورة للتكبير)</div>
+          <div class="id-cards-preview">
+            ${renderIdCardImg('بطاقة العميل (وجه)', c.clientIdFront)}
+            ${renderIdCardImg('بطاقة العميل (ظهر)', c.clientIdBack)}
+            ${renderIdCardImg('بطاقة الضامن (وجه)', c.guarantorIdFront)}
+            ${renderIdCardImg('بطاقة الضامن (ظهر)', c.guarantorIdBack)}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('contractViewBody').innerHTML = bodyHtml;
+      document.getElementById('contractViewModal').classList.add('open');
+    }
+
     function renderContractsList() {
       const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
       const container = document.getElementById('contractsListContainer');
@@ -1708,6 +2034,22 @@
 
       let totalCollected = 0;
       let totalRemaining = 0;
+      let totalOverdueSum = 0;
+      const overdueClients = [];
+
+      contracts.forEach(c => {
+        const allPay = Array.isArray(c.payments) ? c.payments : [];
+        const allPaid = allPay.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+        const info = calculateContractOverdueInfo(c);
+
+        totalCollected += allPaid;
+        totalRemaining += info.rem;
+
+        if (info.isOverdue) {
+          totalOverdueSum += info.overdueAmount;
+          overdueClients.push({ contract: c, info });
+        }
+      });
 
       const filtered = contracts.filter(c => {
         const hay = `${c.clientName} ${c.clientPhone1} ${c.clientPhone2} ${c.productName} ${c.queryCode}`.toLowerCase();
@@ -1720,30 +2062,32 @@
       }
 
       filtered.forEach(c => {
-        const allPay = Array.isArray(c.payments) ? c.payments : [];
-        const instPaid = allPay.filter(p => p.type !== 'مقدم').reduce((s, p) => s + (Number(p.amount) || 0), 0);
-        const allPaid = allPay.reduce((s, p) => s + (Number(p.amount) || 0), 0);
-        const rem = Math.max(0, (Number(c.installmentsTotal) || 0) - instPaid);
-
-        totalCollected += allPaid;
-        totalRemaining += rem;
+        const info = calculateContractOverdueInfo(c);
+        const rem = info.rem;
 
         const div = document.createElement('div');
         div.className = 'contract-item';
         div.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
             <div>
-              <div style="font-weight:900; font-size:16px;">${c.clientName}</div>
-              <div style="font-size:12px; color:var(--text-muted);">${c.productName} • ${c.clientPhone1}</div>
-              <div style="font-size:11px; color:var(--primary); font-weight:800; margin-top:2px;">كود: ${c.queryCode || '-'}</div>
+              <div style="font-weight:900; font-size:16px;">${escapeHtml(c.clientName)}</div>
+              <div style="font-size:12px; color:var(--text-muted);">${escapeHtml(c.productName)} • ${escapeHtml(c.clientPhone1 || '-')}</div>
+              <div style="font-size:11px; color:var(--primary); font-weight:800; margin-top:2px;">كود: ${escapeHtml(c.queryCode || '-')}</div>
             </div>
-            <span class="badge ${rem === 0 ? 'badge-done' : 'badge-active'}">${rem === 0 ? 'خالص' : 'متبقي ' + formatNum(rem) + ' ج'}</span>
+            <div style="text-align:left;">
+              <span class="badge ${rem === 0 ? 'badge-done' : 'badge-active'}">${rem === 0 ? 'خالص' : 'متبقي ' + formatNum(rem) + ' ج'}</span>
+              ${info.isOverdue ? `<div style="font-size:11px; color:#dc2626; font-weight:800; margin-top:4px;">متأخر: ${formatNum(info.overdueAmount)} ج</div>` : ''}
+            </div>
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
-            <button class="btn-primary" style="padding:9px 12px; font-size:13px;" onclick="openPaymentModal('${c.id}')">💵 تنزيل دفعه</button>
-            <button class="btn-success" style="padding:9px 12px; font-size:13px;" onclick="openStatementModalById('${c.id}')">📄 كشف حساب صورة</button>
-            <button class="btn-outline" style="padding:9px 12px; font-size:13px;" onclick="editContract('${c.id}')">✏️ تعديل</button>
+
+          <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:7px; margin-top:12px;">
+            <button class="btn-outline" style="padding:9px 10px; font-size:13px; border-color:var(--primary); color:var(--primary); font-weight:800;" onclick="openContractViewModal('${c.id}')">📂 فتح العقد</button>
+            <button class="btn-primary" style="padding:9px 10px; font-size:13px;" onclick="openPaymentModal('${c.id}')">💵 تنزيل دفعه</button>
+            <button class="btn-success" style="padding:9px 10px; font-size:13px;" onclick="openStatementModalById('${c.id}')">📄 كشف حساب</button>
+            <button class="btn-outline" style="padding:9px 10px; font-size:13px;" onclick="editContract('${c.id}')">✏️ تعديل</button>
           </div>
+
+          ${buildContactButtonsHtml(c.clientPhone1, c.clientName)}
         `;
         container.appendChild(div);
       });
@@ -1751,6 +2095,57 @@
       document.getElementById('statTotalContracts').textContent = contracts.length;
       document.getElementById('statTotalCollected').textContent = formatNum(totalCollected) + ' ج';
       document.getElementById('statTotalRemaining').textContent = formatNum(totalRemaining) + ' ج';
+
+      // Render Overdue Clients inside Stats Tab
+      document.getElementById('overdueCountBadge').textContent = overdueClients.length;
+      document.getElementById('statTotalOverdueAmount').textContent = 'إجمالي المتأخرات: ' + formatNum(totalOverdueSum) + ' ج';
+
+      const overdueContainer = document.getElementById('overdueClientsContainer');
+      overdueContainer.innerHTML = '';
+
+      if (overdueClients.length === 0) {
+        overdueContainer.innerHTML = '<div style="text-align:center; padding:16px; color:#16a34a; font-weight:800;">🎉 ممتاز! لا يوجد أي عملاء متأخرين حالياً.</div>';
+      } else {
+        overdueClients.sort((a, b) => b.info.overdueAmount - a.info.overdueAmount);
+        overdueClients.forEach(({ contract: c, info }) => {
+          const reminderMsg =
+            `مرحباً أستاذ ${c.clientName}، نذكركم من Pure Store (بيور ستور) بوجود قسط مستحق بقيمة ${formatNum(info.overdueAmount)} جنيه على عقد (${c.productName}). كود الاستعلام: ${c.queryCode || ''}`;
+
+          const card = document.createElement('div');
+          card.className = 'overdue-card';
+          card.onclick = () => toggleOverdueDrawer(c.id);
+          card.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <div>
+                <div style="font-weight:900; font-size:15px;">${escapeHtml(c.clientName)}</div>
+                <div style="font-size:12px; color:var(--text-muted);">${escapeHtml(c.productName)} • ${escapeHtml(c.clientPhone1 || '-')}</div>
+                <div style="font-size:11px; color:#dc2626; font-weight:700; margin-top:2px;">
+                  عدد الأقساط المتأخرة: ${info.overdueCount} ${info.oldestUnpaidDueDate ? '• منذ ' + formatArabicDate(info.oldestUnpaidDueDate.toISOString()) : ''}
+                </div>
+              </div>
+              <div style="text-align:left;">
+                <span style="background:#fee2e2; color:#dc2626; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:900; display:inline-block;">
+                  متأخر ${formatNum(info.overdueAmount)} ج
+                </span>
+                <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">اضغط للتواصل ▾</div>
+              </div>
+            </div>
+
+            <div class="overdue-actions-drawer" id="overdue_drawer_${c.id}" onclick="event.stopPropagation()">
+              <div style="font-size:12px; font-weight:800; color:var(--primary); margin-bottom:4px;">
+                خيارات التواصل مع ${escapeHtml(c.clientName)} (${escapeHtml(c.clientPhone1 || 'بدون رقم')}):
+              </div>
+              ${buildContactButtonsHtml(c.clientPhone1, c.clientName, reminderMsg)}
+              ${c.clientPhone2 ? `<div style="font-size:11px; color:var(--text-muted); font-weight:700; margin-top:8px;">الرقم الإضافي (${escapeHtml(c.clientPhone2)}):</div>${buildContactButtonsHtml(c.clientPhone2, c.clientName, reminderMsg)}` : ''}
+              <div style="margin-top:8px; display:flex; gap:6px;">
+                <button class="btn-outline" style="flex:1; padding:7px; font-size:12px;" onclick="openContractViewModal('${c.id}')">📂 فتح العقد</button>
+                <button class="btn-primary" style="flex:1; padding:7px; font-size:12px;" onclick="openPaymentModal('${c.id}')">💵 تسجيل دفعة</button>
+              </div>
+            </div>
+          `;
+          overdueContainer.appendChild(card);
+        });
+      }
     }
 
     function editContract(id) {
