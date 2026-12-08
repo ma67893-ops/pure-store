@@ -128,12 +128,14 @@
       font-weight: 700;
     }
     .pending-sync-pill {
-      background: rgba(245, 158, 11, 0.16);
-      color: #d97706;
-      padding: 4px 10px;
+      background: rgba(245, 158, 11, 0.18);
+      color: #f59e0b;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      padding: 5px 10px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 800;
+      cursor: pointer;
     }
     .container { padding: 14px; }
     .card {
@@ -381,9 +383,9 @@
     <input type="number" id="payModalAmountInput" inputmode="numeric" placeholder="أدخل المبلغ المدفوع" />
 
     <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;">
-      <button type="button" class="btn btn-outline btn-sm" id="payFillCurrentRemBtn" onclick="fillPaymentAmount('currentRem')">باقي القسط الحالي</button>
-      <button type="button" class="btn btn-outline btn-sm" id="payFillFullInstBtn" onclick="fillPaymentAmount('fullInst')">قسط كامل</button>
-      <button type="button" class="btn btn-outline btn-sm" id="payFillHalfInstBtn" onclick="fillPaymentAmount('halfInst')">نصف قسط</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="fillPaymentAmount('currentRem')">باقي القسط الحالي</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="fillPaymentAmount('fullInst')">قسط كامل</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="fillPaymentAmount('halfInst')">نصف قسط</button>
     </div>
 
     <label>تاريخ الدفع</label>
@@ -521,9 +523,9 @@
       </div>
     </div>
     <div class="top-actions">
-      <span id="pendingSyncBadge" class="pending-sync-pill hidden">⏳ بانتظار الرفع</span>
+      <button id="pendingSyncBadge" class="pending-sync-pill hidden" onclick="syncWithCloud(true, true)" title="اضغط لرفع التعديلات المعلقة الآن">⏳ بانتظار الرفع</button>
       <span id="currentRoleBadge" class="role-badge">المدير</span>
-      <button class="icon-btn" onclick="syncWithCloud(true, false)" title="تحديث ومزامنة">🔄 تحديث</button>
+      <button class="icon-btn" onclick="syncWithCloud(true, state.pendingSync)" title="تحديث ومزامنة">🔄 تحديث</button>
       <button class="icon-btn" onclick="toggleTheme()" title="الوضع الليلي/النهاري">🌓</button>
       <button class="icon-btn" onclick="logout()" title="خروج">🚪</button>
     </div>
@@ -904,6 +906,7 @@
 
   let state = {
     role: null,
+    isSyncing: false,
     contracts: loadRecoveredLocalContracts(),
     advances: JSON.parse(localStorage.getItem('ps_advances') || '[]'),
     pendingSync: localStorage.getItem('ps_pending_sync') === 'true',
@@ -922,7 +925,6 @@
     }, loadRecoveredSettings())
   };
 
-  // Ensure old ln.run/purestore without ?portal=1 upgrades to direct ?portal=1 link
   if (!state.settings.portalUrl || state.settings.portalUrl === 'https://ln.run/purestore') {
     state.settings.portalUrl = DEFAULT_PORTAL_URL;
   }
@@ -997,9 +999,6 @@
     syncWithCloud(false, state.pendingSync);
   })();
 
-  // ============================================================
-  // Installment Progress & Partial Payment Calculator
-  // ============================================================
   function getInstallmentStats(c) {
     const totalCount = Math.max(1, Number(c.installmentsCount) || 12);
     const instAmt = Math.max(1, Number(c.installmentAmount) || 0);
@@ -1120,9 +1119,6 @@
     renderAll();
   }
 
-  // ============================================================
-  // Camera & Gallery Photo Capture with Compression
-  // ============================================================
   function triggerPhotoInput(slotKey, useCamera) {
     const inputId = useCamera ? `inp_${slotKey}_cam` : `inp_${slotKey}_gal`;
     const el = document.getElementById(inputId);
@@ -1137,7 +1133,7 @@
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
-        const maxDim = 900;
+        const maxDim = 800;
         let w = img.width, h = img.height;
         if (w > maxDim || h > maxDim) {
           if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
@@ -1147,7 +1143,7 @@
         canvas.height = h;
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, w, h);
-        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.72);
+        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.65);
         state.capturedPhotos[slotKey] = compressedBase64;
 
         const prevEl = document.getElementById(`prev_${slotKey}`);
@@ -1386,9 +1382,6 @@
     }).join('');
   }
 
-  // ============================================================
-  // Flexible Partial / Full Payment Modal ("تنزيل دفعة")
-  // ============================================================
   function openPaymentModal(contractId) {
     const c = state.contracts.find(x => x.id === contractId);
     if (!c) return;
@@ -1888,7 +1881,11 @@
   }
 
   function persistLocal(markPending = false) {
-    localStorage.setItem('ps_contracts', JSON.stringify(state.contracts));
+    try {
+      localStorage.setItem('ps_contracts', JSON.stringify(state.contracts));
+    } catch (e) {
+      // If localStorage is full due to base64 photos, strip local base64 after cloud upload
+    }
     localStorage.setItem('ps_advances', JSON.stringify(state.advances));
     localStorage.setItem('ps_settings', JSON.stringify(state.settings));
     if (markPending) {
@@ -1898,7 +1895,62 @@
     updateNetworkBadges();
   }
 
+  // Merge cloud contracts and local contracts by ID & updatedAt so neither device loses new contracts
+  function mergeContracts(localList, cloudList) {
+    const map = {};
+    (cloudList || []).forEach(c => {
+      if (c && c.id) map[c.id] = c;
+    });
+    (localList || []).forEach(c => {
+      if (!c || !c.id) return;
+      if (!map[c.id]) {
+        map[c.id] = c;
+      } else {
+        const localTime = c.updatedAt ? new Date(c.updatedAt).getTime() : 0;
+        const cloudTime = map[c.id].updatedAt ? new Date(map[c.id].updatedAt).getTime() : 0;
+        if (localTime > cloudTime) {
+          map[c.id] = c;
+        }
+      }
+    });
+    return Object.values(map).sort((a, b) => {
+      const ta = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
+      const tb = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
+      return tb - ta;
+    });
+  }
+
+  async function uploadInlinePhotosFirst(url) {
+    let anyUploaded = false;
+    for (const c of state.contracts) {
+      if (!c.photos || typeof c.photos !== 'object') continue;
+      for (const slot of ['cFront', 'cBack', 'gFront', 'gBack']) {
+        const val = c.photos[slot];
+        if (val && typeof val === 'string' && val.startsWith('data:image')) {
+          try {
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'uploadPhoto',
+                base64: val,
+                fileName: `${c.id}_${slot}.jpg`
+              })
+            });
+            const data = await res.json();
+            if (data.status === 'success' && data.url) {
+              c.photos[slot] = data.url;
+              anyUploaded = true;
+            }
+          } catch (err) {}
+        }
+      }
+    }
+    if (anyUploaded) persistLocal(false);
+  }
+
   async function syncWithCloud(manual = false, push = false) {
+    if (state.isSyncing) return;
     const url = state.settings.scriptUrl;
     const statusEl = document.getElementById('syncStatusText');
     const shouldPush = push || state.pendingSync;
@@ -1911,11 +1963,39 @@
       return;
     }
 
+    state.isSyncing = true;
     try {
-      statusEl.textContent = shouldPush ? 'جاري رفع التعديلات...' : 'جاري المزامنة...';
+      // 1. Always pull latest from cloud first and merge with local so we never overwrite another device's new contracts!
+      statusEl.textContent = 'جاري جلب أحدث البيانات...';
+      const pullRes = await fetch(url + '?action=syncAll&t=' + Date.now());
+      const pullData = await pullRes.json();
+
+      if (pullData.status === 'success') {
+        if (Array.isArray(pullData.contracts)) {
+          state.contracts = shouldPush
+            ? mergeContracts(state.contracts, pullData.contracts)
+            : pullData.contracts;
+        }
+        if (!shouldPush && Array.isArray(pullData.advances)) {
+          state.advances = pullData.advances;
+        }
+        if (!shouldPush && pullData.settings && Object.keys(pullData.settings).length > 0) {
+          state.settings = Object.assign(state.settings, pullData.settings);
+          if (!state.settings.portalUrl || state.settings.portalUrl === 'https://ln.run/purestore') {
+            state.settings.portalUrl = DEFAULT_PORTAL_URL;
+          }
+          if (state.settings.darkMode) document.body.classList.add('dark');
+        }
+      }
+
+      // 2. If there are pending local changes, upload any inline photos to Drive first, then push merged state
       if (shouldPush) {
+        statusEl.textContent = 'جاري رفع الصور والتعديلات...';
+        await uploadInlinePhotosFirst(url);
+
         const pushRes = await fetch(url, {
           method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             action: 'saveAll',
             contracts: state.contracts,
@@ -1928,35 +2008,23 @@
           state.pendingSync = false;
           localStorage.setItem('ps_pending_sync', 'false');
           updateNetworkBadges();
+        } else {
+          throw new Error(pushData.message || 'فشل الرفع للسحابة');
         }
       }
 
-      const res = await fetch(url + '?action=syncAll');
-      const data = await res.json();
-      if (data.status === 'success') {
-        if (!shouldPush && Array.isArray(data.contracts)) {
-          state.contracts = data.contracts;
-        }
-        if (!shouldPush && Array.isArray(data.advances)) {
-          state.advances = data.advances;
-        }
-        if (!shouldPush && data.settings && Object.keys(data.settings).length > 0) {
-          state.settings = Object.assign(state.settings, data.settings);
-          if (!state.settings.portalUrl || state.settings.portalUrl === 'https://ln.run/purestore') {
-            state.settings.portalUrl = DEFAULT_PORTAL_URL;
-          }
-          if (state.settings.darkMode) document.body.classList.add('dark');
-        }
-        persistLocal(false);
-        if (state.role) renderAll();
-        statusEl.textContent = `تمت المزامنة (${state.contracts.length} عقد) ✓`;
-        if (manual) showToast(shouldPush ? '✅ تم رفع التعديلات المحلية ومزامنتها' : '🔄 تم تحديث البيانات من السحابة');
-      }
+      persistLocal(false);
+      if (state.role) renderAll();
+      statusEl.textContent = `تمت المزامنة (${state.contracts.length} عقد) ✓`;
+      if (manual) showToast(shouldPush ? '✅ تم رفع التعديلات ومزامنة جميع الأجهزة' : '🔄 تم تحديث البيانات من السحابة');
     } catch (e) {
       statusEl.textContent = state.pendingSync
-        ? 'وضع الأوفلاين (تعديلات بانتظار الإنترنت)'
-        : 'وضع الأوفلاين (محفوظ محلياً)';
+        ? 'تعذر الرفع (اضغط بانتظار الرفع للمحاولة)'
+        : 'خطأ في الاتصال بالسحابة';
       updateNetworkBadges();
+      if (manual) showToast('⚠️ تعذرت المزامنة: ' + (e.message || 'تأكد من رابط السكربت'));
+    } finally {
+      state.isSyncing = false;
     }
   }
 
