@@ -435,8 +435,12 @@
 
     <div id="modalQuickContactBar" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;"></div>
 
+    <div id="modalReadOnlyNotice" class="card hidden" style="background:rgba(245,158,11,0.12);border-color:var(--warning);margin-bottom:12px;padding:10px 14px;">
+      <div style="font-size:13px;font-weight:700;color:var(--warning);">🔒 وضع العرض والتحصيل فقط — تعديل بيانات العقد وصور البطاقات محجوب من الإدارة.</div>
+    </div>
+
     <div class="card" style="background:var(--bg);margin-bottom:12px;">
-      <div class="card-title">بيانات العميل (قابلة للتعديل)</div>
+      <div class="card-title" id="modalClientCardTitle">بيانات العميل</div>
       <label>اسم العميل</label>
       <input type="text" id="editCName" />
       <div class="row-2">
@@ -449,14 +453,16 @@
           <input type="tel" id="editCPhone2" />
         </div>
       </div>
-      <label>الرقم القومي للعميل</label>
-      <input type="text" id="editCNid" maxlength="14" inputmode="numeric" />
+      <div id="modalClientNidWrap">
+        <label>الرقم القومي للعميل</label>
+        <input type="text" id="editCNid" maxlength="14" inputmode="numeric" />
+      </div>
       <label>ملاحظات على العقد / العنوان</label>
       <input type="text" id="editCNotes" placeholder="عنوان العميل أو أي ملاحظات إضافية" />
     </div>
 
-    <div class="card" style="background:var(--bg);margin-bottom:12px;">
-      <div class="card-title">بيانات الضامن (قابلة للتعديل)</div>
+    <div id="modalGuarantorCard" class="card" style="background:var(--bg);margin-bottom:12px;">
+      <div class="card-title" id="modalGuarantorCardTitle">بيانات الضامن</div>
       <label>اسم الضامن</label>
       <input type="text" id="editGName" />
       <div class="row-2">
@@ -469,8 +475,10 @@
           <input type="tel" id="editGPhone2" />
         </div>
       </div>
-      <label>الرقم القومي للضامن</label>
-      <input type="text" id="editGNid" maxlength="14" inputmode="numeric" />
+      <div id="modalGuarantorNidWrap">
+        <label>الرقم القومي للضامن</label>
+        <input type="text" id="editGNid" maxlength="14" inputmode="numeric" />
+      </div>
     </div>
 
     <div class="card" style="background:var(--bg);margin-bottom:12px;">
@@ -479,13 +487,13 @@
       <div id="modalPaymentsHistory" style="margin-top:10px;"></div>
     </div>
 
-    <div class="card" style="background:var(--bg);margin-bottom:14px;">
+    <div id="modalPhotosCard" class="card" style="background:var(--bg);margin-bottom:14px;">
       <div class="card-title">صور البطاقات المسجلة</div>
       <div id="modalPhotosGrid" class="id-preview-grid"></div>
     </div>
 
     <div style="display:flex;flex-wrap:wrap;gap:10px;">
-      <button class="btn btn-success" style="flex:2;" onclick="saveContractEdits()">💾 حفظ التعديلات على العقد</button>
+      <button id="modalSaveEditsBtn" class="btn btn-success" style="flex:2;" onclick="saveContractEdits()">💾 حفظ التعديلات على العقد</button>
       <button id="modalDeleteContractBtn" class="btn btn-danger hidden" style="flex:1;" onclick="deleteCurrentContract()">🗑️ حذف العقد</button>
     </div>
   </div>
@@ -721,6 +729,57 @@
       </div>
     </div>
 
+    <!-- TAB 2.5: Daily Journal / Staff Activity Log -->
+    <div id="tab-journal" class="tab-view hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>📒 دفتر اليومية وحركة الموظفين</span>
+          <button class="btn btn-outline btn-sm" onclick="exportDailyJournalWhatsApp()">💬 إرسال ملخص اليوم واتساب</button>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-top:0;">
+          متابعة دقيقة لحظة بلحظة لكل حركة تمت (تحصيل أقساط، عقود جديدة، تعديلات، سُلف) مع توضيح اسم الموظف والوقت.
+        </p>
+
+        <div class="row-2" style="margin-bottom:8px;">
+          <div>
+            <label>📅 التاريخ (يوم محدد أو الكل)</label>
+            <div style="display:flex;gap:6px;">
+              <input type="date" id="journalDateFilter" onchange="renderDailyJournal()" style="margin-bottom:0;" />
+              <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('journalDateFilter').value='';renderDailyJournal();" title="عرض كل الأيام">الكل</button>
+            </div>
+          </div>
+          <div>
+            <label>👤 تصفية حسب الموظف / الحساب</label>
+            <select id="journalActorFilter" onchange="renderDailyJournal()" style="margin-bottom:0;">
+              <option value="all">جميع الموظفين والإدارة</option>
+              <option value="internal">موظف داخل المحل فقط</option>
+              <option value="external">موظف خارجي فقط</option>
+              <option value="admin">المدير فقط</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="tab-pills" style="margin-top:8px;margin-bottom:0;">
+          <button class="pill active" onclick="setJournalTypeFilter('all', this)">كل الحركات</button>
+          <button class="pill" onclick="setJournalTypeFilter('payment', this)">💵 تحصيل دفعات</button>
+          <button class="pill" onclick="setJournalTypeFilter('contract_new', this)">➕ عقود جديدة</button>
+          <button class="pill" onclick="setJournalTypeFilter('contract_edit', this)">✏️ تعديل / حذف</button>
+          <button class="pill" onclick="setJournalTypeFilter('advance', this)">💰 سُلف وتصفية</button>
+        </div>
+      </div>
+
+      <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);">
+        <div class="stat-box"><div class="val" id="jStatOpsCount">0</div><div class="lbl">عدد الحركات</div></div>
+        <div class="stat-box"><div class="val" id="jStatCollectedTotal" style="color:var(--accent);">0</div><div class="lbl">إجمالي المحصّل (ج.م)</div></div>
+        <div class="stat-box"><div class="val" id="jStatNewContracts" style="color:var(--primary);">0</div><div class="lbl">عقود جديدة</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">سجل التفاصيل والعمليات</div>
+        <div id="dailyJournalListContainer"></div>
+      </div>
+    </div>
+
     <!-- TAB 3: External Collector Assignment -->
     <div id="tab-assign" class="tab-view hidden">
       <div class="card">
@@ -825,6 +884,62 @@
         <div class="stat-box"><div class="val" id="statCollectedMoney" style="color:var(--accent);">0</div><div class="lbl">إجمالي المحصّل</div></div>
       </div>
 
+      <div class="card" style="border:1.5px solid var(--primary);">
+        <div class="card-title">
+          <span>🛡️ التحكم في صلاحيات الموظفين</span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="applyCollectionOnlyPreset()">🔒 تفعيل وضع التحصيل فقط للجميع</button>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-top:0;">
+          تحكم في ما يراه ويفعله كل موظف فوراً (التفعيل أو الحجب في أي وقت مع المزامنة السحابية).
+        </p>
+
+        <div class="contracts-grid">
+          <!-- Internal Staff Permissions -->
+          <div style="background:var(--bg);padding:12px;border-radius:12px;border:1px solid var(--border);">
+            <div style="font-weight:800;font-size:14px;color:var(--primary);margin-bottom:8px;">🏪 صلاحيات موظف داخل المحل</div>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13px;margin-bottom:8px;">
+              <input type="checkbox" id="perm_int_collect" style="width:18px;height:18px;margin:0;" />
+              <span>💵 تحصيل الأقساط وتنزيل الدفعات</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13px;margin-bottom:8px;">
+              <input type="checkbox" id="perm_int_newContract" style="width:18px;height:18px;margin:0;" />
+              <span>➕ إضافة عقد تقسيط جديد</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13px;margin-bottom:8px;">
+              <input type="checkbox" id="perm_int_editContract" style="width:18px;height:18px;margin:0;" />
+              <span>✏️ تعديل بيانات العقد والعميل والضامن</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13px;margin-bottom:0;">
+              <input type="checkbox" id="perm_int_viewPhotos" style="width:18px;height:18px;margin:0;" />
+              <span>🪪 الاطلاع على صور البطاقات والرقم القومي</span>
+            </label>
+          </div>
+
+          <!-- External Staff Permissions -->
+          <div style="background:var(--bg);padding:12px;border-radius:12px;border:1px solid var(--border);">
+            <div style="font-weight:800;font-size:14px;color:var(--accent);margin-bottom:8px;">🛵 صلاحيات الموظف الخارجي</div>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13px;margin-bottom:8px;">
+              <input type="checkbox" id="perm_ext_collect" style="width:18px;height:18px;margin:0;" />
+              <span>💵 تحصيل الأقساط وتنزيل الدفعات</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13px;margin-bottom:8px;">
+              <input type="checkbox" id="perm_ext_newContract" style="width:18px;height:18px;margin:0;" />
+              <span>➕ إضافة عقد تقسيط جديد</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13px;margin-bottom:8px;">
+              <input type="checkbox" id="perm_ext_editContract" style="width:18px;height:18px;margin:0;" />
+              <span>✏️ تعديل بيانات العقد والعميل والضامن</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13px;margin-bottom:0;">
+              <input type="checkbox" id="perm_ext_viewPhotos" style="width:18px;height:18px;margin:0;" />
+              <span>🪪 الاطلاع على صور البطاقات والرقم القومي</span>
+            </label>
+          </div>
+        </div>
+
+        <button class="btn btn-success" style="margin-top:12px;" onclick="savePermissionsSettings()">💾 حفظ الصلاحيات وتطبيقها فوراً</button>
+      </div>
+
       <div class="card">
         <div class="card-title">إعدادات المزامنة والأمان وبوابة العملاء</div>
         <label>رابط Google Apps Script Web App</label>
@@ -866,14 +981,17 @@
     <button class="nav-item active" data-tab="contracts" onclick="switchTab('contracts', this)">
       <span class="ico">📋</span><span>العملاء</span>
     </button>
-    <button class="nav-item staff-only-new" data-tab="new" onclick="switchTab('new', this)">
+    <button class="nav-item perm-new-contract" data-tab="new" onclick="switchTab('new', this)">
       <span class="ico">➕</span><span>عقد جديد</span>
     </button>
+    <button class="nav-item admin-only" data-tab="journal" onclick="switchTab('journal', this)">
+      <span class="ico">📒</span><span>دفتر اليومية</span>
+    </button>
     <button class="nav-item admin-only" data-tab="assign" onclick="switchTab('assign', this)">
-      <span class="ico">🎯</span><span>الموظف الخارجي</span>
+      <span class="ico">🎯</span><span>الخارجي</span>
     </button>
     <button class="nav-item admin-only" data-tab="custody" onclick="switchTab('custody', this)">
-      <span class="ico">💰</span><span>العهدة والسلف</span>
+      <span class="ico">💰</span><span>العهدة</span>
     </button>
     <button class="nav-item admin-only" data-tab="stats" onclick="switchTab('stats', this)">
       <span class="ico">⚙️</span><span>الإدارة</span>
@@ -934,11 +1052,27 @@
     return saved;
   }
 
+  const DEFAULT_PERMISSIONS = {
+    internal: {
+      collect: true,
+      newContract: false,
+      editContract: false,
+      viewPhotos: false
+    },
+    external: {
+      collect: true,
+      newContract: false,
+      editContract: false,
+      viewPhotos: false
+    }
+  };
+
   let state = {
     role: null,
     isSyncing: false,
     contracts: loadRecoveredLocalContracts(),
     advances: JSON.parse(localStorage.getItem('ps_advances') || '[]'),
+    activityLog: JSON.parse(localStorage.getItem('ps_activity_log') || '[]'),
     pendingSync: localStorage.getItem('ps_pending_sync') === 'true',
     capturedPhotos: { cFront: '', cBack: '', gFront: '', gBack: '' },
     settings: Object.assign({
@@ -950,12 +1084,58 @@
       externalPin: '1234',
       assignedClientIds: [],
       deletedContractIds: [],
+      permissions: JSON.parse(JSON.stringify(DEFAULT_PERMISSIONS)),
       internalSalary: 3000,
       extCommType: 'percent',
       extCommValue: 5,
       darkMode: false
     }, loadRecoveredSettings())
   };
+
+  function getRolePermissions(roleName) {
+    if (roleName === 'admin') {
+      return { collect: true, newContract: true, editContract: true, viewPhotos: true };
+    }
+    const savedPerms = (state.settings && state.settings.permissions) || {};
+    const base = DEFAULT_PERMISSIONS[roleName] || DEFAULT_PERMISSIONS.external;
+    return Object.assign({}, base, savedPerms[roleName] || {});
+  }
+
+  function hasPerm(permKey) {
+    if (!state.role) return false;
+    return !!getRolePermissions(state.role)[permKey];
+  }
+
+  function getActorArabicLabel(roleName) {
+    if (roleName === 'admin') return 'المدير';
+    if (roleName === 'internal') return 'موظف داخل المحل';
+    if (roleName === 'external') return 'موظف خارجي';
+    return roleName || 'غير محدد';
+  }
+
+  function logActivity(type, title, details, amount = 0, clientName = '', contractId = '') {
+    const now = new Date();
+    const dateIso = now.toISOString().split('T')[0];
+    const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true });
+    state.activityLog = state.activityLog || [];
+    state.activityLog.unshift({
+      id: 'LOG_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      type: type,
+      actor: state.role || 'admin',
+      actorLabel: getActorArabicLabel(state.role || 'admin'),
+      title: title,
+      details: details,
+      amount: Number(amount) || 0,
+      clientName: clientName,
+      contractId: contractId,
+      date: dateIso,
+      time: timeStr,
+      timestamp: now.toISOString()
+    });
+    if (state.activityLog.length > 1500) {
+      state.activityLog = state.activityLog.slice(0, 1500);
+    }
+  }
 
   if (!Array.isArray(state.settings.deletedContractIds)) {
     state.settings.deletedContractIds = [];
@@ -1064,6 +1244,8 @@
     const today = new Date().toISOString().split('T')[0];
     document.getElementById('contractDate').value = today;
     document.getElementById('advDate').value = today;
+    const jDateEl = document.getElementById('journalDateFilter');
+    if (jDateEl) jDateEl.value = today;
     onContractDateChange();
     addProductRow();
     updateNetworkBadges();
@@ -1192,24 +1374,20 @@
   }
 
   function applyRolePermissions(initialTab = 'contracts') {
-    const roleNames = {
-      admin: 'المدير',
-      internal: 'موظف داخل المحل',
-      external: 'موظف خارجي'
-    };
-    document.getElementById('currentRoleBadge').textContent = roleNames[state.role];
+    document.getElementById('currentRoleBadge').textContent = getActorArabicLabel(state.role);
+    const canNew = hasPerm('newContract');
 
     document.querySelectorAll('.admin-only').forEach(el => {
       el.classList.toggle('hidden', state.role !== 'admin');
     });
-    document.querySelectorAll('.staff-only-new').forEach(el => {
-      el.classList.toggle('hidden', state.role === 'external');
+    document.querySelectorAll('.perm-new-contract').forEach(el => {
+      el.classList.toggle('hidden', !canNew);
     });
     document.getElementById('externalNoticeBanner').classList.toggle('hidden', state.role !== 'external');
 
     const validTabs = state.role === 'admin'
-      ? ['contracts', 'new', 'assign', 'custody', 'stats']
-      : (state.role === 'internal' ? ['contracts', 'new'] : ['contracts']);
+      ? ['contracts', 'new', 'journal', 'assign', 'custody', 'stats']
+      : (canNew ? ['contracts', 'new'] : ['contracts']);
     const targetTab = validTabs.includes(initialTab) ? initialTab : 'contracts';
     switchTab(targetTab, document.querySelector(`.nav-item[data-tab="${targetTab}"]`));
   }
@@ -1367,6 +1545,15 @@
       photos: photosCopy
     };
 
+    const prodSummary = products.map(p => p.name).join(' + ');
+    logActivity(
+      'contract_new',
+      `عقد تقسيط جديد: ${name}`,
+      `الأجهزة: ${prodSummary} • إجمالي: ${calc.totalWithInterest.toLocaleString()} ج.م • مقدم: ${calc.down.toLocaleString()} ج.م • قسط: ${calc.installmentVal.toLocaleString()} ج.م`,
+      calc.down,
+      name,
+      contractId
+    );
     state.contracts.unshift(contract);
     persistLocal(true);
     syncWithCloud(false, true);
@@ -1477,8 +1664,8 @@
           </div>
 
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;">
-            ${c.remainingAmount > 0 ? `<button class="btn btn-success btn-sm" onclick="openPaymentModal('${c.id}')">💵 تنزيل دفعة</button>` : ''}
-            <button class="btn btn-primary btn-sm" onclick="openContractModal('${c.id}')">📄 فتح / تعديل العقد</button>
+            ${(c.remainingAmount > 0 && hasPerm('collect')) ? `<button class="btn btn-success btn-sm" onclick="openPaymentModal('${c.id}')">💵 تنزيل دفعة</button>` : ''}
+            <button class="btn btn-primary btn-sm" onclick="openContractModal('${c.id}')">${hasPerm('editContract') ? '📄 فتح / تعديل العقد' : '📄 عرض تفاصيل العقد'}</button>
             <a class="btn btn-call btn-sm" href="tel:${c.clientPhone1}">📞 اتصال</a>
             <button class="btn btn-whatsapp btn-sm" onclick="sendStatementWhatsApp('${c.id}')">💬 واتساب</button>
             <a class="btn btn-sms btn-sm" href="${buildSmsHref(c)}">✉️ SMS</a>
@@ -1528,6 +1715,7 @@
   }
 
   async function confirmPaymentModal() {
+    if (!hasPerm('collect')) return showToast('⛔ صلاحية التحصيل محجوبة عن حسابك من الإدارة');
     if (!currentPaymentContractId) return;
     const c = state.contracts.find(x => x.id === currentPaymentContractId);
     if (!c) return;
@@ -1552,6 +1740,16 @@
     });
     c.remainingAmount = Math.max(0, c.remainingAmount - amount);
     c.updatedAt = new Date().toISOString();
+
+    const prodNamesForLog = (c.products || []).map(p => p.name).join(' + ');
+    logActivity(
+      'payment',
+      `تحصيل دفعة من: ${c.clientName}`,
+      `المبلغ: ${amount.toLocaleString()} ج.م • الصنف: ${prodNamesForLog} • المتبقي بعد الدفعة: ${c.remainingAmount.toLocaleString()} ج.م${payNote ? ' • ملاحظة: ' + payNote : ''}`,
+      amount,
+      c.clientName,
+      c.id
+    );
 
     persistLocal(true);
     syncWithCloud(false, true);
@@ -1658,20 +1856,41 @@
       `;
     }
 
-    const photos = c.photos || {};
-    const photoSlots = [
-      { label: 'بطاقة العميل (أمام)', src: photos.cFront },
-      { label: 'بطاقة العميل (خلف)', src: photos.cBack },
-      { label: 'بطاقة الضامن (أمام)', src: photos.gFront },
-      { label: 'بطاقة الضامن (خلف)', src: photos.gBack }
-    ];
-    document.getElementById('modalPhotosGrid').innerHTML = photoSlots.map(slot => `
-      <div class="id-preview-box">
-        <div>${slot.label}</div>
-        ${slot.src ? `<img src="${slot.src}" alt="${slot.label}" />` : `<div style="padding:18px 0;">لا توجد صورة</div>`}
-      </div>
-    `).join('');
+    const canEdit = hasPerm('editContract');
+    const canViewPhotos = hasPerm('viewPhotos');
 
+    document.getElementById('modalReadOnlyNotice').classList.toggle('hidden', canEdit);
+    document.getElementById('modalClientCardTitle').textContent = canEdit ? 'بيانات العميل (قابلة للتعديل)' : 'بيانات العميل (للعرض فقط)';
+    document.getElementById('modalGuarantorCardTitle').textContent = canEdit ? 'بيانات الضامن (قابلة للتعديل)' : 'بيانات الضامن (للعرض فقط)';
+
+    ['editCName', 'editCPhone1', 'editCPhone2', 'editCNid', 'editCNotes', 'editGName', 'editGPhone1', 'editGPhone2', 'editGNid'].forEach(fid => {
+      const inp = document.getElementById(fid);
+      if (inp) inp.readOnly = !canEdit;
+    });
+
+    document.getElementById('modalClientNidWrap').classList.toggle('hidden', !canViewPhotos);
+    document.getElementById('modalGuarantorNidWrap').classList.toggle('hidden', !canViewPhotos);
+    document.getElementById('modalPhotosCard').classList.toggle('hidden', !canViewPhotos);
+
+    if (canViewPhotos) {
+      const photos = c.photos || {};
+      const photoSlots = [
+        { label: 'بطاقة العميل (أمام)', src: photos.cFront },
+        { label: 'بطاقة العميل (خلف)', src: photos.cBack },
+        { label: 'بطاقة الضامن (أمام)', src: photos.gFront },
+        { label: 'بطاقة الضامن (خلف)', src: photos.gBack }
+      ];
+      document.getElementById('modalPhotosGrid').innerHTML = photoSlots.map(slot => `
+        <div class="id-preview-box">
+          <div>${slot.label}</div>
+          ${slot.src ? `<img src="${slot.src}" alt="${slot.label}" />` : `<div style="padding:18px 0;">لا توجد صورة</div>`}
+        </div>
+      `).join('');
+    } else {
+      document.getElementById('modalPhotosGrid').innerHTML = '';
+    }
+
+    document.getElementById('modalSaveEditsBtn').classList.toggle('hidden', !canEdit);
     document.getElementById('modalDeleteContractBtn').classList.toggle('hidden', state.role !== 'admin');
     document.getElementById('contractModal').classList.remove('hidden');
     pushNavState('contract');
@@ -1683,6 +1902,7 @@
   }
 
   function saveContractEdits() {
+    if (!hasPerm('editContract')) return showToast('⛔ صلاحية تعديل العقود محجوبة عن حسابك');
     if (!currentEditingContractId) return;
     const c = state.contracts.find(x => x.id === currentEditingContractId);
     if (!c) return;
@@ -1703,6 +1923,15 @@
     c.guarantorNationalId = document.getElementById('editGNid').value.trim();
     c.updatedAt = new Date().toISOString();
 
+    logActivity(
+      'contract_edit',
+      `تعديل بيانات عقد: ${c.clientName}`,
+      `تم تحديث بيانات العميل / الضامن أو الملاحظات للعقد ${c.id}`,
+      0,
+      c.clientName,
+      c.id
+    );
+
     persistLocal(true);
     syncWithCloud(false, true);
     renderAll();
@@ -1720,6 +1949,15 @@
       state.settings.deletedContractIds.push(idToDelete);
     }
 
+    const deletedObj = state.contracts.find(x => x.id === idToDelete);
+    logActivity(
+      'contract_edit',
+      `حذف عقد نهائياً: ${deletedObj ? deletedObj.clientName : idToDelete}`,
+      `تم حذف العقد رقم ${idToDelete} من النظام`,
+      0,
+      deletedObj ? deletedObj.clientName : '',
+      idToDelete
+    );
     state.contracts = state.contracts.filter(x => x.id !== idToDelete);
     state.settings.assignedClientIds = (state.settings.assignedClientIds || []).filter(id => id !== idToDelete);
     persistLocal(true);
@@ -1884,6 +2122,12 @@
       settled: false
     });
 
+    logActivity(
+      'advance',
+      `تسجيل سُلفة على ${emp === 'internal' ? 'موظف داخل المحل' : 'موظف خارجي'}`,
+      `قيمة السلفة: ${amount.toLocaleString()} ج.م${note ? ' • السبب: ' + note : ''}`,
+      amount
+    );
     document.getElementById('advAmount').value = '';
     document.getElementById('advNote').value = '';
     persistLocal(true);
@@ -2016,6 +2260,197 @@
     document.getElementById('storePhoneInput').value = state.settings.storePhone || '01064343259';
     document.getElementById('pinInternalInput').value = state.settings.internalPin || '1234';
     document.getElementById('pinExternalInput').value = state.settings.externalPin || '1234';
+
+    const intP = getRolePermissions('internal');
+    const extP = getRolePermissions('external');
+    document.getElementById('perm_int_collect').checked = !!intP.collect;
+    document.getElementById('perm_int_newContract').checked = !!intP.newContract;
+    document.getElementById('perm_int_editContract').checked = !!intP.editContract;
+    document.getElementById('perm_int_viewPhotos').checked = !!intP.viewPhotos;
+
+    document.getElementById('perm_ext_collect').checked = !!extP.collect;
+    document.getElementById('perm_ext_newContract').checked = !!extP.newContract;
+    document.getElementById('perm_ext_editContract').checked = !!extP.editContract;
+    document.getElementById('perm_ext_viewPhotos').checked = !!extP.viewPhotos;
+  }
+
+  function savePermissionsSettings() {
+    state.settings.permissions = {
+      internal: {
+        collect: document.getElementById('perm_int_collect').checked,
+        newContract: document.getElementById('perm_int_newContract').checked,
+        editContract: document.getElementById('perm_int_editContract').checked,
+        viewPhotos: document.getElementById('perm_int_viewPhotos').checked
+      },
+      external: {
+        collect: document.getElementById('perm_ext_collect').checked,
+        newContract: document.getElementById('perm_ext_newContract').checked,
+        editContract: document.getElementById('perm_ext_editContract').checked,
+        viewPhotos: document.getElementById('perm_ext_viewPhotos').checked
+      }
+    };
+    persistLocal(true);
+    syncWithCloud(true, true);
+    showToast('✅ تم حفظ صلاحيات الموظفين وتفعيلها فوراً');
+  }
+
+  function applyCollectionOnlyPreset() {
+    ['perm_int_collect', 'perm_ext_collect'].forEach(id => { document.getElementById(id).checked = true; });
+    ['perm_int_newContract', 'perm_int_editContract', 'perm_int_viewPhotos',
+     'perm_ext_newContract', 'perm_ext_editContract', 'perm_ext_viewPhotos'].forEach(id => {
+      document.getElementById(id).checked = false;
+    });
+    savePermissionsSettings();
+  }
+
+  let journalTypeFilter = 'all';
+
+  function setJournalTypeFilter(f, btn) {
+    journalTypeFilter = f;
+    btn.parentElement.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    renderDailyJournal();
+  }
+
+  function buildCombinedActivityEntries() {
+    const map = {};
+    // 1. Direct logged activities
+    (state.activityLog || []).forEach(item => {
+      if (item && item.id) map[item.id] = item;
+    });
+    // 2. Backfill historical payments & contracts so older actions also appear seamlessly in the daily journal
+    (state.contracts || []).forEach(c => {
+      const cSynthId = 'SYNTH_C_' + c.id;
+      const alreadyHasContractLog = (state.activityLog || []).some(l => l.type === 'contract_new' && l.contractId === c.id);
+      if (!alreadyHasContractLog && c.contractDate) {
+        const prodSummary = (c.products || []).map(p => p.name).join(' + ');
+        map[cSynthId] = {
+          id: cSynthId,
+          type: 'contract_new',
+          actor: c.createdBy || 'admin',
+          actorLabel: getActorArabicLabel(c.createdBy || 'admin'),
+          title: `عقد تقسيط: ${c.clientName}`,
+          details: `الأجهزة: ${prodSummary} • إجمالي: ${(Number(c.totalAmount) || 0).toLocaleString()} ج.م • مقدم: ${(Number(c.downPayment) || 0).toLocaleString()} ج.م`,
+          amount: Number(c.downPayment) || 0,
+          clientName: c.clientName,
+          contractId: c.id,
+          date: String(c.contractDate).split('T')[0],
+          time: '-',
+          timestamp: c.contractDate
+        };
+      }
+      (c.payments || []).forEach(p => {
+        const pSynthId = 'SYNTH_P_' + p.id;
+        const alreadyHasPayLog = (state.activityLog || []).some(l => l.type === 'payment' && l.contractId === c.id && l.date === p.date && Number(l.amount) === Number(p.amount));
+        if (!alreadyHasPayLog && p.date) {
+          map[pSynthId] = {
+            id: pSynthId,
+            type: 'payment',
+            actor: p.collectedBy || 'admin',
+            actorLabel: getActorArabicLabel(p.collectedBy || 'admin'),
+            title: `تحصيل دفعة من: ${c.clientName}`,
+            details: `المبلغ: ${(Number(p.amount) || 0).toLocaleString()} ج.م${p.note ? ' • ملاحظة: ' + p.note : ''}`,
+            amount: Number(p.amount) || 0,
+            clientName: c.clientName,
+            contractId: c.id,
+            date: String(p.date).split('T')[0],
+            time: p.time || '-',
+            timestamp: p.date
+          };
+        }
+      });
+    });
+
+    return Object.values(map).sort((a, b) => String(b.timestamp || b.date).localeCompare(String(a.timestamp || a.date)));
+  }
+
+  function getFilteredJournalEntries() {
+    const selectedDate = (document.getElementById('journalDateFilter') && document.getElementById('journalDateFilter').value) || '';
+    const selectedActor = (document.getElementById('journalActorFilter') && document.getElementById('journalActorFilter').value) || 'all';
+    const all = buildCombinedActivityEntries();
+
+    return all.filter(item => {
+      if (selectedDate && item.date !== selectedDate) return false;
+      if (selectedActor !== 'all' && item.actor !== selectedActor) return false;
+      if (journalTypeFilter !== 'all' && item.type !== journalTypeFilter) return false;
+      return true;
+    });
+  }
+
+  function renderDailyJournal() {
+    const container = document.getElementById('dailyJournalListContainer');
+    if (!container) return;
+    const entries = getFilteredJournalEntries();
+
+    let collectedSum = 0;
+    let newContractsCount = 0;
+    entries.forEach(e => {
+      if (e.type === 'payment') collectedSum += (Number(e.amount) || 0);
+      if (e.type === 'contract_new') newContractsCount++;
+    });
+
+    document.getElementById('jStatOpsCount').textContent = entries.length;
+    document.getElementById('jStatCollectedTotal').textContent = collectedSum.toLocaleString();
+    document.getElementById('jStatNewContracts').textContent = newContractsCount;
+
+    if (entries.length === 0) {
+      container.innerHTML = `<div style="text-align:center;color:var(--muted);padding:22px;font-size:13px;">لا توجد حركات مسجلة في هذا اليوم / التصنيف.</div>`;
+      return;
+    }
+
+    const typeBadges = {
+      payment: { text: '💵 تحصيل', cls: 'badge-ok' },
+      contract_new: { text: '➕ عقد جديد', cls: 'badge-info' },
+      contract_edit: { text: '✏️ تعديل/حذف', cls: 'badge-late' },
+      advance: { text: '💰 سُلفة', cls: 'badge-late' }
+    };
+
+    container.innerHTML = entries.map(e => {
+      const tb = typeBadges[e.type] || { text: '📌 حركة', cls: 'badge-info' };
+      const actorColor = e.actor === 'external' ? '#10b981' : (e.actor === 'internal' ? '#0ea5e9' : '#f59e0b');
+      return `
+        <div style="padding:11px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+          <div style="flex:1;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;">
+              <span class="badge ${tb.cls}">${tb.text}</span>
+              <span style="font-size:11px;font-weight:800;color:${actorColor};background:var(--bg);padding:2px 8px;border-radius:999px;border:1px solid var(--border);">👤 ${e.actorLabel}</span>
+              <span style="font-size:11px;color:var(--muted);">📅 ${formatDateDMY(e.date)} ${e.time && e.time !== '-' ? '• ⏰ ' + e.time : ''}</span>
+            </div>
+            <div style="font-weight:800;font-size:14px;">${e.title}</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">${e.details}</div>
+          </div>
+          ${e.contractId ? `<button class="btn btn-outline btn-sm" onclick="openContractModal('${e.contractId}')">عرض العقد</button>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function exportDailyJournalWhatsApp() {
+    const entries = getFilteredJournalEntries();
+    const selectedDate = document.getElementById('journalDateFilter').value;
+    const titleDate = selectedDate ? formatDateDMY(selectedDate) : 'جميع الأيام';
+    let collectedSum = 0;
+    entries.forEach(e => { if (e.type === 'payment') collectedSum += (Number(e.amount) || 0); });
+
+    const lines = entries.slice(0, 35).map((e, i) =>
+      `${i + 1}. [${e.actorLabel}] ${e.title} (${e.time !== '-' ? e.time + ' - ' : ''}${formatDateDMY(e.date)})
+   ${e.details}`
+    ).join('
+');
+
+    const msg =
+      `📒 *تقرير دفتر اليومية - Pure Store*
+` +
+      `📅 الفترة: ${titleDate}
+` +
+      `📊 عدد الحركات: ${entries.length} | إجمالي التحصيل: ${collectedSum.toLocaleString()} ج.م
+` +
+      `━━━━━━━━━━━━━━
+` +
+      (lines || 'لا توجد حركات مسجلة');
+
+    const storePhone = state.settings.storePhone || '01064343259';
+    openWhatsApp(storePhone, msg);
   }
 
   function saveSettings() {
@@ -2036,6 +2471,7 @@
   function renderAll() {
     renderContracts();
     if (state.role === 'admin') {
+      renderDailyJournal();
       renderAssignList();
       renderCustody();
       renderStatsAndSettings();
@@ -2047,6 +2483,7 @@
       localStorage.setItem('ps_contracts', JSON.stringify(state.contracts));
     } catch (e) {}
     localStorage.setItem('ps_advances', JSON.stringify(state.advances));
+    try { localStorage.setItem('ps_activity_log', JSON.stringify(state.activityLog || [])); } catch (e) {}
     localStorage.setItem('ps_settings', JSON.stringify(state.settings));
     if (markPending) {
       state.pendingSync = true;
@@ -2142,6 +2579,14 @@
             ? mergeContracts(state.contracts, pullData.contracts, combinedDeleted)
             : pullData.contracts.filter(c => !combinedDeleted.includes(c.id));
         }
+        if (Array.isArray(pullData.activityLog)) {
+          const logMap = {};
+          pullData.activityLog.forEach(l => { if (l && l.id) logMap[l.id] = l; });
+          (state.activityLog || []).forEach(l => { if (l && l.id) logMap[l.id] = l; });
+          state.activityLog = Object.values(logMap)
+            .sort((a, b) => String(b.timestamp || b.date).localeCompare(String(a.timestamp || a.date)))
+            .slice(0, 1500);
+        }
         if (!shouldPush && Array.isArray(pullData.advances)) {
           state.advances = pullData.advances;
         }
@@ -2152,6 +2597,11 @@
             state.settings.portalUrl = DEFAULT_PORTAL_URL;
           }
           if (state.settings.darkMode) document.body.classList.add('dark');
+        }
+        // Always refresh role UI permissions after pulling latest settings from cloud
+        if (state.role) {
+          const canNew = hasPerm('newContract');
+          document.querySelectorAll('.perm-new-contract').forEach(el => el.classList.toggle('hidden', !canNew));
         }
       }
 
@@ -2166,7 +2616,8 @@
             action: 'saveAll',
             contracts: state.contracts,
             settings: state.settings,
-            advances: state.advances
+            advances: state.advances,
+            activityLog: state.activityLog || []
           })
         });
         const pushData = await pushRes.json();
