@@ -526,9 +526,9 @@
 
     <div id="clientLoginBox" class="hidden">
       <label>رقم الهاتف أو الرقم القومي</label>
-      <input type="text" id="portalQueryInput" inputmode="numeric" placeholder="أدخل رقم الموبايل أو الرقم القومي" onkeydown="if(event.key==='Enter') lookupCustomerPortal()" />
-      <button class="btn btn-success" onclick="lookupCustomerPortal()">🔍 استعلام عن الأقساط</button>
-      <div id="portalResults" style="margin-top:12px;max-height:360px;overflow-y:auto;"></div>
+      <input type="text" id="portalQueryInput" inputmode="numeric" maxlength="14" placeholder="اكتب رقم الموبايل (11 رقم) أو الرقم القومي (14 رقم)" oninput="onPortalQueryInput(this.value)" onkeydown="if(event.key==='Enter') lookupCustomerPortal(true)" />
+      <button class="btn btn-success" onclick="lookupCustomerPortal(true)">🔍 استعلام عن الأقساط</button>
+      <div id="portalResults" style="margin-top:14px;max-height:68vh;overflow-y:auto;"></div>
       <div id="portalBackToAdminWrap" class="hidden" style="text-align:center;margin-top:14px;border-top:1px solid var(--border);padding-top:10px;">
         <button class="btn btn-outline btn-sm" onclick="exitDedicatedPortalMode()">🔐 دخول الإدارة والموظفين</button>
       </div>
@@ -1536,7 +1536,7 @@
     document.getElementById('payModalAmountInput').value = val;
   }
 
-  function confirmPaymentModal() {
+  async function confirmPaymentModal() {
     if (!currentPaymentContractId) return;
     const c = state.contracts.find(x => x.id === currentPaymentContractId);
     if (!c) return;
@@ -1548,11 +1548,13 @@
     if (!amount || amount <= 0) return showToast('⚠️ يرجى إدخال مبلغ صحيح أكبر من صفر');
     if (amount > c.remainingAmount) return showToast(`⚠️ المبلغ المدخل أكبر من إجمالي المتبقي (${c.remainingAmount} ج.م)`);
 
+    const nowTimeStr = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true });
     c.payments = c.payments || [];
     c.payments.push({
       id: 'P_' + Date.now(),
       amount: amount,
       date: payDate,
+      time: nowTimeStr,
       note: payNote,
       collectedBy: state.role,
       settled: false
@@ -1572,23 +1574,37 @@
       const currentInstStatus = st.remaining <= 0
         ? '✅ تم سداد كامل العقد بنجاح!'
         : (st.paidIntoCurrentInst > 0
-            ? `⏳ مسدد من القسط الحالي: ${st.paidIntoCurrentInst.toLocaleString()} ج.م (باقي لإكمال القسط: ${st.remainingInCurrentInst.toLocaleString()} ج.م)`
-            : '✅ القسط الحالي مكتمل');
+            ? `⏳ حالة القسط الحالي (دفعة جزئية): مسدد منه ${st.paidIntoCurrentInst.toLocaleString()} ج.م — والمتبقي لإكمال القسط: ${st.remainingInCurrentInst.toLocaleString()} ج.م`
+            : '✅ القسط الحالي مكتمل السداد');
 
       const msg =
         `مرحباً أ/ ${c.clientName} 🌿\n` +
-        `تم استلام دفعة بنجاح في *Pure Store*\n` +
+        `إيصال سداد دفعة - *Pure Store* 🧾\n` +
         `━━━━━━━━━━━━━━\n` +
-        `📦 المنتج: ${prodNames}\n` +
+        `📦 الجهاز / الصنف: ${prodNames}\n` +
         `💵 المبلغ المدفوع الآن: ${amount.toLocaleString()} ج.م\n` +
         `📅 تاريخ الدفع: ${formatDateDMY(payDate)}\n` +
-        `📆 قيمة القسط الأساسي: ${st.instAmt.toLocaleString()} ج.م\n` +
-        `📊 الأقساط: مسدد ${st.completedCount} من إجمالي ${st.totalCount} ${st.unitLabel}\n` +
-        `🔢 عدد الأقساط المتبقية: ${st.remainingCount} ${st.unitLabel}\n` +
-        `${currentInstStatus}\n` +
-        `💰 إجمالي المتبقي من العقد: ${st.remaining.toLocaleString()} ج.م\n` +
+        `⏰ وقت الدفع: ${nowTimeStr}\n` +
         `━━━━━━━━━━━━━━\n` +
-        `لمتابعة كافة أقساطك إلكترونياً:\n${getPortalUrl()}`;
+        `📆 قيمة القسط الأساسي: ${st.instAmt.toLocaleString()} ج.م\n` +
+        `${currentInstStatus}\n` +
+        `📊 الأقساط: مسدد ${st.completedCount} من إجمالي ${st.totalCount} ${st.unitLabel}\n` +
+        `🔢 المتبقي من إجمالي الأقساط: ${st.remainingCount} ${st.unitLabel}\n` +
+        `💰 إجمالي الرصيد المتبقي على العقد: ${st.remaining.toLocaleString()} ج.م\n` +
+        `━━━━━━━━━━━━━━\n` +
+        `🔗 لمتابعة كشف حسابك وأقساطك أونلاين:\n${getPortalUrl()}`;
+
+      try {
+        const blob = await generateStatementPngBlob(c);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `كشف_حساب_${c.clientName.replace(/\s+/g, '_')}.png`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        showToast('📎 تم حفظ صورة كشف الحساب المحدّثة لإرفاقها بالواتساب');
+      } catch (e) {}
+
       openWhatsApp(c.clientPhone1, msg);
     }
   }
@@ -1742,22 +1758,50 @@
     openWhatsApp(c.clientPhone1, msg);
   }
 
-  function sendStatementWhatsApp(contractId) {
-    const c = state.contracts.find(x => x.id === contractId);
-    if (!c) return;
+  function buildDetailedContractWhatsAppText(c) {
     const prodNames = (c.products || []).map(p => p.name).join(' + ');
     const st = getInstallmentStats(c);
-    const msg =
-      `كشف حساب عميل - *Pure Store* 📋\n` +
-      `👤 الاسم: ${c.clientName}\n` +
-      `📦 المنتج: ${prodNames}\n` +
-      `💵 إجمالي العقد: ${c.totalAmount.toLocaleString()} ج.م\n` +
-      `📊 إجمالي عدد الأقساط: ${st.totalCount} ${st.unitLabel}\n` +
-      `✅ الأقساط المسددة: ${st.completedCount} من ${st.totalCount}\n` +
-      `🔢 الأقساط المتبقية: ${st.remainingCount} ${st.unitLabel}\n` +
+    const pays = c.payments || [];
+    const lastPay = pays.length > 0 ? pays[pays.length - 1] : null;
+    const lastPayLine = lastPay
+      ? `🧾 آخر دفعة: ${(Number(lastPay.amount) || 0).toLocaleString()} ج.م بتاريخ ${formatDateDMY(lastPay.date)}${lastPay.time ? ' الساعة ' + lastPay.time : ''}\n`
+      : '';
+    const partialLine = st.paidIntoCurrentInst > 0
+      ? `⏳ القسط الحالي (جزئي): مسدد ${st.paidIntoCurrentInst.toLocaleString()} ج.م — متبقي منه ${st.remainingInCurrentInst.toLocaleString()} ج.م\n`
+      : '';
+
+    return (
+      `كشف حساب تفصيلي - *Pure Store* 🧾\n` +
+      `━━━━━━━━━━━━━━\n` +
+      `👤 العميل: ${c.clientName}\n` +
+      `📦 الجهاز / الصنف: ${prodNames}\n` +
+      `💵 إجمالي العقد: ${(Number(c.totalAmount) || 0).toLocaleString()} ج.م\n` +
+      `💳 المقدم المدفوع: ${(Number(c.downPayment) || 0).toLocaleString()} ج.م\n` +
       `📆 قيمة القسط: ${st.instAmt.toLocaleString()} ج.م\n` +
-      `💰 الرصيد المتبقي: ${st.remaining.toLocaleString()} ج.م\n` +
-      `🔗 متابعة الحساب: ${getPortalUrl()}`;
+      `📊 الأقساط: مسدد ${st.completedCount} من ${st.totalCount} ${st.unitLabel}\n` +
+      `🔢 المتبقي من إجمالي الأقساط: ${st.remainingCount} ${st.unitLabel}\n` +
+      partialLine +
+      lastPayLine +
+      `💰 إجمالي الرصيد المتبقي: ${st.remaining.toLocaleString()} ج.م\n` +
+      `━━━━━━━━━━━━━━\n` +
+      `🔗 لمتابعة كشف حسابك وأقساطك أونلاين:\n${getPortalUrl()}`
+    );
+  }
+
+  async function sendStatementWhatsApp(contractId) {
+    const c = state.contracts.find(x => x.id === contractId);
+    if (!c) return;
+    const msg = buildDetailedContractWhatsAppText(c);
+    try {
+      const blob = await generateStatementPngBlob(c);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `كشف_حساب_${c.clientName.replace(/\s+/g, '_')}.png`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      showToast('📎 تم حفظ صورة كشف الحساب — أرفقها في شات العميل المفتوح');
+    } catch (e) {}
     openWhatsApp(c.clientPhone1, msg);
   }
 
@@ -2159,39 +2203,192 @@
     }
   }
 
-  async function lookupCustomerPortal() {
-    const q = document.getElementById('portalQueryInput').value.trim();
-    const box = document.getElementById('portalResults');
-    if (!q) return showToast('⚠️ أدخل رقم الهاتف أو الرقم القومي');
+  let portalAutoTimer = null;
+  let lastAutoPortalQuery = '';
 
-    box.innerHTML = '<div style="text-align:center;font-size:13px;">جاري البحث...</div>';
-    if (navigator.onLine) await syncWithCloud(false, state.pendingSync);
-
-    const matched = state.contracts.filter(c =>
-      (c.clientPhone1 && String(c.clientPhone1).includes(q)) ||
-      (c.clientPhone2 && String(c.clientPhone2).includes(q)) ||
-      (c.clientNationalId && String(c.clientNationalId) === q)
-    );
-
-    if (matched.length === 0) {
-      box.innerHTML = '<div style="text-align:center;color:var(--danger);font-size:13px;">لا توجد عقود مسجلة بهذه البيانات.</div>';
+  function onPortalQueryInput(rawVal) {
+    const q = (rawVal || '').replace(/\s+/g, '').trim();
+    const loginCard = document.querySelector('#loginScreen .login-card');
+    if (!q) {
+      lastAutoPortalQuery = '';
+      document.getElementById('portalResults').innerHTML = '';
+      if (loginCard) loginCard.style.maxWidth = '480px';
       return;
     }
 
+    // بمجرد اكتمال رقم الهاتف المصري (11 رقم يبدأ بـ 01) أو الرقم القومي (14 رقم) أو تطابق تام مع عميل مسجل يدخل تلقائياً دون الحاجة للضغط على زر الاستعلام
+    const isCompleteEgyptianPhone = /^01[0125][0-9]{8}$/.test(q);
+    const isCompleteNationalId = /^[0-9]{14}$/.test(q);
+    const hasExactContractMatch = state.contracts.some(c =>
+      String(c.clientPhone1 || '').trim() === q ||
+      String(c.clientPhone2 || '').trim() === q ||
+      String(c.clientNationalId || '').trim() === q
+    );
+
+    if ((isCompleteEgyptianPhone || isCompleteNationalId || hasExactContractMatch) && q !== lastAutoPortalQuery) {
+      lastAutoPortalQuery = q;
+      clearTimeout(portalAutoTimer);
+      portalAutoTimer = setTimeout(() => {
+        lookupCustomerPortal(false);
+      }, 150);
+    }
+  }
+
+  async function downloadCustomerPortalStatement(contractId) {
+    const c = state.contracts.find(x => x.id === contractId);
+    if (!c) return;
+    const blob = await generateStatementPngBlob(c);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `كشف_حساب_${c.clientName.replace(/\s+/g, '_')}.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    showToast('✅ تم حفظ صورة كشف حسابك على جهازك');
+  }
+
+  async function lookupCustomerPortal(isManualClick = false) {
+    const q = document.getElementById('portalQueryInput').value.replace(/\s+/g, '').trim();
+    const box = document.getElementById('portalResults');
+    const loginCard = document.querySelector('#loginScreen .login-card');
+    if (!q) {
+      if (isManualClick) showToast('⚠️ أدخل رقم الهاتف أو الرقم القومي');
+      return;
+    }
+
+    box.innerHTML = '<div style="text-align:center;font-size:13px;padding:12px;">⏳ جاري تحميل كشف حسابك التفصيلي...</div>';
+    if (navigator.onLine) await syncWithCloud(false, state.pendingSync);
+
+    const matched = state.contracts.filter(c =>
+      (c.clientPhone1 && String(c.clientPhone1).trim() === q) ||
+      (c.clientPhone2 && String(c.clientPhone2).trim() === q) ||
+      (c.clientNationalId && String(c.clientNationalId).trim() === q)
+    );
+
+    if (matched.length === 0) {
+      if (loginCard) loginCard.style.maxWidth = '480px';
+      box.innerHTML = '<div style="text-align:center;color:var(--danger);font-size:13px;padding:12px;">لا توجد عقود مسجلة بهذا الرقم. تأكد من إدخال رقم الموبايل أو الرقم القومي كاملاً.</div>';
+      return;
+    }
+
+    if (loginCard) loginCard.style.maxWidth = '780px';
+    const storePhone = state.settings.storePhone || '01064343259';
+
     box.innerHTML = matched.map(c => {
-      const prodNames = (c.products || []).map(p => p.name).join(' + ');
+      const prodNames = (c.products || []).map(p => p.name).join(' + ') || '-';
       const st = getInstallmentStats(c);
+      const scheduleRows = buildInstallmentScheduleRows(c);
+      const startObj = new Date(c.firstInstallmentDate || c.contractDate || new Date());
+      const scheduleDesc = c.schedule === 'weekly' ? 'قسط أسبوعي منتظم' : `يوم ${startObj.getDate()} من كل شهر`;
+      const endDateIso = scheduleRows.length > 0 ? scheduleRows[scheduleRows.length - 1].dueIso : '';
+
+      const receivedLog = [];
+      if ((Number(c.downPayment) || 0) > 0) {
+        receivedLog.push({
+          date: formatDateDMY(c.contractDate),
+          time: '-',
+          type: 'مقدم تعاقد',
+          amount: Number(c.downPayment) || 0,
+          note: 'دفعة مقدمة'
+        });
+      }
+      (c.payments || []).forEach(p => {
+        receivedLog.push({
+          date: formatDateDMY(p.date),
+          time: p.time || '-',
+          type: 'قسط',
+          amount: Number(p.amount) || 0,
+          note: p.note || 'نقدي'
+        });
+      });
+
+      const schedTableRows = scheduleRows.map(r => `
+        <tr style="border-bottom:1px solid var(--border);">
+          <td style="padding:6px 4px;text-align:center;font-weight:700;">${r.index}</td>
+          <td style="padding:6px 4px;text-align:center;">${r.dueFormatted}</td>
+          <td style="padding:6px 4px;text-align:center;font-weight:700;">${r.required.toLocaleString()}</td>
+          <td style="padding:6px 4px;text-align:center;color:#10b981;font-weight:700;">${r.paid > 0 ? r.paid.toLocaleString() : '-'}</td>
+          <td style="padding:6px 4px;text-align:center;">${r.paidDate}</td>
+          <td style="padding:6px 4px;text-align:center;color:${r.delay !== '-' ? '#ef4444' : 'var(--muted)'};font-weight:700;">${r.delay}</td>
+          <td style="padding:6px 4px;text-align:center;">
+            <span style="display:inline-block;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:800;background:${r.statusBg};color:${r.statusColor};">${r.statusText}</span>
+          </td>
+        </tr>
+      `).join('');
+
+      const paysTableRows = receivedLog.length > 0
+        ? receivedLog.map(item => `
+            <tr style="border-bottom:1px solid var(--border);">
+              <td style="padding:6px 4px;text-align:center;">${item.date}</td>
+              <td style="padding:6px 4px;text-align:center;color:var(--muted);">${item.time}</td>
+              <td style="padding:6px 4px;text-align:center;color:var(--primary);font-weight:700;">${item.type}</td>
+              <td style="padding:6px 4px;text-align:center;color:#10b981;font-weight:800;">${item.amount.toLocaleString()} ج.م</td>
+              <td style="padding:6px 4px;text-align:center;color:var(--muted);">${item.note}</td>
+            </tr>
+          `).join('')
+        : `<tr><td colspan="5" style="padding:8px;text-align:center;color:var(--muted);">لا توجد دفعات مسجلة حتى الآن</td></tr>`;
+
       return `
-        <div class="card" style="margin-bottom:8px;padding:12px;text-align:right;">
-          <div style="font-weight:800;font-size:15px;">${c.clientName}</div>
-          <div style="font-size:12px;color:var(--primary);margin-bottom:6px;">📦 ${prodNames}</div>
-          <div style="font-size:13px;line-height:1.8;">
-            إجمالي العقد: <b>${(c.totalAmount || 0).toLocaleString()} ج.م</b><br/>
-            إجمالي عدد الأقساط: <b>${st.totalCount} ${st.unitLabel}</b><br/>
-            الأقساط المسددة: <b>${st.completedCount}</b> | المتبقي: <b>${st.remainingCount} ${st.unitLabel}</b><br/>
-            قيمة القسط: <b>${st.instAmt.toLocaleString()} ج.م</b><br/>
-            ${st.paidIntoCurrentInst > 0 ? `<span style="color:var(--warning);">مسدد من القسط الحالي: <b>${st.paidIntoCurrentInst.toLocaleString()} ج.م</b> (متبقي منه ${st.remainingInCurrentInst.toLocaleString()} ج.م)</span><br/>` : ''}
-            إجمالي الرصيد المتبقي: <b style="color:var(--danger);">${st.remaining.toLocaleString()} ج.م</b>
+        <div class="card" style="margin-bottom:14px;padding:16px;text-align:right;border:1.5px solid var(--primary);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;">
+            <div>
+              <div style="font-weight:800;font-size:18px;">👤 ${c.clientName}</div>
+              <div style="font-size:13px;color:var(--primary);font-weight:700;">📦 ${prodNames}</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="downloadCustomerPortalStatement('${c.id}')">⬇️ تحميل كشف الحساب صورة</button>
+          </div>
+
+          <div class="row-2" style="background:var(--bg);padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.9;margin-bottom:12px;">
+            <div>💵 إجمالي العقد: <b>${(Number(c.totalAmount) || 0).toLocaleString()} ج.م</b></div>
+            <div>💳 المقدم: <b>${(Number(c.downPayment) || 0).toLocaleString()} ج.م</b></div>
+            <div>📆 قيمة القسط: <b style="color:var(--primary);">${st.instAmt.toLocaleString()} ج.م</b></div>
+            <div>📅 موعد القسط: <b>${scheduleDesc}</b></div>
+            <div>📊 المسدد: <b>${st.completedCount} من ${st.totalCount} ${st.unitLabel}</b></div>
+            <div>🔢 المتبقي: <b>${st.remainingCount} ${st.unitLabel}</b></div>
+            <div>🗓️ تاريخ البيع: <b>${formatDateDMY(c.contractDate)}</b></div>
+            <div>🏁 نهاية الأقساط: <b>${formatDateDMY(endDateIso)}</b></div>
+            ${st.paidIntoCurrentInst > 0 ? `<div style="grid-column:1/-1;color:var(--warning);font-weight:700;">⏳ حالة القسط الحالي (جزئي): مسدد ${st.paidIntoCurrentInst.toLocaleString()} ج.م — متبقي منه ${st.remainingInCurrentInst.toLocaleString()} ج.م</div>` : ''}
+            <div style="grid-column:1/-1;border-top:1px dashed var(--border);padding-top:6px;margin-top:2px;font-size:15px;">
+              💰 إجمالي الرصيد المتبقي: <b style="color:var(--danger);">${st.remaining.toLocaleString()} ج.م</b>
+            </div>
+          </div>
+
+          <div style="font-weight:800;font-size:13px;margin-bottom:6px;">📅 جدول الأقساط التفصيلي</div>
+          <div style="overflow-x:auto;margin-bottom:12px;">
+            <table style="width:100%;border-collapse:collapse;font-size:11px;border:1px solid var(--border);">
+              <thead>
+                <tr style="background:var(--primary-dark);color:#fff;">
+                  <th style="padding:6px 4px;">#</th>
+                  <th style="padding:6px 4px;">الاستحقاق</th>
+                  <th style="padding:6px 4px;">المطلوب</th>
+                  <th style="padding:6px 4px;">المدفوع</th>
+                  <th style="padding:6px 4px;">دفع يوم</th>
+                  <th style="padding:6px 4px;">التأخير</th>
+                  <th style="padding:6px 4px;">الحالة</th>
+                </tr>
+              </thead>
+              <tbody>${schedTableRows}</tbody>
+            </table>
+          </div>
+
+          <div style="font-weight:800;font-size:13px;margin-bottom:6px;">💵 سجل الدفعات المستلمة</div>
+          <div style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:11px;border:1px solid var(--border);">
+              <thead>
+                <tr style="background:#0f172a;color:#fff;">
+                  <th style="padding:6px 4px;">التاريخ</th>
+                  <th style="padding:6px 4px;">الوقت</th>
+                  <th style="padding:6px 4px;">النوع</th>
+                  <th style="padding:6px 4px;">المبلغ</th>
+                  <th style="padding:6px 4px;">ملاحظات</th>
+                </tr>
+              </thead>
+              <tbody>${paysTableRows}</tbody>
+            </table>
+          </div>
+
+          <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:10px;">
+            للاستفسار والتواصل مع Pure Store: 📞 ${storePhone}
           </div>
         </div>
       `;
@@ -2844,17 +3041,7 @@
     const c = state.contracts.find(x => x.id === currentStatementContractId);
     if (!c) return;
 
-    const prodNames = (c.products || []).map(p => p.name).join(' + ');
-    const st = getInstallmentStats(c);
-    const caption =
-      `كشف حساب عميل - *Pure Store* 🧾\n` +
-      `👤 العميل: ${c.clientName}\n` +
-      `📦 الجهاز: ${prodNames}\n` +
-      `💵 إجمالي العقد: ${(c.totalAmount || 0).toLocaleString()} ج.م\n` +
-      `✅ المسدد: ${st.completedCount} من ${st.totalCount} ${st.unitLabel}\n` +
-      `💰 المتبقي: ${st.remaining.toLocaleString()} ج.م\n` +
-      `🔗 متابعة أقساطك أونلاين:\n${getPortalUrl()}`;
-
+    const caption = buildDetailedContractWhatsAppText(c);
     await downloadStatementImage();
     showToast('📎 تم حفظ صورة كشف الحساب — أرفقها مباشرة في شات العميل');
     openWhatsApp(c.clientPhone1, caption);
