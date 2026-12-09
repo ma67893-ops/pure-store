@@ -408,7 +408,8 @@
         <span style="font-size:12px;color:var(--muted);">معاينة كشف الحساب جاهز للإرسال على واتساب أو الطباعة</span>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button class="btn btn-whatsapp btn-sm" onclick="shareStatementImageWhatsApp()">📲 إرسال صورة على واتساب</button>
+        <button class="btn btn-whatsapp btn-sm" onclick="shareStatementImageWhatsApp()">💬 فتح واتساب العميل + حفظ الصورة</button>
+        <button class="btn btn-outline btn-sm" onclick="nativeShareStatementImage()">📤 مشاركة سريعة</button>
         <button class="btn btn-primary btn-sm" onclick="downloadStatementImage()">⬇️ حفظ كصورة</button>
         <button class="btn btn-outline btn-sm" onclick="printStatementSheet()">🖨️ طباعة / PDF</button>
         <button class="icon-btn" onclick="closeStatementModal()">✕</button>
@@ -1022,6 +1023,51 @@
     showToast('📴 انقطع الإنترنت — التطبيق يعمل أوفلاين وسيحفظ التعديلات محلياً');
   });
 
+  let activeTabName = 'contracts';
+  let isHandlingPopState = false;
+
+  function pushNavState(viewName) {
+    if (isHandlingPopState) return;
+    try {
+      history.pushState({ psView: viewName }, '', window.location.href);
+    } catch (e) {}
+  }
+
+  window.addEventListener('popstate', (event) => {
+    if (!state.role) return;
+    isHandlingPopState = true;
+    try {
+      const stmtModal = document.getElementById('statementModal');
+      const payModal = document.getElementById('paymentModal');
+      const contModal = document.getElementById('contractModal');
+
+      if (stmtModal && !stmtModal.classList.contains('hidden')) {
+        closeStatementModal();
+        pushNavState('home');
+        return;
+      }
+      if (payModal && !payModal.classList.contains('hidden')) {
+        closePaymentModal();
+        pushNavState('home');
+        return;
+      }
+      if (contModal && !contModal.classList.contains('hidden')) {
+        closeContractModal();
+        pushNavState('home');
+        return;
+      }
+      if (activeTabName !== 'contracts') {
+        switchTab('contracts', document.querySelector('.nav-item[data-tab="contracts"]'));
+        pushNavState('home');
+        return;
+      }
+      // إبقاء المستخدم داخل النظام عند الضغط على رجوع في الشاشة الرئيسية
+      pushNavState('home');
+    } finally {
+      isHandlingPopState = false;
+    }
+  });
+
   (function init() {
     if (state.settings.darkMode) document.body.classList.add('dark');
     const today = new Date().toISOString().split('T')[0];
@@ -1033,6 +1079,21 @@
 
     if (isDedicatedCustomerPortalUrl()) {
       enterDedicatedPortalMode();
+    } else {
+      // استعادة جلسة الدخول النشطة عند عمل Refresh بدون طلب الباسورد مرة أخرى
+      const savedRole = localStorage.getItem('ps_active_role');
+      const savedTab = localStorage.getItem('ps_active_tab') || 'contracts';
+      if (savedRole && ['admin', 'internal', 'external'].includes(savedRole)) {
+        state.role = savedRole;
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('mainApp').classList.remove('hidden');
+        applyRolePermissions(savedTab);
+        renderAll();
+        try {
+          history.replaceState({ psView: 'home' }, '', window.location.href);
+          pushNavState('home');
+        } catch (e) {}
+      }
     }
 
     syncWithCloud(false, state.pendingSync);
@@ -1117,21 +1178,29 @@
     }
 
     state.role = acc;
+    localStorage.setItem('ps_active_role', acc);
+    localStorage.setItem('ps_active_tab', 'contracts');
     document.getElementById('loginScreen').classList.add('hidden');
     document.getElementById('mainApp').classList.remove('hidden');
-    applyRolePermissions();
+    applyRolePermissions('contracts');
     renderAll();
+    try {
+      history.replaceState({ psView: 'home' }, '', window.location.href);
+      pushNavState('home');
+    } catch (e) {}
     syncWithCloud(false, state.pendingSync);
   }
 
   function logout() {
     state.role = null;
+    localStorage.removeItem('ps_active_role');
+    localStorage.removeItem('ps_active_tab');
     document.getElementById('loginPinInput').value = '';
     document.getElementById('mainApp').classList.add('hidden');
     document.getElementById('loginScreen').classList.remove('hidden');
   }
 
-  function applyRolePermissions() {
+  function applyRolePermissions(initialTab = 'contracts') {
     const roleNames = {
       admin: 'المدير',
       internal: 'موظف داخل المحل',
@@ -1147,14 +1216,21 @@
     });
     document.getElementById('externalNoticeBanner').classList.toggle('hidden', state.role !== 'external');
 
-    switchTab('contracts', document.querySelector('.nav-item[data-tab="contracts"]'));
+    const validTabs = state.role === 'admin'
+      ? ['contracts', 'new', 'assign', 'custody', 'stats']
+      : (state.role === 'internal' ? ['contracts', 'new'] : ['contracts']);
+    const targetTab = validTabs.includes(initialTab) ? initialTab : 'contracts';
+    switchTab(targetTab, document.querySelector(`.nav-item[data-tab="${targetTab}"]`));
   }
 
   function switchTab(tabName, btnEl) {
+    activeTabName = tabName;
+    localStorage.setItem('ps_active_tab', tabName);
     document.querySelectorAll('.tab-view').forEach(v => v.classList.add('hidden'));
     document.getElementById('tab-' + tabName).classList.remove('hidden');
     document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
     if (btnEl) btnEl.classList.add('active');
+    if (tabName !== 'contracts') pushNavState('tab_' + tabName);
     renderAll();
   }
 
@@ -1441,6 +1517,7 @@
     document.getElementById('payModalDateInput').value = new Date().toISOString().split('T')[0];
     document.getElementById('payModalNoteInput').value = '';
     document.getElementById('paymentModal').classList.remove('hidden');
+    pushNavState('payment');
   }
 
   function closePaymentModal() {
@@ -1590,6 +1667,7 @@
 
     document.getElementById('modalDeleteContractBtn').classList.toggle('hidden', state.role !== 'admin');
     document.getElementById('contractModal').classList.remove('hidden');
+    pushNavState('contract');
   }
 
   function closeContractModal() {
@@ -2263,7 +2341,11 @@
   function openStatementModal(contractId) {
     const c = state.contracts.find(x => x.id === contractId);
     if (!c) return;
+    // إغلاق نافذة ملف وعقد العميل تلقائياً عند فتح كشف الحساب
+    document.getElementById('contractModal').classList.add('hidden');
+    currentEditingContractId = null;
     currentStatementContractId = contractId;
+    pushNavState('statement');
 
     const st = getInstallmentStats(c);
     const scheduleRows = buildInstallmentScheduleRows(c);
@@ -2768,29 +2850,34 @@
       `كشف حساب عميل - *Pure Store* 🧾\n` +
       `👤 العميل: ${c.clientName}\n` +
       `📦 الجهاز: ${prodNames}\n` +
+      `💵 إجمالي العقد: ${(c.totalAmount || 0).toLocaleString()} ج.م\n` +
+      `✅ المسدد: ${st.completedCount} من ${st.totalCount} ${st.unitLabel}\n` +
       `💰 المتبقي: ${st.remaining.toLocaleString()} ج.م\n` +
       `🔗 متابعة أقساطك أونلاين:\n${getPortalUrl()}`;
 
+    await downloadStatementImage();
+    showToast('📎 تم حفظ صورة كشف الحساب — أرفقها مباشرة في شات العميل');
+    openWhatsApp(c.clientPhone1, caption);
+  }
+
+  async function nativeShareStatementImage() {
+    if (!currentStatementContractId) return;
+    const c = state.contracts.find(x => x.id === currentStatementContractId);
+    if (!c) return;
     try {
       const blob = await generateStatementPngBlob(c);
       const file = new File([blob], `كشف_حساب_${c.clientName.replace(/\s+/g, '_')}.png`, { type: 'image/png' });
-
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
           files: [file],
-          title: `كشف حساب ${c.clientName}`,
-          text: caption
+          title: `كشف حساب ${c.clientName}`
         });
         return;
       }
     } catch (err) {
       if (err && err.name === 'AbortError') return;
     }
-
-    // Fallback for Desktop browsers without file-share API: download PNG automatically + open client's WhatsApp chat
     await downloadStatementImage();
-    showToast('📎 تم تحميل صورة كشف الحساب — أرفقها في محادثة واتساب المفتوحة');
-    openWhatsApp(c.clientPhone1, caption);
   }
 
   function printStatementSheet() {
