@@ -529,9 +529,7 @@
       <input type="text" id="portalQueryInput" inputmode="numeric" maxlength="14" placeholder="اكتب رقم الموبايل (11 رقم) أو الرقم القومي (14 رقم)" oninput="onPortalQueryInput(this.value)" onkeydown="if(event.key==='Enter') lookupCustomerPortal(true)" />
       <button class="btn btn-success" onclick="lookupCustomerPortal(true)">🔍 استعلام عن الأقساط</button>
       <div id="portalResults" style="margin-top:14px;max-height:68vh;overflow-y:auto;"></div>
-      <div id="portalBackToAdminWrap" class="hidden" style="text-align:center;margin-top:14px;border-top:1px solid var(--border);padding-top:10px;">
-        <button class="btn btn-outline btn-sm" onclick="exitDedicatedPortalMode()">🔐 دخول الإدارة والموظفين</button>
-      </div>
+
     </div>
   </div>
 </div>
@@ -990,15 +988,8 @@
   function enterDedicatedPortalMode() {
     switchLoginMode('client');
     document.getElementById('loginModeSwitcher').classList.add('hidden');
+    document.getElementById('staffLoginBox').classList.add('hidden');
     document.getElementById('loginSubtitleText').textContent = 'بوابة استعلام العملاء عن الأقساط';
-    document.getElementById('portalBackToAdminWrap').classList.remove('hidden');
-  }
-
-  function exitDedicatedPortalMode() {
-    document.getElementById('loginModeSwitcher').classList.remove('hidden');
-    document.getElementById('loginSubtitleText').textContent = 'إدارة الأقساط والمبيعات وبوابة العملاء';
-    document.getElementById('portalBackToAdminWrap').classList.add('hidden');
-    switchLoginMode('staff');
   }
 
   function updateNetworkBadges() {
