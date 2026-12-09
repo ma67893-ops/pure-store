@@ -523,7 +523,7 @@
       </select>
 
       <label>الرقم السري (PIN)</label>
-      <input type="password" id="loginPinInput" inputmode="numeric" placeholder="أدخل الرقم السري" onkeydown="if(event.key==='Enter') doLogin()" />
+      <input type="password" id="loginPinInput" inputmode="numeric" placeholder="اكتب الرقم السري للدخول التلقائي" oninput="onPinAutoLoginInput(this.value)" onkeydown="if(event.key==='Enter') doLogin()" />
 
       <button class="btn btn-primary" onclick="doLogin()">دخول النظام</button>
 
@@ -1337,6 +1337,24 @@
   function onAccountSelectChange() {
     const acc = document.getElementById('loginAccountSelect').value;
     document.getElementById('adminRecoveryLink').classList.toggle('hidden', acc !== 'admin');
+    const pinVal = document.getElementById('loginPinInput').value;
+    if (pinVal) onPinAutoLoginInput(pinVal);
+  }
+
+  function getExpectedPinForAccount(acc) {
+    if (acc === 'admin') return String(state.settings.adminPin || '0000').trim();
+    if (acc === 'internal') return String(state.settings.internalPin || '1234').trim();
+    if (acc === 'external') return String(state.settings.externalPin || '1234').trim();
+    return '';
+  }
+
+  function onPinAutoLoginInput(rawVal) {
+    const acc = document.getElementById('loginAccountSelect').value;
+    const typed = String(rawVal || '').trim();
+    const expected = getExpectedPinForAccount(acc);
+    if (typed && expected && typed === expected) {
+      doLogin();
+    }
   }
 
   function doLogin() {
@@ -2433,20 +2451,14 @@
     entries.forEach(e => { if (e.type === 'payment') collectedSum += (Number(e.amount) || 0); });
 
     const lines = entries.slice(0, 35).map((e, i) =>
-      `${i + 1}. [${e.actorLabel}] ${e.title} (${e.time !== '-' ? e.time + ' - ' : ''}${formatDateDMY(e.date)})
-   ${e.details}`
-    ).join('
-');
+      `${i + 1}. [${e.actorLabel}] ${e.title} (${e.time !== '-' ? e.time + ' - ' : ''}${formatDateDMY(e.date)})\n   ${e.details}`
+    ).join('\n');
 
     const msg =
-      `📒 *تقرير دفتر اليومية - Pure Store*
-` +
-      `📅 الفترة: ${titleDate}
-` +
-      `📊 عدد الحركات: ${entries.length} | إجمالي التحصيل: ${collectedSum.toLocaleString()} ج.م
-` +
-      `━━━━━━━━━━━━━━
-` +
+      `📒 *تقرير دفتر اليومية - Pure Store*\n` +
+      `📅 الفترة: ${titleDate}\n` +
+      `📊 عدد الحركات: ${entries.length} | إجمالي التحصيل: ${collectedSum.toLocaleString()} ج.م\n` +
+      `━━━━━━━━━━━━━━\n` +
       (lines || 'لا توجد حركات مسجلة');
 
     const storePhone = state.settings.storePhone || '01064343259';
@@ -2631,6 +2643,10 @@
       }
 
       persistLocal(false);
+      if (!state.role) {
+        const pinInp = document.getElementById('loginPinInput');
+        if (pinInp && pinInp.value) onPinAutoLoginInput(pinInp.value);
+      }
       if (state.role) renderAll();
       statusEl.textContent = `تمت المزامنة (${state.contracts.length} عقد) ✓`;
       if (manual) showToast(shouldPush ? '✅ تم رفع التعديلات ومزامنة جميع الأجهزة' : '🔄 تم تحديث البيانات من السحابة');
