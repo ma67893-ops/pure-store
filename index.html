@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0284c7" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="./manifest.json" />
@@ -5267,26 +5268,21 @@
     showToast(`✅ تم حفظ فاتورة الكاش (${totalAmount.toLocaleString()} ج.م)`);
 
     if (clientPhone && navigator.onLine) {
-      const msg =
-        `مرحباً أ/ ${clientName} 🌿
-` +
-        `فاتورة شراء كاش - *Pure Store* 🧾
-` +
-        `━━━━━━━━━━━━━━
-` +
-        `📦 الأصناف:
-${cashSaleCart.map(it => `• ${it.name} (S/N: ${it.serial}) - ${(Number(it.price) || 0).toLocaleString()} ج.م`).join('
-')}
-` +
-        `━━━━━━━━━━━━━━
-` +
-        `💵 الإجمالي المدفوع: ${totalAmount.toLocaleString()} ج.م
-` +
-        `💳 وسيلة الدفع: ${methodLabel}
-` +
-        `📅 التاريخ: ${formatDateDMY(saleDate)}
-` +
-        `شكراً لتعاملكم مع Pure Store!`;
+      const itemsLines = cashSaleCart
+        .map(it => `• ${it.name} (S/N: ${it.serial}) - ${(Number(it.price) || 0).toLocaleString()} ج.م`)
+        .join('\n');
+      const msg = [
+        `مرحباً أ/ ${clientName} 🌿`,
+        `فاتورة شراء كاش - *Pure Store* 🧾`,
+        `━━━━━━━━━━━━━━`,
+        `📦 الأصناف:`,
+        itemsLines,
+        `━━━━━━━━━━━━━━`,
+        `💵 الإجمالي المدفوع: ${totalAmount.toLocaleString()} ج.م`,
+        `💳 وسيلة الدفع: ${methodLabel}`,
+        `📅 التاريخ: ${formatDateDMY(saleDate)}`,
+        `شكراً لتعاملكم مع Pure Store!`
+      ].join('\n');
       openWhatsApp(clientPhone, msg);
     }
   }
