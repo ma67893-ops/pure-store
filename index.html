@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0284c7" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Pure Store | نظام إدارة الأقساط والمبيعات</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0ea5e9;
+      --primary-dark: #0284c7;
+      --accent: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+    body.dark {
+      --bg: #0b1120;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --primary: #38bdf8;
+      --primary-dark: #0284c7;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.25s, color 0.25s;
+      padding-bottom: 92px;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 100%;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: var(--bg);
+      position: relative;
+    }
+    @media (min-width: 768px) {
+      .app-shell {
+        max-width: 1020px;
+        border-left: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+        box-shadow: var(--shadow);
+      }
+      .container {
+        padding: 22px 28px;
+      }
+      .contracts-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+      }
+      .contracts-grid .card {
+        margin-bottom: 0;
+      }
+      .stat-grid {
+        grid-template-columns: repeat(4, 1fr) !important;
+      }
+      .card-title {
+        font-size: 17px;
+      }
+      input, select, textarea {
+        font-size: 15px;
+        padding: 12px 14px;
+      }
+    }
+    @media (min-width: 1200px) {
+      .app-shell {
+        max-width: 1220px;
+      }
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo-svg {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, #0284c7, #10b981);
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 800; font-size: 19px;
+      box-shadow: 0 3px 10px rgba(14,165,233,0.3);
+    }
+    .brand h1 { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.2; }
+    .brand span { font-size: 12px; color: var(--muted); display: block; }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .role-badge {
+      background: rgba(14,165,233,0.14);
+      color: var(--primary);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .pending-sync-pill {
+      background: rgba(245, 158, 11, 0.16);
+      color: #d97706;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .container { padding: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin: 0 0 12px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      margin-bottom: 10px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--primary); }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .btn {
+      width: 100%;
+      padding: 11px 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--accent); color: #fff; }
+    .btn-whatsapp { background: #25D366; color: #fff; }
+    .btn-sms { background: #6366f1; color: #fff; }
+    .btn-call { background: #0284c7; color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 9px; width: auto; }
+    .nav-bar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 1020px;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 9px 6px;
+      z-index: 50;
+    }
+    @media (min-width: 1200px) {
+      .nav-bar { max-width: 1220px; }
+    }
+    .nav-item {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      padding: 4px 10px;
+    }
+    .nav-item.active { color: var(--primary); }
+    .nav-item span.ico { font-size: 20px; }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+    .stat-box .val { font-size: 20px; font-weight: 800; color: var(--primary); }
+    .stat-box .lbl { font-size: 12px; color: var(--muted); }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-ok { background: rgba(16,185,129,0.15); color: #10b981; }
+    .badge-late { background: rgba(239,68,68,0.15); color: #ef4444; }
+    .badge-info { background: rgba(14,165,233,0.15); color: #0ea5e9; }
+    .pinned-save {
+      position: sticky;
+      bottom: 72px;
+      z-index: 35;
+      background: var(--card);
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 -4px 16px rgba(0,0,0,0.08);
+    }
+    .hidden { display: none !important; }
+    .login-overlay, .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .login-overlay {
+      background: var(--bg);
+    }
+    .login-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+      box-shadow: var(--shadow);
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 720px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .tab-pills { display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto; }
+    .pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .summary-table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+    .summary-table td { padding: 8px 6px; border-bottom: 1px solid var(--border); }
+    .summary-table td:last-child { text-align: left; font-weight: 800; }
+    .toast {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 200;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+    }
+    .id-preview-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .id-preview-box {
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .id-preview-box img {
+      max-width: 100%;
+      max-height: 120px;
+      border-radius: 8px;
+      display: block;
+      margin: 4px auto 0;
+    }
+  </style>
+</head>
+<body>
+
+<div id="toast" class="toast hidden"></div>
+
+<!-- Contract Details & Edit Modal -->
+<div id="contractModal" class="modal-overlay hidden" onclick="if(event.target===this) closeContractModal()">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:14px;">
+      <div>
+        <h3 style="margin:0;font-size:18px;font-weight:800;">📄 ملف وعقد العميل</h3>
+        <span id="modalContractSub" style="font-size:12px;color:var(--muted);">عرض وتعديل بيانات العميل والضامن</span>
+      </div>
+      <button class="icon-btn" onclick="closeContractModal()">✕ إغلاق</button>
+    </div>
+
+    <div id="modalQuickContactBar" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;"></div>
+
+    <div class="card" style="background:var(--bg);margin-bottom:12px;">
+      <div class="card-title">بيانات العميل (قابلة للتعديل)</div>
+      <label>اسم العميل</label>
+      <input type="text" id="editCName" />
+      <div class="row-2">
+        <div>
+          <label>رقم الموبايل الأساسي (1)</label>
+          <input type="tel" id="editCPhone1" />
+        </div>
+        <div>
+          <label>رقم الموبايل الإضافي (2)</label>
+          <input type="tel" id="editCPhone2" />
+        </div>
+      </div>
+      <label>الرقم القومي للعميل</label>
+      <input type="text" id="editCNid" maxlength="14" inputmode="numeric" />
+      <label>ملاحظات على العقد / العنوان</label>
+      <input type="text" id="editCNotes" placeholder="عنوان العميل أو أي ملاحظات إضافية" />
+    </div>
+
+    <div class="card" style="background:var(--bg);margin-bottom:12px;">
+      <div class="card-title">بيانات الضامن (قابلة للتعديل)</div>
+      <label>اسم الضامن</label>
+      <input type="text" id="editGName" />
+      <div class="row-2">
+        <div>
+          <label>موبايل الضامن 1</label>
+          <input type="tel" id="editGPhone1" />
+        </div>
+        <div>
+          <label>موبايل الضامن 2</label>
+          <input type="tel" id="editGPhone2" />
+        </div>
+      </div>
+      <label>الرقم القومي للضامن</label>
+      <input type="text" id="editGNid" maxlength="14" inputmode="numeric" />
+    </div>
+
+    <div class="card" style="background:var(--bg);margin-bottom:12px;">
+      <div class="card-title">ملخص الأجهزة والأقساط</div>
+      <div id="modalFinancialSummary"></div>
+      <div id="modalPaymentsHistory" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card" style="background:var(--bg);margin-bottom:14px;">
+      <div class="card-title">صور البطاقات المسجلة</div>
+      <div id="modalPhotosGrid" class="id-preview-grid"></div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:10px;">
+      <button class="btn btn-success" style="flex:2;" onclick="saveContractEdits()">💾 حفظ التعديلات على العقد</button>
+      <button id="modalDeleteContractBtn" class="btn btn-danger hidden" style="flex:1;" onclick="deleteCurrentContract()">🗑️ حذف العقد</button>
+    </div>
+  </div>
+</div>
+
+<!-- Login & Customer Self-Service Screen -->
+<div id="loginScreen" class="login-overlay">
+  <div class="login-card">
+    <div style="text-align:center; margin-bottom:18px;">
+      <div class="logo-svg" style="width:60px;height:60px;font-size:25px;margin:0 auto 10px;">PS</div>
+      <h2 style="margin:0;font-size:22px;font-weight:800;">Pure Store</h2>
+      <p style="margin:4px 0 0;font-size:13px;color:var(--muted);">إدارة الأقساط والمبيعات وبوابة العملاء</p>
+      <span id="loginOfflineIndicator" class="pending-sync-pill hidden" style="margin-top:8px;display:inline-block;">📴 وضع الأوفلاين جاهز</span>
+    </div>
+
+    <div class="tab-pills" style="justify-content:center;">
+      <button class="pill active" id="modeStaffBtn" onclick="switchLoginMode('staff')">دخول الإدارة والموظفين</button>
+      <button class="pill" id="modeClientBtn" onclick="switchLoginMode('client')">استعلام عميل</button>
+    </div>
+
+    <div id="staffLoginBox">
+      <label>اختر الحساب</label>
+      <select id="loginAccountSelect" onchange="onAccountSelectChange()">
+        <option value="admin">المدير (الإدارة الكاملة)</option>
+        <option value="internal">موظف داخل المحل</option>
+        <option value="external">موظف خارجي</option>
+      </select>
+
+      <label>الرقم السري (PIN)</label>
+      <input type="password" id="loginPinInput" inputmode="numeric" placeholder="أدخل الرقم السري" onkeydown="if(event.key==='Enter') doLogin()" />
+
+      <button class="btn btn-primary" onclick="doLogin()">دخول النظام</button>
+
+      <div id="adminRecoveryLink" style="text-align:center;margin-top:12px;">
+        <button class="btn btn-outline btn-sm" onclick="requestAdminOtp()">نسيت الرقم السري للمدير؟ (استعادة عبر البريد)</button>
+      </div>
+    </div>
+
+    <div id="clientLoginBox" class="hidden">
+      <label>رقم الهاتف أو الرقم القومي</label>
+      <input type="text" id="portalQueryInput" inputmode="numeric" placeholder="أدخل رقم الموبايل أو الرقم القومي" />
+      <button class="btn btn-success" onclick="lookupCustomerPortal()">استعلام عن الأقساط</button>
+      <div id="portalResults" style="margin-top:12px;max-height:300px;overflow-y:auto;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Main App Shell -->
+<div id="mainApp" class="app-shell hidden">
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo-svg">PS</div>
+      <div>
+        <h1>Pure Store</h1>
+        <span id="syncStatusText">متصل وجاهز</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span id="pendingSyncBadge" class="pending-sync-pill hidden">⏳ بانتظار الرفع</span>
+      <span id="currentRoleBadge" class="role-badge">المدير</span>
+      <button class="icon-btn" onclick="syncWithCloud(true, false)" title="تحديث ومزامنة">🔄 تحديث</button>
+      <button class="icon-btn" onclick="toggleTheme()" title="الوضع الليلي/النهاري">🌓</button>
+      <button class="icon-btn" onclick="logout()" title="خروج">🚪</button>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <!-- TAB 1: Contracts List & Collection -->
+    <div id="tab-contracts" class="tab-view">
+      <div id="externalNoticeBanner" class="card hidden" style="border-color:var(--primary);background:rgba(14,165,233,0.08);">
+        <div style="font-size:14px;font-weight:700;color:var(--primary);">📋 قائمة التحصيل المُسندة إليك</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:3px;">تظهر هنا فقط مجموعة العملاء التي حددتها لك الإدارة للتحصيل.</div>
+      </div>
+
+      <div class="card">
+        <input type="text" id="searchInput" placeholder="🔍 بحث بالاسم، رقم الهاتف، أو الرقم القومي..." oninput="renderContracts()" style="margin-bottom:10px;" />
+        <div class="tab-pills" style="margin-bottom:0;">
+          <button class="pill active" onclick="setContractFilter('all', this)">الكل (<span id="countAllSpan">0</span>)</button>
+          <button class="pill" onclick="setContractFilter('overdue', this)">المتأخرون فقط</button>
+          <button class="pill" onclick="setContractFilter('active', this)">السارية</button>
+          <button class="pill" onclick="setContractFilter('completed', this)">المكتملة</button>
+        </div>
+      </div>
+
+      <div id="contractsListContainer" class="contracts-grid"></div>
+    </div>
+
+    <!-- TAB 2: Add New Contract -->
+    <div id="tab-new" class="tab-view hidden">
+      <div class="card">
+        <div class="card-title">بيانات العميل</div>
+        <label>اسم العميل بالكامل *</label>
+        <input type="text" id="cName" placeholder="الاسم رباعي" />
+        <div class="row-2">
+          <div>
+            <label>رقم الموبايل 1 *</label>
+            <input type="tel" id="cPhone1" placeholder="01xxxxxxxxx" />
+          </div>
+          <div>
+            <label>رقم الموبايل 2</label>
+            <input type="tel" id="cPhone2" placeholder="اختياري" />
+          </div>
+        </div>
+        <label>الرقم القومي للعميل (14 رقم)</label>
+        <input type="text" id="cNid" maxlength="14" inputmode="numeric" placeholder="الرقم القومي" />
+        <label>العنوان / ملاحظات</label>
+        <input type="text" id="cNotes" placeholder="عنوان العميل أو ملاحظات (اختياري)" />
+        <div class="row-2">
+          <div>
+            <label>صورة البطاقة (أمام)</label>
+            <input type="file" id="cIdFront" accept="image/*" />
+          </div>
+          <div>
+            <label>صورة البطاقة (خلف)</label>
+            <input type="file" id="cIdBack" accept="image/*" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">بيانات الضامن</div>
+        <label>اسم الضامن</label>
+        <input type="text" id="gName" placeholder="اسم الضامن" />
+        <div class="row-2">
+          <div>
+            <label>موبايل الضامن 1</label>
+            <input type="tel" id="gPhone1" placeholder="01xxxxxxxxx" />
+          </div>
+          <div>
+            <label>موبايل الضامن 2</label>
+            <input type="tel" id="gPhone2" placeholder="اختياري" />
+          </div>
+        </div>
+        <label>الرقم القومي للضامن</label>
+        <input type="text" id="gNid" maxlength="14" inputmode="numeric" placeholder="الرقم القومي للضامن" />
+        <div class="row-2">
+          <div>
+            <label>بطاقة الضامن (أمام)</label>
+            <input type="file" id="gIdFront" accept="image/*" />
+          </div>
+          <div>
+            <label>بطاقة الضامن (خلف)</label>
+            <input type="file" id="gIdBack" accept="image/*" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>الأجهزة / المنتجات</span>
+          <button class="btn btn-primary btn-sm" onclick="addProductRow()">+ إضافة منتج</button>
+        </div>
+        <div id="productsContainer"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">تفاصيل التقسيط</div>
+        <div class="row-2">
+          <div>
+            <label>المقدم المدفوع (ج.م)</label>
+            <input type="number" id="downPayment" value="0" oninput="recalcContract()" />
+          </div>
+          <div>
+            <label>مدة التقسيط</label>
+            <select id="installmentMonths" onchange="recalcContract()">
+              <option value="3">3 شهور</option>
+              <option value="6">6 شهور</option>
+              <option value="8">8 شهور</option>
+              <option value="10">10 شهور</option>
+              <option value="12" selected>12 شهر</option>
+              <option value="18">18 شهر</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-2">
+          <div>
+            <label>نظام السداد</label>
+            <select id="paymentSchedule" onchange="recalcContract()">
+              <option value="monthly">شهري</option>
+              <option value="weekly">أسبوعي</option>
+            </select>
+          </div>
+          <div>
+            <label>تاريخ العقد</label>
+            <input type="date" id="contractDate" onchange="onContractDateChange()" />
+          </div>
+        </div>
+        <label>تاريخ بداية أول قسط</label>
+        <input type="date" id="firstInstallmentDate" />
+
+        <table class="summary-table">
+          <tr><td>إجمالي سعر المنتجات كاش</td><td id="sumCash">0 ج.م</td></tr>
+          <tr><td>إجمالي العقد بالتقسيط</td><td id="sumTotalWithInterest">0 ج.م</td></tr>
+          <tr><td>المقدم</td><td id="sumDown">0 ج.م</td></tr>
+          <tr><td>المتبقي للتقسيط</td><td id="sumRemaining">0 ج.م</td></tr>
+          <tr><td>عدد الأقساط</td><td id="sumCount">12 قسط</td></tr>
+          <tr><td>قيمة القسط</td><td id="sumInstallment" style="color:var(--primary);font-size:16px;">0 ج.م</td></tr>
+        </table>
+      </div>
+
+      <div class="pinned-save">
+        <button class="btn btn-success" onclick="saveNewContract()">💾 حفظ العقد وإرسال ملخص واتساب</button>
+      </div>
+    </div>
+
+    <!-- TAB 3: External Collector Assignment -->
+    <div id="tab-assign" class="tab-view hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>تخصيص عملاء الموظف الخارجي</span>
+          <span class="badge badge-info" id="assignedCountBadge">0 عميل</span>
+        </div>
+        <p style="font-size:13px;color:var(--muted);margin-top:0;">
+          العملاء المحددون هنا فقط هم من يراهم <b>الموظف الخارجي</b> في حسابه. أي عميل غير محدد يكون مخفياً عنه تماماً.
+        </p>
+        <input type="text" id="assignSearchInput" placeholder="🔍 ابحث عن عميل لإضافته أو إزالته..." oninput="renderAssignList()" />
+        <div class="tab-pills">
+          <button class="pill active" onclick="setAssignFilter('all', this)">جميع العملاء</button>
+          <button class="pill" onclick="setAssignFilter('overdue', this)">عليهم متأخرات</button>
+          <button class="pill" onclick="setAssignFilter('assigned', this)">المُعيّنون حالياً</button>
+        </div>
+        <div id="assignListContainer"></div>
+      </div>
+    </div>
+
+    <!-- TAB 4: Custody & Advances Settlement -->
+    <div id="tab-custody" class="tab-view hidden">
+      <div class="card">
+        <div class="card-title">تسجيل سُلفة جديدة على موظف</div>
+        <div class="row-2">
+          <div>
+            <label>الموظف</label>
+            <select id="advEmployee">
+              <option value="internal">موظف داخل المحل</option>
+              <option value="external">موظف خارجي</option>
+            </select>
+          </div>
+          <div>
+            <label>مبلغ السلفة (ج.م)</label>
+            <input type="number" id="advAmount" placeholder="0" />
+          </div>
+        </div>
+        <div class="row-2">
+          <div>
+            <label>التاريخ</label>
+            <input type="date" id="advDate" />
+          </div>
+          <div>
+            <label>ملاحظة</label>
+            <input type="text" id="advNote" placeholder="سبب السلفة (اختياري)" />
+          </div>
+        </div>
+        <button class="btn btn-warning" onclick="addAdvance()">➕ إضافة سلفة</button>
+      </div>
+
+      <div class="contracts-grid">
+        <div class="card">
+          <div class="card-title">تصفية حساب: موظف داخل المحل</div>
+          <label>المرتب الشهري الأساسي (ج.م)</label>
+          <input type="number" id="internalSalaryInput" value="3000" oninput="savePayrollConfig()" />
+          <table class="summary-table">
+            <tr><td>المرتب الأساسي</td><td id="settleIntSalary">0 ج.م</td></tr>
+            <tr><td>إجمالي السُلف المسحوبة</td><td id="settleIntAdvances" style="color:var(--danger);">0 ج.م</td></tr>
+            <tr><td>صافي المرتب المستحق للدفع</td><td id="settleIntNet" style="color:var(--accent);font-size:16px;">0 ج.م</td></tr>
+          </table>
+          <button class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="clearEmployeeAdvances('internal')">✅ تصفية وتصفير سُلف موظف المحل</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">تصفية عهدة: موظف خارجي</div>
+          <div class="row-2">
+            <div>
+              <label>نوع العمولـة</label>
+              <select id="extCommType" onchange="savePayrollConfig()">
+                <option value="percent">نسبة مئوية (%) من التحصيل</option>
+                <option value="fixed">مبلغ ثابت لكل قسط محصّل</option>
+              </select>
+            </div>
+            <div>
+              <label>قيمة النسبة / المبلغ</label>
+              <input type="number" id="extCommValue" value="5" oninput="savePayrollConfig()" />
+            </div>
+          </div>
+          <table class="summary-table">
+            <tr><td>إجمالي التحصيل النقدي بالعهدة</td><td id="settleExtCollected">0 ج.م</td></tr>
+            <tr><td>عمولة التحصيل المستحقة له</td><td id="settleExtComm">0 ج.م</td></tr>
+            <tr><td>إجمالي السُلف المسحوبة عليه</td><td id="settleExtAdvances" style="color:var(--danger);">0 ج.م</td></tr>
+            <tr><td>صافي عمولة الموظف بعد خصم السلفة</td><td id="settleExtNetComm" style="color:var(--accent);font-size:16px;">0 ج.م</td></tr>
+            <tr><td>صافي النقدية المطلوب توريدها للمحل</td><td id="settleExtHandover" style="color:var(--primary);font-size:16px;">0 ج.م</td></tr>
+          </table>
+          <button class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="clearExternalCustody()">✅ إتمام تصفية عهدة وسُلف الموظف الخارجي</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px;">
+        <div class="card-title">سجل السُلف المسجلة</div>
+        <div id="advancesHistoryList"></div>
+      </div>
+    </div>
+
+    <!-- TAB 5: Statistics & Settings -->
+    <div id="tab-stats" class="tab-view hidden">
+      <div class="stat-grid">
+        <div class="stat-box"><div class="val" id="statTotalContracts">0</div><div class="lbl">إجمالي العقود</div></div>
+        <div class="stat-box"><div class="val" id="statOverdueCount" style="color:var(--danger);">0</div><div class="lbl">عملاء متأخرون</div></div>
+        <div class="stat-box"><div class="val" id="statRemainingMoney">0</div><div class="lbl">إجمالي المتبقي بالسوق</div></div>
+        <div class="stat-box"><div class="val" id="statCollectedMoney" style="color:var(--accent);">0</div><div class="lbl">إجمالي المحصّل</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">إعدادات المزامنة والأمان</div>
+        <label>رابط Google Apps Script Web App</label>
+        <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+
+        <div class="row-2">
+          <div>
+            <label>PIN موظف داخل المحل</label>
+            <input type="text" id="pinInternalInput" value="1234" />
+          </div>
+          <div>
+            <label>PIN موظف خارجي</label>
+            <input type="text" id="pinExternalInput" value="1234" />
+          </div>
+        </div>
+
+        <label>تغيير PIN المدير</label>
+        <input type="password" id="pinAdminNewInput" placeholder="اتركه فارغاً للإبقاء على الحالي" />
+
+        <button class="btn btn-primary" onclick="saveSettings()">💾 حفظ الإعدادات والمزامنة</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="nav-bar" id="bottomNavBar">
+    <button class="nav-item active" data-tab="contracts" onclick="switchTab('contracts', this)">
+      <span class="ico">📋</span><span>العملاء</span>
+    </button>
+    <button class="nav-item staff-only-new" data-tab="new" onclick="switchTab('new', this)">
+      <span class="ico">➕</span><span>عقد جديد</span>
+    </button>
+    <button class="nav-item admin-only" data-tab="assign" onclick="switchTab('assign', this)">
+      <span class="ico">🎯</span><span>الموظف الخارجي</span>
+    </button>
+    <button class="nav-item admin-only" data-tab="custody" onclick="switchTab('custody', this)">
+      <span class="ico">💰</span><span>العهدة والسلف</span>
+    </button>
+    <button class="nav-item admin-only" data-tab="stats" onclick="switchTab('stats', this)">
+      <span class="ico">⚙️</span><span>الإدارة</span>
+    </button>
+  </div>
+</div>
+
+<script>
+  const INTEREST_RATES = { 3: 0.10, 6: 0.20, 8: 0.27, 10: 0.35, 12: 0.40, 18: 0.60 };
+  const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyNcwG4NDIkDjFk3e52MYTAfCEKKzzwNHypyrubedszQV4oHtvHol6MO4CvOZGly3G06A/exec';
+  const PORTAL_SHORT_URL = 'https://ln.run/purestore';
+
+  // Register Service Worker for full Offline PWA support
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  function loadRecoveredLocalContracts() {
+    const map = {};
+    const candidateKeys = ['ps_contracts', 'pureStoreContracts', 'pure_store_contracts', 'contracts', 'installmentContracts'];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (candidateKeys.includes(k) || k.toLowerCase().includes('contract'))) {
+        try {
+          const arr = JSON.parse(localStorage.getItem(k));
+          if (Array.isArray(arr)) {
+            arr.forEach(c => {
+              if (c && (c.clientName || c.name)) {
+                const id = String(c.id || ('LOCAL_' + (c.clientPhone1 || c.phone || Math.random())));
+                c.id = id;
+                c.clientName = c.clientName || c.name;
+                c.clientPhone1 = String(c.clientPhone1 || c.phone || c.phone1 || '');
+                c.payments = Array.isArray(c.payments) ? c.payments : [];
+                map[id] = c;
+              }
+            });
+          }
+        } catch (e) {}
+      }
+    }
+    return Object.values(map);
+  }
+
+  function loadRecoveredSettings() {
+    let saved = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k === 'ps_settings' || k.toLowerCase().includes('setting'))) {
+        try {
+          const obj = JSON.parse(localStorage.getItem(k));
+          if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+            saved = Object.assign(saved, obj);
+          }
+        } catch (e) {}
+      }
+    }
+    return saved;
+  }
+
+  let state = {
+    role: null,
+    contracts: loadRecoveredLocalContracts(),
+    advances: JSON.parse(localStorage.getItem('ps_advances') || '[]'),
+    pendingSync: localStorage.getItem('ps_pending_sync') === 'true',
+    settings: Object.assign({
+      scriptUrl: DEFAULT_SCRIPT_URL,
+      adminPin: '0000',
+      internalPin: '1234',
+      externalPin: '1234',
+      assignedClientIds: [],
+      internalSalary: 3000,
+      extCommType: 'percent',
+      extCommValue: 5,
+      darkMode: false
+    }, loadRecoveredSettings())
+  };
+
+  let contractFilter = 'all';
+  let assignFilter = 'all';
+  let currentEditingContractId = null;
+
+  function updateNetworkBadges() {
+    const isOnline = navigator.onLine;
+    const loginOffline = document.getElementById('loginOfflineIndicator');
+    if (loginOffline) loginOffline.classList.toggle('hidden', isOnline);
+
+    const pendingBadge = document.getElementById('pendingSyncBadge');
+    if (pendingBadge) pendingBadge.classList.toggle('hidden', !state.pendingSync);
+  }
+
+  window.addEventListener('online', () => {
+    updateNetworkBadges();
+    showToast('🌐 عاد الاتصال بالإنترنت — جاري رفع التعديلات تلقائياً...');
+    syncWithCloud(false, state.pendingSync);
+  });
+
+  window.addEventListener('offline', () => {
+    updateNetworkBadges();
+    const statusEl = document.getElementById('syncStatusText');
+    if (statusEl) statusEl.textContent = 'وضع الأوفلاين (محفوظ محلياً)';
+    showToast('📴 انقطع الإنترنت — التطبيق يعمل أوفلاين وسيحفظ التعديلات محلياً');
+  });
+
+  (function init() {
+    if (state.settings.darkMode) document.body.classList.add('dark');
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('contractDate').value = today;
+    document.getElementById('advDate').value = today;
+    onContractDateChange();
+    addProductRow();
+    updateNetworkBadges();
+    // If there are offline changes waiting to upload, push them first before pulling!
+    syncWithCloud(false, state.pendingSync);
+  })();
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    setTimeout(() => t.classList.add('hidden'), 3200);
+  }
+
+  function formatDateDMY(isoStr) {
+    if (!isoStr) return '';
+    const parts = String(isoStr).split('T')[0].split('-');
+    if (parts.length !== 3) return isoStr;
+    return `${parts[2]}-${parts[1]}-${parts[0]}`;
+  }
+
+  function toggleTheme() {
+    document.body.classList.toggle('dark');
+    state.settings.darkMode = document.body.classList.contains('dark');
+    persistLocal(true);
+    syncWithCloud(false, true);
+  }
+
+  function switchLoginMode(mode) {
+    document.getElementById('modeStaffBtn').classList.toggle('active', mode === 'staff');
+    document.getElementById('modeClientBtn').classList.toggle('active', mode === 'client');
+    document.getElementById('staffLoginBox').classList.toggle('hidden', mode !== 'staff');
+    document.getElementById('clientLoginBox').classList.toggle('hidden', mode !== 'client');
+  }
+
+  function onAccountSelectChange() {
+    const acc = document.getElementById('loginAccountSelect').value;
+    document.getElementById('adminRecoveryLink').classList.toggle('hidden', acc !== 'admin');
+  }
+
+  function doLogin() {
+    const acc = document.getElementById('loginAccountSelect').value;
+    const pin = document.getElementById('loginPinInput').value.trim();
+    if (acc === 'admin') {
+      if (pin !== String(state.settings.adminPin)) return showToast('❌ الرقم السري للمدير غير صحيح');
+    } else if (acc === 'internal') {
+      if (pin !== String(state.settings.internalPin || '1234')) return showToast('❌ الرقم السري لموظف المحل غير صحيح');
+    } else if (acc === 'external') {
+      if (pin !== String(state.settings.externalPin || '1234')) return showToast('❌ الرقم السري للموظف الخارجي غير صحيح');
+    }
+
+    state.role = acc;
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('mainApp').classList.remove('hidden');
+    applyRolePermissions();
+    renderAll();
+    syncWithCloud(false, state.pendingSync);
+  }
+
+  function logout() {
+    state.role = null;
+    document.getElementById('loginPinInput').value = '';
+    document.getElementById('mainApp').classList.add('hidden');
+    document.getElementById('loginScreen').classList.remove('hidden');
+  }
+
+  function applyRolePermissions() {
+    const roleNames = {
+      admin: 'المدير',
+      internal: 'موظف داخل المحل',
+      external: 'موظف خارجي'
+    };
+    document.getElementById('currentRoleBadge').textContent = roleNames[state.role];
+
+    document.querySelectorAll('.admin-only').forEach(el => {
+      el.classList.toggle('hidden', state.role !== 'admin');
+    });
+    document.querySelectorAll('.staff-only-new').forEach(el => {
+      el.classList.toggle('hidden', state.role === 'external');
+    });
+    document.getElementById('externalNoticeBanner').classList.toggle('hidden', state.role !== 'external');
+
+    switchTab('contracts', document.querySelector('.nav-item[data-tab="contracts"]'));
+  }
+
+  function switchTab(tabName, btnEl) {
+    document.querySelectorAll('.tab-view').forEach(v => v.classList.add('hidden'));
+    document.getElementById('tab-' + tabName).classList.remove('hidden');
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+    renderAll();
+  }
+
+  function addProductRow() {
+    const container = document.getElementById('productsContainer');
+    const div = document.createElement('div');
+    div.className = 'row-2 product-row';
+    div.innerHTML = `
+      <input type="text" class="p-name" placeholder="اسم الجهاز / المنتج" />
+      <div style="display:flex;gap:6px;">
+        <input type="number" class="p-price" placeholder="السعر" oninput="recalcContract()" />
+        <button class="btn btn-danger btn-sm" onclick="this.closest('.product-row').remove();recalcContract();">✕</button>
+      </div>
+    `;
+    container.appendChild(div);
+  }
+
+  function onContractDateChange() {
+    const cDate = document.getElementById('contractDate').value;
+    if (!cDate) return;
+    const d = new Date(cDate);
+    d.setMonth(d.getMonth() + 1);
+    document.getElementById('firstInstallmentDate').value = d.toISOString().split('T')[0];
+  }
+
+  function recalcContract() {
+    let cashTotal = 0;
+    document.querySelectorAll('.p-price').forEach(inp => {
+      cashTotal += parseFloat(inp.value) || 0;
+    });
+    const months = parseInt(document.getElementById('installmentMonths').value) || 12;
+    const down = parseFloat(document.getElementById('downPayment').value) || 0;
+    const schedule = document.getElementById('paymentSchedule').value;
+    const rate = INTEREST_RATES[months] || 0.40;
+
+    const totalWithInterest = Math.round(cashTotal * (1 + rate));
+    const remaining = Math.max(0, totalWithInterest - down);
+    const count = schedule === 'weekly' ? months * 4 : months;
+    const installmentVal = count > 0 ? Math.ceil(remaining / count) : 0;
+
+    document.getElementById('sumCash').textContent = cashTotal.toLocaleString() + ' ج.م';
+    document.getElementById('sumTotalWithInterest').textContent = totalWithInterest.toLocaleString() + ' ج.م';
+    document.getElementById('sumDown').textContent = down.toLocaleString() + ' ج.م';
+    document.getElementById('sumRemaining').textContent = remaining.toLocaleString() + ' ج.م';
+    document.getElementById('sumCount').textContent = count + (schedule === 'weekly' ? ' أسبوع' : ' شهر');
+    document.getElementById('sumInstallment').textContent = installmentVal.toLocaleString() + ' ج.م';
+
+    return { cashTotal, totalWithInterest, down, remaining, count, installmentVal, months, schedule };
+  }
+
+  function fileToBase64(fileInput) {
+    return new Promise(resolve => {
+      const file = fileInput && fileInput.files && fileInput.files[0];
+      if (!file) return resolve('');
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function saveNewContract() {
+    const name = document.getElementById('cName').value.trim();
+    const phone1 = document.getElementById('cPhone1').value.trim();
+    if (!name || !phone1) return showToast('⚠️ يرجى إدخال اسم العميل ورقم الموبايل');
+
+    const products = [];
+    document.querySelectorAll('.product-row').forEach(row => {
+      const pname = row.querySelector('.p-name').value.trim();
+      const pprice = parseFloat(row.querySelector('.p-price').value) || 0;
+      if (pname) products.push({ name: pname, price: pprice });
+    });
+    if (products.length === 0) return showToast('⚠️ أضف منتجاً واحداً على الأقل');
+
+    const calc = recalcContract();
+    const contract = {
+      id: 'C_' + Date.now(),
+      updatedAt: new Date().toISOString(),
+      clientName: name,
+      clientPhone1: phone1,
+      clientPhone2: document.getElementById('cPhone2').value.trim(),
+      clientNationalId: document.getElementById('cNid').value.trim(),
+      notes: document.getElementById('cNotes').value.trim(),
+      guarantorName: document.getElementById('gName').value.trim(),
+      guarantorPhone1: document.getElementById('gPhone1').value.trim(),
+      guarantorPhone2: document.getElementById('gPhone2').value.trim(),
+      guarantorNationalId: document.getElementById('gNid').value.trim(),
+      products: products,
+      cashTotal: calc.cashTotal,
+      totalAmount: calc.totalWithInterest,
+      downPayment: calc.down,
+      remainingAmount: calc.remaining,
+      installmentsCount: calc.count,
+      installmentAmount: calc.installmentVal,
+      schedule: calc.schedule,
+      contractDate: document.getElementById('contractDate').value,
+      firstInstallmentDate: document.getElementById('firstInstallmentDate').value,
+      payments: [],
+      createdBy: state.role,
+      photos: {
+        cFront: await fileToBase64(document.getElementById('cIdFront')),
+        cBack: await fileToBase64(document.getElementById('cIdBack')),
+        gFront: await fileToBase64(document.getElementById('gIdFront')),
+        gBack: await fileToBase64(document.getElementById('gIdBack'))
+      }
+    };
+
+    state.contracts.unshift(contract);
+    persistLocal(true);
+    syncWithCloud(false, true);
+    showToast('✅ تم حفظ العقد بنجاح');
+
+    if (navigator.onLine) sendContractSummaryWhatsApp(contract);
+
+    document.getElementById('cName').value = '';
+    document.getElementById('cPhone1').value = '';
+    document.getElementById('cPhone2').value = '';
+    document.getElementById('cNid').value = '';
+    document.getElementById('cNotes').value = '';
+    document.getElementById('downPayment').value = '0';
+    document.getElementById('productsContainer').innerHTML = '';
+    addProductRow();
+    recalcContract();
+    switchTab('contracts', document.querySelector('.nav-item[data-tab="contracts"]'));
+  }
+
+  function isContractOverdue(c) {
+    if (c.remainingAmount <= 0) return false;
+    if (!c.firstInstallmentDate) return false;
+    const start = new Date(c.firstInstallmentDate);
+    const now = new Date();
+    if (now < start) return false;
+    const diffDays = Math.floor((now - start) / (1000 * 60 * 60 * 24));
+    const periodDays = c.schedule === 'weekly' ? 7 : 30;
+    const expectedInstallments = Math.min(c.installmentsCount, Math.floor(diffDays / periodDays) + 1);
+    const paidInstallments = (c.payments || []).length;
+    return paidInstallments < expectedInstallments;
+  }
+
+  function setContractFilter(f, btn) {
+    contractFilter = f;
+    btn.parentElement.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    renderContracts();
+  }
+
+  function buildSmsHref(c) {
+    const prodNames = (c.products || []).map(p => p.name).join(' + ');
+    const msg = `مرحباً أ/ ${c.clientName} - Pure Store: تذكير بقسط (${prodNames}) بقيمة ${(c.installmentAmount || 0)} ج.م، المتبقي ${(c.remainingAmount || 0)} ج.م. متابعة حسابك: ${PORTAL_SHORT_URL}`;
+    return `sms:${c.clientPhone1}?body=${encodeURIComponent(msg)}`;
+  }
+
+  function renderContracts() {
+    const container = document.getElementById('contractsListContainer');
+    const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+    const assignedIds = state.settings.assignedClientIds || [];
+
+    const visibleBase = state.contracts.filter(c => {
+      if (state.role === 'external' && !assignedIds.includes(c.id)) return false;
+      return true;
+    });
+    document.getElementById('countAllSpan').textContent = visibleBase.length;
+
+    let list = visibleBase.filter(c => {
+      if (q) {
+        const hay = `${c.clientName} ${c.clientPhone1} ${c.clientPhone2} ${c.clientNationalId}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      if (contractFilter === 'overdue') return isContractOverdue(c);
+      if (contractFilter === 'active') return c.remainingAmount > 0;
+      if (contractFilter === 'completed') return c.remainingAmount <= 0;
+      return true;
+    });
+
+    if (list.length === 0) {
+      container.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);padding:28px;grid-column:1/-1;">
+        ${state.role === 'external' ? 'لا يوجد عملاء مُعيّنون لك حالياً من الإدارة.' : 'لا توجد عقود مطابقة للبحث.'}
+      </div>`;
+      return;
+    }
+
+    container.innerHTML = list.map(c => {
+      const overdue = isContractOverdue(c);
+      const prodNames = (c.products || []).map(p => p.name).join(' + ');
+      return `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div>
+              <div style="font-weight:800;font-size:16px;">${c.clientName}</div>
+              <div style="font-size:13px;color:var(--muted);">📱 ${c.clientPhone1} ${c.clientPhone2 ? ' | ' + c.clientPhone2 : ''}</div>
+              <div style="font-size:13px;color:var(--primary);margin-top:2px;">📦 ${prodNames}</div>
+            </div>
+            <span class="badge ${c.remainingAmount <= 0 ? 'badge-ok' : (overdue ? 'badge-late' : 'badge-info')}">
+              ${c.remainingAmount <= 0 ? 'مكتمل' : (overdue ? 'متأخر' : 'منتظم')}
+            </span>
+          </div>
+
+          <div class="row-2" style="margin-top:10px;background:var(--bg);padding:10px 12px;border-radius:10px;font-size:13px;">
+            <div>القسط: <b>${(c.installmentAmount || 0).toLocaleString()} ج.م</b></div>
+            <div>المتبقي: <b style="color:var(--danger);">${(c.remainingAmount || 0).toLocaleString()} ج.م</b></div>
+            <div>تاريخ العقد: <b>${formatDateDMY(c.contractDate)}</b></div>
+            <div>المدفوع: <b>${(c.payments || []).length} / ${c.installmentsCount || 12}</b></div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;">
+            ${c.remainingAmount > 0 ? `<button class="btn btn-success btn-sm" onclick="recordPaymentPrompt('${c.id}')">💵 تسجيل قسط</button>` : ''}
+            <button class="btn btn-primary btn-sm" onclick="openContractModal('${c.id}')">📄 فتح / تعديل العقد</button>
+            <a class="btn btn-call btn-sm" href="tel:${c.clientPhone1}">📞 اتصال</a>
+            <button class="btn btn-whatsapp btn-sm" onclick="sendStatementWhatsApp('${c.id}')">💬 واتساب</button>
+            <a class="btn btn-sms btn-sm" href="${buildSmsHref(c)}">✉️ SMS</a>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function openContractModal(contractId) {
+    const c = state.contracts.find(x => x.id === contractId);
+    if (!c) return;
+    currentEditingContractId = contractId;
+
+    document.getElementById('modalContractSub').textContent = `رقم العقد: ${c.id} • تاريخ الإنشاء: ${formatDateDMY(c.contractDate)}`;
+
+    let contactHtml = `
+      <a class="btn btn-call btn-sm" href="tel:${c.clientPhone1}">📞 اتصال (${c.clientPhone1})</a>
+      <button class="btn btn-whatsapp btn-sm" onclick="sendStatementWhatsApp('${c.id}')">💬 واتساب (${c.clientPhone1})</button>
+      <a class="btn btn-sms btn-sm" href="${buildSmsHref(c)}">✉️ SMS (${c.clientPhone1})</a>
+    `;
+    if (c.clientPhone2) {
+      contactHtml += `
+        <a class="btn btn-outline btn-sm" href="tel:${c.clientPhone2}">📞 اتصال 2 (${c.clientPhone2})</a>
+        <button class="btn btn-outline btn-sm" onclick="openWhatsApp('${c.clientPhone2}', 'مرحباً أ/ ${c.clientName} - Pure Store')">💬 واتساب 2</button>
+      `;
+    }
+    document.getElementById('modalQuickContactBar').innerHTML = contactHtml;
+
+    document.getElementById('editCName').value = c.clientName || '';
+    document.getElementById('editCPhone1').value = c.clientPhone1 || '';
+    document.getElementById('editCPhone2').value = c.clientPhone2 || '';
+    document.getElementById('editCNid').value = c.clientNationalId || '';
+    document.getElementById('editCNotes').value = c.notes || '';
+
+    document.getElementById('editGName').value = c.guarantorName || '';
+    document.getElementById('editGPhone1').value = c.guarantorPhone1 || '';
+    document.getElementById('editGPhone2').value = c.guarantorPhone2 || '';
+    document.getElementById('editGNid').value = c.guarantorNationalId || '';
+
+    const prodList = (c.products || []).map(p => `${p.name} (${(p.price || 0).toLocaleString()} ج.م)`).join(' ، ');
+    document.getElementById('modalFinancialSummary').innerHTML = `
+      <div style="font-size:13px;line-height:1.8;">
+        <div>📦 <b>الأجهزة:</b> ${prodList || '-'}</div>
+        <div>💵 <b>إجمالي العقد:</b> ${(c.totalAmount || 0).toLocaleString()} ج.م | <b>المقدم:</b> ${(c.downPayment || 0).toLocaleString()} ج.م</div>
+        <div>💰 <b>المتبقي:</b> <span style="color:var(--danger);font-weight:800;">${(c.remainingAmount || 0).toLocaleString()} ج.م</span> | <b>القسط:</b> ${(c.installmentAmount || 0).toLocaleString()} ج.م</div>
+      </div>
+    `;
+
+    const pays = c.payments || [];
+    if (pays.length === 0) {
+      document.getElementById('modalPaymentsHistory').innerHTML = `<div style="font-size:12px;color:var(--muted);">لم يتم تسجيل دفعات أقساط بعد.</div>`;
+    } else {
+      document.getElementById('modalPaymentsHistory').innerHTML = `
+        <div style="font-size:12px;font-weight:700;margin-bottom:4px;">سجل الدفعات المسددة (${pays.length}):</div>
+        ${pays.map((p, idx) => `
+          <div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid var(--border);">
+            <span>قسط #${idx + 1} (${formatDateDMY(p.date)})</span>
+            <b>${(p.amount || 0).toLocaleString()} ج.م</b>
+          </div>
+        `).join('')}
+      `;
+    }
+
+    const photos = c.photos || {};
+    const photoSlots = [
+      { label: 'بطاقة العميل (أمام)', src: photos.cFront },
+      { label: 'بطاقة العميل (خلف)', src: photos.cBack },
+      { label: 'بطاقة الضامن (أمام)', src: photos.gFront },
+      { label: 'بطاقة الضامن (خلف)', src: photos.gBack }
+    ];
+    document.getElementById('modalPhotosGrid').innerHTML = photoSlots.map(slot => `
+      <div class="id-preview-box">
+        <div>${slot.label}</div>
+        ${slot.src ? `<img src="${slot.src}" alt="${slot.label}" />` : `<div style="padding:18px 0;">لا توجد صورة</div>`}
+      </div>
+    `).join('');
+
+    document.getElementById('modalDeleteContractBtn').classList.toggle('hidden', state.role !== 'admin');
+    document.getElementById('contractModal').classList.remove('hidden');
+  }
+
+  function closeContractModal() {
+    currentEditingContractId = null;
+    document.getElementById('contractModal').classList.add('hidden');
+  }
+
+  function saveContractEdits() {
+    if (!currentEditingContractId) return;
+    const c = state.contracts.find(x => x.id === currentEditingContractId);
+    if (!c) return;
+
+    const newName = document.getElementById('editCName').value.trim();
+    const newPhone1 = document.getElementById('editCPhone1').value.trim();
+    if (!newName || !newPhone1) return showToast('⚠️ اسم العميل ورقم الموبايل الأساسي مطلوبان');
+
+    c.clientName = newName;
+    c.clientPhone1 = newPhone1;
+    c.clientPhone2 = document.getElementById('editCPhone2').value.trim();
+    c.clientNationalId = document.getElementById('editCNid').value.trim();
+    c.notes = document.getElementById('editCNotes').value.trim();
+
+    c.guarantorName = document.getElementById('editGName').value.trim();
+    c.guarantorPhone1 = document.getElementById('editGPhone1').value.trim();
+    c.guarantorPhone2 = document.getElementById('editGPhone2').value.trim();
+    c.guarantorNationalId = document.getElementById('editGNid').value.trim();
+    c.updatedAt = new Date().toISOString();
+
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderAll();
+    closeContractModal();
+    showToast('✅ تم حفظ التعديلات على بيانات العقد');
+  }
+
+  function deleteCurrentContract() {
+    if (state.role !== 'admin' || !currentEditingContractId) return;
+    if (!confirm('هل أنت متأكد من حذف هذا العقد نهائياً؟')) return;
+    state.contracts = state.contracts.filter(x => x.id !== currentEditingContractId);
+    state.settings.assignedClientIds = (state.settings.assignedClientIds || []).filter(id => id !== currentEditingContractId);
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderAll();
+    closeContractModal();
+    showToast('🗑️ تم حذف العقد');
+  }
+
+  function recordPaymentPrompt(contractId) {
+    const c = state.contracts.find(x => x.id === contractId);
+    if (!c) return;
+    const defaultAmt = Math.min(c.installmentAmount, c.remainingAmount);
+    const valStr = prompt(`تسجيل دفعة للعميل: ${c.clientName}\nالمبلغ المستحق للقسط: ${defaultAmt} ج.م`, defaultAmt);
+    if (valStr === null) return;
+    const amount = parseFloat(valStr);
+    if (!amount || amount <= 0) return showToast('⚠️ مبلغ غير صحيح');
+
+    const today = new Date().toISOString().split('T')[0];
+    c.payments = c.payments || [];
+    c.payments.push({
+      id: 'P_' + Date.now(),
+      amount: amount,
+      date: today,
+      collectedBy: state.role,
+      settled: false
+    });
+    c.remainingAmount = Math.max(0, c.remainingAmount - amount);
+    c.updatedAt = new Date().toISOString();
+
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderAll();
+    showToast('✅ تم تسجيل الدفعة وإعداد إيصال واتساب');
+
+    if (navigator.onLine) {
+      const prodNames = (c.products || []).map(p => p.name).join(' + ');
+      const msg =
+        `مرحباً أ/ ${c.clientName} 🌿\n` +
+        `تم استلام دفعة قسط بنجاح في *Pure Store*\n` +
+        `━━━━━━━━━━━━━━\n` +
+        `📦 المنتج: ${prodNames}\n` +
+        `💵 المبلغ المدفوع: ${amount.toLocaleString()} ج.م\n` +
+        `📅 تاريخ الدفع: ${formatDateDMY(today)}\n` +
+        `💰 المتبقي: ${c.remainingAmount.toLocaleString()} ج.م\n` +
+        `━━━━━━━━━━━━━━\n` +
+        `لمتابعة كافة أقساطك إلكترونياً:\n${PORTAL_SHORT_URL}`;
+      openWhatsApp(c.clientPhone1, msg);
+    }
+  }
+
+  function sendContractSummaryWhatsApp(c) {
+    const prodNames = (c.products || []).map(p => p.name).join(' + ');
+    const msg =
+      `أهلاً بك في *Pure Store* 🛍️\n` +
+      `ملخص عقد التقسيط الخاص بك:\n` +
+      `━━━━━━━━━━━━━━\n` +
+      `👤 العميل: ${c.clientName}\n` +
+      `📦 المنتج: ${prodNames}\n` +
+      `💵 الإجمالي: ${c.totalAmount.toLocaleString()} ج.م\n` +
+      `💳 المقدم: ${c.downPayment.toLocaleString()} ج.م\n` +
+      `💰 المتبقي: ${c.remainingAmount.toLocaleString()} ج.م\n` +
+      `📆 قيمة القسط: ${c.installmentAmount.toLocaleString()} ج.م\n` +
+      `📅 تاريخ العقد: ${formatDateDMY(c.contractDate)}\n` +
+      `━━━━━━━━━━━━━━\n` +
+      `رابط الاستعلام عن الأقساط:\n${PORTAL_SHORT_URL}`;
+    openWhatsApp(c.clientPhone1, msg);
+  }
+
+  function sendStatementWhatsApp(contractId) {
+    const c = state.contracts.find(x => x.id === contractId);
+    if (!c) return;
+    const prodNames = (c.products || []).map(p => p.name).join(' + ');
+    const msg =
+      `كشف حساب عميل - *Pure Store* 📋\n` +
+      `👤 الاسم: ${c.clientName}\n` +
+      `📦 المنتج: ${prodNames}\n` +
+      `💵 إجمالي العقد: ${c.totalAmount.toLocaleString()} ج.م\n` +
+      `✅ الأقساط المسددة: ${(c.payments || []).length} من ${c.installmentsCount}\n` +
+      `💰 الرصيد المتبقي: ${c.remainingAmount.toLocaleString()} ج.م\n` +
+      `🔗 متابعة الحساب: ${PORTAL_SHORT_URL}`;
+    openWhatsApp(c.clientPhone1, msg);
+  }
+
+  function openWhatsApp(phone, text) {
+    let clean = (phone || '').replace(/\D/g, '');
+    if (clean.startsWith('0')) clean = '2' + clean;
+    window.open(`https://wa.me/${clean}?text=${encodeURIComponent(text)}`, '_blank');
+  }
+
+  function setAssignFilter(f, btn) {
+    assignFilter = f;
+    btn.parentElement.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    renderAssignList();
+  }
+
+  function toggleAssignClient(contractId) {
+    const list = state.settings.assignedClientIds || [];
+    const idx = list.indexOf(contractId);
+    if (idx === -1) {
+      list.push(contractId);
+      showToast('✅ تم إضافة العميل لقائمة الموظف الخارجي');
+    } else {
+      list.splice(idx, 1);
+      showToast('🗑️ تم إخفاء العميل من قائمة الموظف الخارجي');
+    }
+    state.settings.assignedClientIds = list;
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderAssignList();
+  }
+
+  function renderAssignList() {
+    const container = document.getElementById('assignListContainer');
+    const q = (document.getElementById('assignSearchInput').value || '').trim().toLowerCase();
+    const assigned = state.settings.assignedClientIds || [];
+    document.getElementById('assignedCountBadge').textContent = assigned.length + ' عميل مُعيّن';
+
+    const filtered = state.contracts.filter(c => {
+      if (c.remainingAmount <= 0 && !assigned.includes(c.id)) return false;
+      if (q) {
+        const hay = `${c.clientName} ${c.clientPhone1} ${c.clientNationalId}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      if (assignFilter === 'overdue') return isContractOverdue(c);
+      if (assignFilter === 'assigned') return assigned.includes(c.id);
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      container.innerHTML = `<div style="text-align:center;color:var(--muted);padding:16px;font-size:13px;">لا يوجد عملاء في هذا التصنيف.</div>`;
+      return;
+    }
+
+    container.innerHTML = filtered.map(c => {
+      const isAssigned = assigned.includes(c.id);
+      const overdue = isContractOverdue(c);
+      return `
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);gap:8px;">
+          <div>
+            <div style="font-weight:700;font-size:14px;">
+              ${c.clientName}
+              ${overdue ? '<span class="badge badge-late">متأخر</span>' : ''}
+            </div>
+            <div style="font-size:12px;color:var(--muted);">📱 ${c.clientPhone1} | المتبقي: ${(c.remainingAmount || 0).toLocaleString()} ج.م</div>
+          </div>
+          <button class="btn btn-sm ${isAssigned ? 'btn-danger' : 'btn-primary'}" onclick="toggleAssignClient('${c.id}')">
+            ${isAssigned ? 'إزالة من عهدته' : '+ إضافة للتحصيل'}
+          </button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function addAdvance() {
+    const emp = document.getElementById('advEmployee').value;
+    const amount = parseFloat(document.getElementById('advAmount').value);
+    const date = document.getElementById('advDate').value;
+    const note = document.getElementById('advNote').value.trim();
+
+    if (!amount || amount <= 0) return showToast('⚠️ أدخل مبلغ السلفة');
+
+    state.advances.unshift({
+      id: 'ADV_' + Date.now(),
+      employee: emp,
+      amount: amount,
+      date: date,
+      note: note,
+      settled: false
+    });
+
+    document.getElementById('advAmount').value = '';
+    document.getElementById('advNote').value = '';
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderCustody();
+    showToast('✅ تم تسجيل السلفة على الموظف');
+  }
+
+  function savePayrollConfig() {
+    state.settings.internalSalary = parseFloat(document.getElementById('internalSalaryInput').value) || 0;
+    state.settings.extCommType = document.getElementById('extCommType').value;
+    state.settings.extCommValue = parseFloat(document.getElementById('extCommValue').value) || 0;
+    persistLocal(true);
+    renderCustody();
+  }
+
+  function renderCustody() {
+    document.getElementById('internalSalaryInput').value = state.settings.internalSalary || 0;
+    document.getElementById('extCommType').value = state.settings.extCommType || 'percent';
+    document.getElementById('extCommValue').value = state.settings.extCommValue || 0;
+
+    const intAdvances = state.advances
+      .filter(a => a.employee === 'internal' && !a.settled)
+      .reduce((sum, a) => sum + a.amount, 0);
+    const salary = parseFloat(state.settings.internalSalary) || 0;
+    const netSalary = salary - intAdvances;
+
+    document.getElementById('settleIntSalary').textContent = salary.toLocaleString() + ' ج.م';
+    document.getElementById('settleIntAdvances').textContent = '- ' + intAdvances.toLocaleString() + ' ج.م';
+    document.getElementById('settleIntNet').textContent = netSalary.toLocaleString() + ' ج.م';
+
+    let extCollected = 0;
+    let extInstallmentsCount = 0;
+    state.contracts.forEach(c => {
+      (c.payments || []).forEach(p => {
+        if (p.collectedBy === 'external' && !p.settled) {
+          extCollected += p.amount;
+          extInstallmentsCount += 1;
+        }
+      });
+    });
+
+    const commType = state.settings.extCommType || 'percent';
+    const commVal = parseFloat(state.settings.extCommValue) || 0;
+    const grossComm = commType === 'percent'
+      ? Math.round(extCollected * (commVal / 100))
+      : Math.round(extInstallmentsCount * commVal);
+
+    const extAdvances = state.advances
+      .filter(a => a.employee === 'external' && !a.settled)
+      .reduce((sum, a) => sum + a.amount, 0);
+
+    const netComm = grossComm - extAdvances;
+    const cashHandover = extCollected - Math.max(0, netComm);
+
+    document.getElementById('settleExtCollected').textContent = extCollected.toLocaleString() + ' ج.م';
+    document.getElementById('settleExtComm').textContent = grossComm.toLocaleString() + ' ج.م';
+    document.getElementById('settleExtAdvances').textContent = '- ' + extAdvances.toLocaleString() + ' ج.م';
+    document.getElementById('settleExtNetComm').textContent = netComm.toLocaleString() + ' ج.م';
+    document.getElementById('settleExtHandover').textContent = cashHandover.toLocaleString() + ' ج.م';
+
+    const activeAdvances = state.advances.filter(a => !a.settled);
+    const histEl = document.getElementById('advancesHistoryList');
+    if (activeAdvances.length === 0) {
+      histEl.innerHTML = `<div style="font-size:13px;color:var(--muted);text-align:center;">لا توجد سُلف قائمة غير مُصفّاة.</div>`;
+    } else {
+      histEl.innerHTML = activeAdvances.map(a => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px;">
+          <div>
+            <b>${a.employee === 'internal' ? 'موظف داخل المحل' : 'موظف خارجي'}</b>
+            <div style="font-size:12px;color:var(--muted);">${formatDateDMY(a.date)} ${a.note ? '• ' + a.note : ''}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <b style="color:var(--danger);">${a.amount.toLocaleString()} ج.م</b>
+            <button class="btn btn-outline btn-sm" onclick="deleteAdvance('${a.id}')">🗑️</button>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+
+  function deleteAdvance(id) {
+    state.advances = state.advances.filter(a => a.id !== id);
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderCustody();
+  }
+
+  function clearEmployeeAdvances(empType) {
+    if (!confirm('هل تريد تصفية وتصفير سُلف موظف داخل المحل؟')) return;
+    state.advances.forEach(a => {
+      if (a.employee === empType) a.settled = true;
+    });
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderCustody();
+    showToast('✅ تم تصفية السُلف بنجاح');
+  }
+
+  function clearExternalCustody() {
+    if (!confirm('هل تريد إتمام تصفية عهدة التحصيل وسُلف الموظف الخارجي؟')) return;
+    state.contracts.forEach(c => {
+      (c.payments || []).forEach(p => {
+        if (p.collectedBy === 'external') p.settled = true;
+      });
+    });
+    state.advances.forEach(a => {
+      if (a.employee === 'external') a.settled = true;
+    });
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderCustody();
+    showToast('✅ تم تصفية عهدة الموظف الخارجي بنجاح');
+  }
+
+  function renderStatsAndSettings() {
+    let overdue = 0, rem = 0, col = 0;
+    state.contracts.forEach(c => {
+      if (isContractOverdue(c)) overdue++;
+      rem += c.remainingAmount || 0;
+      col += (c.downPayment || 0) + (c.payments || []).reduce((s, p) => s + p.amount, 0);
+    });
+    document.getElementById('statTotalContracts').textContent = state.contracts.length;
+    document.getElementById('statOverdueCount').textContent = overdue;
+    document.getElementById('statRemainingMoney').textContent = rem.toLocaleString();
+    document.getElementById('statCollectedMoney').textContent = col.toLocaleString();
+
+    document.getElementById('scriptUrlInput').value = state.settings.scriptUrl || '';
+    document.getElementById('pinInternalInput').value = state.settings.internalPin || '1234';
+    document.getElementById('pinExternalInput').value = state.settings.externalPin || '1234';
+  }
+
+  function saveSettings() {
+    state.settings.scriptUrl = document.getElementById('scriptUrlInput').value.trim();
+    state.settings.internalPin = document.getElementById('pinInternalInput').value.trim() || '1234';
+    state.settings.externalPin = document.getElementById('pinExternalInput').value.trim() || '1234';
+    const newAdminPin = document.getElementById('pinAdminNewInput').value.trim();
+    if (newAdminPin) state.settings.adminPin = newAdminPin;
+    document.getElementById('pinAdminNewInput').value = '';
+
+    persistLocal(true);
+    syncWithCloud(true, true);
+    showToast('✅ تم حفظ الإعدادات والمزامنة');
+  }
+
+  function renderAll() {
+    renderContracts();
+    if (state.role === 'admin') {
+      renderAssignList();
+      renderCustody();
+      renderStatsAndSettings();
+    }
+  }
+
+  function persistLocal(markPending = false) {
+    localStorage.setItem('ps_contracts', JSON.stringify(state.contracts));
+    localStorage.setItem('ps_advances', JSON.stringify(state.advances));
+    localStorage.setItem('ps_settings', JSON.stringify(state.settings));
+    if (markPending) {
+      state.pendingSync = true;
+      localStorage.setItem('ps_pending_sync', 'true');
+    }
+    updateNetworkBadges();
+  }
+
+  async function syncWithCloud(manual = false, push = false) {
+    const url = state.settings.scriptUrl;
+    const statusEl = document.getElementById('syncStatusText');
+    const shouldPush = push || state.pendingSync;
+
+    if (!url || !navigator.onLine) {
+      statusEl.textContent = state.pendingSync
+        ? 'وضع الأوفلاين (تعديلات بانتظار الإنترنت)'
+        : 'وضع الأوفلاين (محفوظ محلياً)';
+      updateNetworkBadges();
+      return;
+    }
+
+    try {
+      statusEl.textContent = shouldPush ? 'جاري رفع التعديلات...' : 'جاري المزامنة...';
+      if (shouldPush) {
+        const pushRes = await fetch(url, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'saveAll',
+            contracts: state.contracts,
+            settings: state.settings,
+            advances: state.advances
+          })
+        });
+        const pushData = await pushRes.json();
+        if (pushData.status === 'success') {
+          state.pendingSync = false;
+          localStorage.setItem('ps_pending_sync', 'false');
+          updateNetworkBadges();
+        }
+      }
+
+      const res = await fetch(url + '?action=syncAll');
+      const data = await res.json();
+      if (data.status === 'success') {
+        if (!shouldPush && Array.isArray(data.contracts)) {
+          state.contracts = data.contracts;
+        }
+        if (!shouldPush && Array.isArray(data.advances)) {
+          state.advances = data.advances;
+        }
+        if (!shouldPush && data.settings && Object.keys(data.settings).length > 0) {
+          state.settings = Object.assign(state.settings, data.settings);
+          if (state.settings.darkMode) document.body.classList.add('dark');
+        }
+        persistLocal(false);
+        if (state.role) renderAll();
+        statusEl.textContent = `تمت المزامنة (${state.contracts.length} عقد) ✓`;
+        if (manual) showToast(shouldPush ? '✅ تم رفع التعديلات المحلية ومزامنتها' : '🔄 تم تحديث البيانات من السحابة');
+      }
+    } catch (e) {
+      statusEl.textContent = state.pendingSync
+        ? 'وضع الأوفلاين (تعديلات بانتظار الإنترنت)'
+        : 'وضع الأوفلاين (محفوظ محلياً)';
+      updateNetworkBadges();
+    }
+  }
+
+  async function lookupCustomerPortal() {
+    const q = document.getElementById('portalQueryInput').value.trim();
+    const box = document.getElementById('portalResults');
+    if (!q) return showToast('⚠️ أدخل رقم الهاتف أو الرقم القومي');
+
+    box.innerHTML = '<div style="text-align:center;font-size:13px;">جاري البحث...</div>';
+    if (navigator.onLine) await syncWithCloud(false, state.pendingSync);
+
+    const matched = state.contracts.filter(c =>
+      (c.clientPhone1 && String(c.clientPhone1).includes(q)) ||
+      (c.clientPhone2 && String(c.clientPhone2).includes(q)) ||
+      (c.clientNationalId && String(c.clientNationalId) === q)
+    );
+
+    if (matched.length === 0) {
+      box.innerHTML = '<div style="text-align:center;color:var(--danger);font-size:13px;">لا توجد عقود مسجلة بهذه البيانات.</div>';
+      return;
+    }
+
+    box.innerHTML = matched.map(c => {
+      const prodNames = (c.products || []).map(p => p.name).join(' + ');
+      return `
+        <div class="card" style="margin-bottom:8px;padding:12px;">
+          <div style="font-weight:800;">${c.clientName}</div>
+          <div style="font-size:12px;color:var(--primary);">📦 ${prodNames}</div>
+          <div style="font-size:12px;margin-top:6px;">
+            إجمالي العقد: <b>${(c.totalAmount || 0).toLocaleString()} ج.م</b><br/>
+            المتبقي: <b style="color:var(--danger);">${(c.remainingAmount || 0).toLocaleString()} ج.م</b><br/>
+            قيمة القسط: <b>${(c.installmentAmount || 0).toLocaleString()} ج.م</b><br/>
+            الأقساط المسددة: <b>${(c.payments || []).length} من ${c.installmentsCount}</b>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function requestAdminOtp() {
+    const url = state.settings.scriptUrl;
+    if (!url) return showToast('⚠️ رابط السكربت غير مضبوط');
+    if (!navigator.onLine) return showToast('⚠️ استعادة الرقم السري تتطلب اتصالاً بالإنترنت');
+    try {
+      showToast('⏳ جاري إرسال رمز التحقق للبريد...');
+      const res = await fetch(url + '?action=sendOtp');
+      const data = await res.json();
+      if (data.status === 'success') {
+        const entered = prompt('تم إرسال رمز مكون من 6 أرقام إلى بريدك الإلكتروني. أدخل الرمز:');
+        if (entered === data.otp && Date.now() <= data.expiresAt) {
+          const newPin = prompt('أدخل الرقم السري الجديد للمدير:');
+          if (newPin) {
+            state.settings.adminPin = newPin.trim();
+            persistLocal(true);
+            syncWithCloud(false, true);
+            showToast('✅ تم تحديث الرقم السري للمدير');
+          }
+        } else {
+          showToast('❌ الرمز غير صحيح أو منتهي الصلاحية');
+        }
+      }
+    } catch (e) {
+      showToast('❌ تعذر إرسال الرمز، تأكد من الاتصال');
+    }
+  }
+</script>
+</body>
+</html>
