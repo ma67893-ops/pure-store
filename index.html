@@ -2125,8 +2125,14 @@
     if (pinVal) onPinAutoLoginInput(pinVal);
   }
 
+  function normalizeAdminPin(rawPin) {
+    const s = String(rawPin === undefined || rawPin === null ? '' : rawPin).trim();
+    if (!s || s === '0' || s === '00' || s === '000') return '0000';
+    return s;
+  }
+
   function getExpectedPinForAccount(acc) {
-    if (acc === 'admin') return String(state.settings.adminPin || '0000').trim();
+    if (acc === 'admin') return normalizeAdminPin(state.settings.adminPin);
     if (acc === 'internal') return String(state.settings.internalPin || '1234').trim();
     if (acc === 'external') return String(state.settings.externalPin || '1234').trim();
     return '';
@@ -2145,11 +2151,13 @@
     const acc = document.getElementById('loginAccountSelect').value;
     const pin = document.getElementById('loginPinInput').value.trim();
     if (acc === 'admin') {
-      if (pin !== String(state.settings.adminPin)) return showToast('❌ الرقم السري للمدير غير صحيح');
+      const expectedAdmin = normalizeAdminPin(state.settings.adminPin);
+      const validAdminMatch = (pin === expectedAdmin) || (expectedAdmin === '0000' && pin === '0');
+      if (!validAdminMatch) return showToast('❌ الرقم السري للمدير غير صحيح');
     } else if (acc === 'internal') {
-      if (pin !== String(state.settings.internalPin || '1234')) return showToast('❌ الرقم السري لموظف المحل غير صحيح');
+      if (pin !== String(state.settings.internalPin || '1234').trim()) return showToast('❌ الرقم السري لموظف المحل غير صحيح');
     } else if (acc === 'external') {
-      if (pin !== String(state.settings.externalPin || '1234')) return showToast('❌ الرقم السري للموظف الخارجي غير صحيح');
+      if (pin !== String(state.settings.externalPin || '1234').trim()) return showToast('❌ الرقم السري للموظف الخارجي غير صحيح');
     }
 
     state.role = acc;
