@@ -687,53 +687,6 @@
       display: block;
       margin: 4px auto 0;
     }
-  
-    /* Barcode Label Print Preview & Thermal Print Media */
-    .barcode-label-card {
-      background: #ffffff;
-      color: #000000;
-      border: 1.5px dashed #94a3b8;
-      border-radius: 10px;
-      padding: 8px 10px;
-      text-align: center;
-      display: inline-flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      box-sizing: border-box;
-      margin: 4px;
-    }
-    .barcode-label-card .lbl-store {
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      border-bottom: 1px solid #e2e8f0;
-      width: 100%;
-      padding-bottom: 2px;
-      margin-bottom: 3px;
-    }
-    .barcode-label-card .lbl-name {
-      font-size: 11px;
-      font-weight: 700;
-      max-width: 100%;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      margin-bottom: 2px;
-    }
-    .barcode-label-card .lbl-serial {
-      font-family: monospace;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 1px;
-      margin-top: 1px;
-    }
-    .barcode-label-card .lbl-price {
-      font-size: 11px;
-      font-weight: 800;
-      margin-top: 2px;
-    }
-
   </style>
 </head>
 <body>
@@ -804,94 +757,6 @@
   </div>
 </div>
 
-
-
-<!-- Thermal Barcode Label Print Modal -->
-<div id="barcodePrintModal" class="modal-overlay hidden" onclick="if(event.target===this) closeBarcodeModal()">
-  <div class="modal-card" style="max-width:600px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;">
-      <h3 style="margin:0;font-size:17px;font-weight:800;">🏷️ طباعة ملصق باركود (Barcode Label)</h3>
-      <button class="icon-btn" onclick="closeBarcodeModal()">✕</button>
-    </div>
-
-    <div class="row-2" style="margin-bottom:8px;">
-      <div>
-        <label>مقاس ملصق الطابعة الحرارية</label>
-        <select id="barcodeLabelSize" onchange="renderBarcodePreview()">
-          <option value="50x30" selected>50 × 30 مم (القياسي للمحلات)</option>
-          <option value="40x25">40 × 25 مم (صغير للموبايلات والإكسسوار)</option>
-          <option value="58x40">58 × 40 مم (عريض للأجهزة الكهربائية)</option>
-        </select>
-      </div>
-      <div>
-        <label>إظهار سعر البيع على الملصق؟</label>
-        <select id="barcodeShowPrice" onchange="renderBarcodePreview()">
-          <option value="yes" selected>نعم — إظهار السعر</option>
-          <option value="no">لا — السيريال والاسم فقط</option>
-        </select>
-      </div>
-    </div>
-
-    <div id="barcodePreviewArea" style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:14px;max-height:320px;overflow-y:auto;text-align:center;margin-bottom:12px;"></div>
-
-    <div style="display:flex;gap:8px;">
-      <button type="button" class="btn btn-primary" onclick="printBarcodeLabelsNow()">🖨️ طباعة الملصقات الآن</button>
-      <button type="button" class="btn btn-outline" onclick="closeBarcodeModal()">إغلاق</button>
-    </div>
-  </div>
-</div>
-
-<!-- Bulk Price Adjustment Modal ("تعديل الأسعار بنسبة مئوية %") -->
-<div id="bulkPriceModal" class="modal-overlay hidden" onclick="if(event.target===this) closeBulkPriceModal()">
-  <div class="modal-card" style="max-width:480px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;">
-      <h3 style="margin:0;font-size:17px;font-weight:800;">📈 تحديث الأسعار بنسبة مئوية (%)</h3>
-      <button class="icon-btn" onclick="closeBulkPriceModal()">✕</button>
-    </div>
-
-    <label>القسم المستهدف بالتعديل</label>
-    <select id="bulkPriceCategory">
-      <option value="all">جميع الأقسام (كل المخزون المتاح)</option>
-      <option value="appliances">قسم الأجهزة الكهربائية</option>
-      <option value="mobiles">قسم الموبايلات</option>
-      <option value="cameras">قسم كاميرات المراقبة</option>
-      <option value="accessories">قسم الإكسسوارات</option>
-    </select>
-
-    <div class="row-2">
-      <div>
-        <label>نوع التعديل</label>
-        <select id="bulkPriceDirection">
-          <option value="increase">زيادة الأسعار (+ %)</option>
-          <option value="decrease">تخفيض الأسعار (- %)</option>
-        </select>
-      </div>
-      <div>
-        <label>النسبة المئوية (%)</label>
-        <input type="number" id="bulkPricePercent" step="0.5" min="0.1" placeholder="مثلاً: 10 أو 15 أو 20" />
-      </div>
-    </div>
-
-    <label>الأسعار التي سيتم تعديلها (للقطع المتاحة بالمخزن فقط)</label>
-    <select id="bulkPriceTargetField">
-      <option value="sell_only" selected>سعر البيع كاش فقط</option>
-      <option value="both">سعر البيع كاش + سعر التكلفة معاً</option>
-    </select>
-
-    <label>تقريب السعر النهائي</label>
-    <select id="bulkPriceRounding">
-      <option value="5" selected>لأقرب 5 جنيه (موصى به)</option>
-      <option value="10">لأقرب 10 جنيه</option>
-      <option value="1">بدون تقريب (لأقرب جنيه)</option>
-    </select>
-
-    <div style="background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.3);border-radius:10px;padding:9px 12px;font-size:12px;color:var(--warning);margin-bottom:12px;">
-      💡 التعديل يطبق فقط على <b>المنتجات المتاحة بالمخزن حالياً</b> ولا يؤثر على العقود أو الفواتير المباعة سابقاً.
-    </div>
-
-    <button type="button" class="btn btn-primary" onclick="applyBulkPriceChange()">✅ تطبيق النسبة وتحديث الأسعار</button>
-  </div>
-</div>
 
 <!-- Quick Cash Sale Modal ("بيع كاش سريع بالباركود / QR") -->
 <div id="cashSaleModal" class="modal-overlay hidden" onclick="if(event.target===this) closeCashSaleModal()">
@@ -1238,7 +1103,7 @@
       </div>
     </div>
 
-    <!-- TAB: Products & Inventory Management (Categories + Quantity + Batch QR + Barcode Print + Bulk %) -->
+    <!-- TAB: Products & Inventory Management (QR / Serial + Cost + Profit) -->
     <div id="tab-products" class="tab-view hidden">
       <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);">
         <div class="stat-box"><div class="val" id="prodStatAvailable" style="color:var(--accent);">0</div><div class="lbl">قطع متاحة بالمخزن</div></div>
@@ -1248,107 +1113,58 @@
       </div>
 
       <div class="new-contract-grid">
-        <!-- Add Product Form (Supports Quantity + Batch QR Scan + Categories) -->
+        <!-- Add Product Form -->
         <div class="card" style="border-top:3px solid var(--primary);">
           <div class="card-title">
-            <span class="title-with-ic"><span class="title-ic-badge"><svg class="svg-ic"><use href="#ic-qr"></use></svg></span><span>إضافة منتجات للمخزن</span></span>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-outline btn-sm admin-only" onclick="openBulkPriceModal()" title="زيادة أو خفض الأسعار بنسبة مئوية">📈 تعديل الأسعار %</button>
-              <button type="button" class="btn btn-success btn-sm" onclick="openCashSaleModal()">💵 بيع كاش</button>
-            </div>
+            <span class="title-with-ic"><span class="title-ic-badge"><svg class="svg-ic"><use href="#ic-qr"></use></svg></span><span>إضافة منتج للمخزن (QR / سيريال)</span></span>
+            <button type="button" class="btn btn-success btn-sm" onclick="openCashSaleModal()">💵 بيع كاش سريع</button>
           </div>
 
-          <div class="row-2">
-            <div>
-              <label>القسم / التصنيف *</label>
-              <select id="pNewCategory">
-                <option value="appliances">🔌 الأجهزة الكهربائية</option>
-                <option value="mobiles">📱 الموبايلات</option>
-                <option value="cameras">📹 كاميرات المراقبة</option>
-                <option value="accessories">🎧 الإكسسوارات</option>
-              </select>
-            </div>
-            <div>
-              <label>الكمية (عدد القطع) *</label>
-              <input type="number" id="pNewQty" value="1" min="1" max="500" inputmode="numeric" oninput="onProductQtyChange()" />
-            </div>
+          <label>📷 السيريال نمبر / QR Code (قف هنا واضرب الكود بالقارئ) *</label>
+          <div style="display:flex;gap:6px;">
+            <input type="text" id="pNewSerial" placeholder="امسح الكود بالقارئ أو اكتب السيريال" onkeydown="if(event.key==='Enter'){ event.preventDefault(); onProductSerialScanned(); }" style="font-family:monospace;font-weight:700;" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="generateAutoSerial()" title="توليد كود تلقائي إذا كان المنتج بدون باركود">توليد كود</button>
           </div>
 
           <label>اسم الجهاز / المنتج والموديل *</label>
-          <input type="text" id="pNewName" list="existingProductNamesList" placeholder="مثلاً: موبايل أوبو A60 أو ثلاجة توشيبا 16 قدم" />
+          <input type="text" id="pNewName" list="existingProductNamesList" placeholder="مثلاً: ثلاجة توشيبا 16 قدم أو موبايل سامسونج A55" />
           <datalist id="existingProductNamesList"></datalist>
 
           <div class="row-2">
             <div>
-              <label>سعر التكلفة للقطعة (ج.م) *</label>
+              <label>سعر التكلفة (الشراء) ج.م *</label>
               <input type="number" id="pNewCost" inputmode="numeric" placeholder="0" oninput="previewProductMargin()" />
             </div>
             <div>
-              <label>سعر البيع كاش للقطعة (ج.م) *</label>
+              <label>سعر البيع كاش ج.م *</label>
               <input type="number" id="pNewPrice" inputmode="numeric" placeholder="0" oninput="previewProductMargin()" />
             </div>
           </div>
 
           <div id="pNewMarginPreview" style="background:var(--bg);padding:8px 12px;border-radius:10px;font-size:12.5px;color:var(--accent);font-weight:700;margin-bottom:10px;">
-            هامش ربح الكاش للقطعة: 0 ج.م
-          </div>
-
-          <!-- Single Piece Serial Box (when Qty == 1) -->
-          <div id="singleSerialBox">
-            <label>📷 السيريال نمبر / QR Code (امسح بالقارئ أو ولّد كود) *</label>
-            <div style="display:flex;gap:6px;">
-              <input type="text" id="pNewSerial" placeholder="امسح الكود بالقارئ أو اضغط توليد كود" onkeydown="if(event.key==='Enter'){ event.preventDefault(); onProductSerialScanned(); }" style="font-family:monospace;font-weight:700;" />
-              <button type="button" class="btn btn-outline btn-sm" onclick="generateAutoSerial()">توليد كود</button>
-            </div>
-          </div>
-
-          <!-- Batch Serials Box (when Qty > 1) -->
-          <div id="batchSerialsBox" class="hidden" style="background:rgba(14,165,233,0.07);border:1.5px dashed var(--primary);border-radius:12px;padding:10px 12px;margin-bottom:10px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap;">
-              <label style="margin:0;color:var(--primary);font-weight:800;">📦 مسح السيريالات للكمية (<span id="batchScannedCount">0</span> / <span id="batchTargetCount">1</span>):</label>
-              <button type="button" class="btn btn-outline btn-sm" onclick="autoFillRemainingBatchSerials()">⚡ توليد تلقائي للباقي</button>
-            </div>
-            <div style="display:flex;gap:6px;">
-              <input type="text" id="pBatchScanInput" placeholder="قف هنا وامسح العلب بالقارئ واحدة تلو الأخرى..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); addBatchSerialScanned(this.value); }" style="margin-bottom:0;font-family:monospace;font-weight:700;" />
-              <button type="button" class="btn btn-primary btn-sm" onclick="addBatchSerialScanned(document.getElementById('pBatchScanInput').value)">+ إضافة</button>
-            </div>
-            <div id="batchSerialsChips" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;max-height:110px;overflow-y:auto;"></div>
+            هامش ربح الكاش المتوقع: 0 ج.م
           </div>
 
           <label>ملاحظات / اللون / الضمان (اختياري)</label>
-          <input type="text" id="pNewNote" placeholder="مثلاً: ضمان الوكيل - لون أسود" />
+          <input type="text" id="pNewNote" placeholder="مثلاً: ضمان العربي - لون سيلفر" />
 
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary" style="flex:1;" onclick="saveNewProductItem()">
-              <svg class="svg-ic"><use href="#ic-plus-circle"></use></svg><span id="saveProdBtnText">حفظ المنتج في المخزن</span>
-            </button>
-          </div>
+          <button type="button" class="btn btn-primary" onclick="saveNewProductItem()">
+            <svg class="svg-ic"><use href="#ic-plus-circle"></use></svg><span>حفظ المنتج في المخزن</span>
+          </button>
         </div>
 
-        <!-- Products List with Category Filter Tabs + Barcode Printing -->
+        <!-- Products List -->
         <div class="card" style="border-top:3px solid var(--accent);">
           <div class="card-title">
             <span>قائمة المنتجات والمخزون</span>
-            <div style="display:flex;gap:6px;align-items:center;">
-              <button type="button" class="btn btn-outline btn-sm" onclick="openBarcodePrintForFiltered()" title="طباعة ملصقات باركود للمعروض">🏷️ طباعة باركود</button>
-              <span class="badge badge-info" id="productsFilteredCountBadge">0 قطعة</span>
-            </div>
-          </div>
-
-          <!-- Category Filter Pills -->
-          <div class="tab-pills" style="margin-bottom:8px;">
-            <button class="pill active" onclick="setProductsCategoryFilter('all', this)">الكل</button>
-            <button class="pill" onclick="setProductsCategoryFilter('appliances', this)">🔌 أجهزة كهربائية</button>
-            <button class="pill" onclick="setProductsCategoryFilter('mobiles', this)">📱 موبايلات</button>
-            <button class="pill" onclick="setProductsCategoryFilter('cameras', this)">📹 كاميرات مراقبة</button>
-            <button class="pill" onclick="setProductsCategoryFilter('accessories', this)">🎧 إكسسوارات</button>
+            <span class="badge badge-info" id="productsFilteredCountBadge">0 قطعة</span>
           </div>
 
           <input type="text" id="productsSearchInput" placeholder="🔍 بحث بالسيريال / QR أو اسم المنتج أو اسم المشتري..." oninput="renderProductsTab()" />
 
           <div class="tab-pills">
             <button class="pill active" onclick="setProductsFilter('available', this)">متاح للبيع</button>
-            <button class="pill" onclick="setProductsFilter('all', this)">كل الحالات</button>
+            <button class="pill" onclick="setProductsFilter('all', this)">الكل</button>
             <button class="pill" onclick="setProductsFilter('sold_installment', this)">مباع قسط</button>
             <button class="pill" onclick="setProductsFilter('sold_cash', this)">مباع كاش</button>
           </div>
@@ -1758,6 +1574,78 @@
             <tbody id="profitMonthlyBreakdownBody"></tbody>
           </table>
         </div>
+      </div>
+
+      <!-- Cameras Partner (50/50) Profit Share & Settlement Ledger -->
+      <div class="card admin-only" style="border-top:3px solid #0ea5e9;margin-bottom:16px;">
+        <div class="card-title">
+          <span class="title-with-ic">
+            <span class="title-ic-badge"><svg class="svg-ic"><use href="#ic-shield"></use></svg></span>
+            <span>📹 حساب شراكة قسم كاميرات المراقبة (50% / 50%)</span>
+          </span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select id="camPartnerYearSelect" onchange="renderCameraPartnerReport()" style="margin-bottom:0;width:auto;padding:6px 12px;"></select>
+            <select id="camPartnerMonthSelect" onchange="renderCameraPartnerReport()" style="margin-bottom:0;width:auto;padding:6px 12px;">
+              <option value="all">كل شهور السنة</option>
+              <option value="01">يناير (01)</option>
+              <option value="02">فبراير (02)</option>
+              <option value="03">مارس (03)</option>
+              <option value="04">أبريل (04)</option>
+              <option value="05">مايو (05)</option>
+              <option value="06">يونيو (06)</option>
+              <option value="07">يوليو (07)</option>
+              <option value="08">أغسطس (08)</option>
+              <option value="09">سبتمبر (09)</option>
+              <option value="10">أكتوبر (10)</option>
+              <option value="11">نوفمبر (11)</option>
+              <option value="12">ديسمبر (12)</option>
+            </select>
+            <button type="button" class="btn btn-outline btn-sm" onclick="shareCameraPartnerWhatsApp()">📲 إرسال كشف الحساب للشريك</button>
+          </div>
+        </div>
+
+        <div style="background:rgba(14,165,233,0.08);border:1px solid rgba(14,165,233,0.25);border-radius:10px;padding:9px 12px;font-size:12px;margin-bottom:12px;line-height:1.6;">
+          ⚖️ <b>قاعدة التوزيع المعتمدة:</b> ربح بضاعة الكاميرات (<b>سعر البيع كاش − سعر التكلفة</b>) يُقسّم <b>50% للمدير / 50% للشريك</b>، أما <b>فائدة التقسيط</b> فتُحتسب للمدير 100%، وأجرة التركيب يحصلها الشريك لنفسه خارج الحساب.
+        </div>
+
+        <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);">
+          <div class="stat-box" style="background:var(--bg);"><div class="val" id="camGoodsProfitVal" style="color:var(--primary);font-size:19px;">0</div><div class="lbl">صافي ربح بضاعة الكاميرات (ج.م)</div></div>
+          <div class="stat-box" style="background:var(--bg);"><div class="val" id="camPartnerShareVal" style="color:var(--accent);font-size:20px;">0</div><div class="lbl">نصيب الشريك 50% (ج.م)</div></div>
+          <div class="stat-box" style="background:var(--bg);"><div class="val" id="camManagerTotalVal" style="color:#8b5cf6;font-size:19px;">0</div><div class="lbl">نصيبك (50% + فوائد القسط)</div></div>
+          <div class="stat-box" style="background:var(--bg);"><div class="val" id="camPartnerBalanceVal" style="color:var(--warning);font-size:20px;">0</div><div class="lbl">المتبقي للشريك (بعد المسحوبات)</div></div>
+        </div>
+
+        <!-- Record Partner Payout / Withdrawal -->
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;">
+          <div style="font-weight:800;font-size:13px;margin-bottom:8px;">💸 تسجيل دفعة مسحوبة / تسوية أرباح للشريك:</div>
+          <div class="row-3">
+            <input type="number" id="camPayoutAmount" placeholder="المبلغ المسلم للشريك (ج.م)" style="margin-bottom:0;" />
+            <input type="text" id="camPayoutNote" placeholder="بيان (مثلاً: تصفية أرباح شهر / دفعة تحت الحساب)" style="margin-bottom:0;" />
+            <button type="button" class="btn btn-primary" onclick="addCameraPartnerPayout()">+ تسجيل دفعة للشريك</button>
+          </div>
+        </div>
+
+        <!-- Detailed Camera Sales Transactions Table -->
+        <div style="font-weight:800;font-size:13px;margin-bottom:6px;">📋 سجل مبيعات كاميرات المراقبة وتوزيع ربح كل عملية:</div>
+        <div style="overflow-x:auto;max-height:290px;overflow-y:auto;margin-bottom:12px;">
+          <table class="summary-table" style="font-size:12.5px;">
+            <thead>
+              <tr style="background:var(--bg);font-weight:800;">
+                <td style="padding:7px;">التاريخ</td>
+                <td style="padding:7px;">العملية / الصنف</td>
+                <td style="padding:7px;text-align:center;">النوع</td>
+                <td style="padding:7px;text-align:center;">ربح البضاعة</td>
+                <td style="padding:7px;text-align:center;color:var(--accent);">نصيب الشريك (50%)</td>
+                <td style="padding:7px;text-align:left;color:#8b5cf6;">نصيبك (50% + القسط)</td>
+              </tr>
+            </thead>
+            <tbody id="camPartnerSalesBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Partner Payouts History -->
+        <div style="font-weight:800;font-size:13px;margin-bottom:6px;">🧾 سجل المبالغ المسلمة للشريك (التصفيات):</div>
+        <div id="camPartnerPayoutsList" style="max-height:180px;overflow-y:auto;"></div>
       </div>
 
       <div class="settings-grid">
@@ -2493,7 +2381,9 @@
     const pCost = prefill ? (prefill.costPrice || 0) : 0;
     const pSerial = prefill ? (prefill.serial || '') : '';
     const pStockId = prefill ? (prefill.id || '') : '';
+    const pCat = prefill ? (prefill.category || 'appliances') : 'appliances';
     div.dataset.stockId = pStockId;
+    div.dataset.category = pCat;
 
     div.innerHTML = `
       <div class="row-2" style="margin-bottom:4px;">
@@ -2503,7 +2393,13 @@
           <button type="button" class="btn btn-danger btn-sm" onclick="this.closest('.product-row').remove();recalcContract();">✕</button>
         </div>
       </div>
-      <div class="row-2" style="margin-top:6px;">
+      <div class="row-3" style="margin-top:6px;">
+        <select class="p-category" onchange="this.closest('.product-row').dataset.category=this.value" style="margin-bottom:0;font-size:12px;padding:7px 8px;">
+          <option value="appliances" ${pCat==='appliances'?'selected':''}>🔌 أجهزة كهربائية</option>
+          <option value="mobiles" ${pCat==='mobiles'?'selected':''}>📱 موبايلات</option>
+          <option value="cameras" ${pCat==='cameras'?'selected':''}>📹 كاميرات مراقبة (شراكة 50/50)</option>
+          <option value="accessories" ${pCat==='accessories'?'selected':''}>🎧 إكسسوارات</option>
+        </select>
         <input type="text" class="p-serial" value="${pSerial.replace(/"/g, '&quot;')}" placeholder="السيريال / QR (اختياري)" style="margin-bottom:0;font-size:12px;font-family:monospace;" />
         <input type="number" class="p-cost" value="${pCost || ''}" placeholder="سعر التكلفة (لحساب الربح)" style="margin-bottom:0;font-size:12px;" />
       </div>
@@ -2557,9 +2453,10 @@
       const pprice = parseFloat(row.querySelector('.p-price').value) || 0;
       const pserial = (row.querySelector('.p-serial') && row.querySelector('.p-serial').value.trim()) || '';
       const pcost = (row.querySelector('.p-cost') && parseFloat(row.querySelector('.p-cost').value)) || 0;
+      const pcat = (row.querySelector('.p-category') && row.querySelector('.p-category').value) || row.dataset.category || 'appliances';
       const stockId = row.dataset.stockId || '';
       if (pname) {
-        products.push({ name: pname, price: pprice, serial: pserial, costPrice: pcost, stockId: stockId });
+        products.push({ name: pname, price: pprice, serial: pserial, costPrice: pcost, category: pcat, stockId: stockId });
         totalCost += pcost;
       }
     });
@@ -3990,6 +3887,7 @@
       renderCustody();
       renderStatsAndSettings();
       renderProfitReport();
+      renderCameraPartnerReport();
     }
   }
 
@@ -5103,102 +5001,15 @@
 
 
   // ==========================================
-  // PRODUCTS INVENTORY, CATEGORIES, QUANTITY, BARCODE PRINT, BULK % & PROFIT REPORT
+  // PRODUCTS INVENTORY, QR SCANNER, CASH SALES & PROFIT REPORT
   // ==========================================
   let productsFilter = 'available';
-  let productsCategoryFilter = 'all';
-  let batchSerialsList = [];
   let cashSaleCart = [];
-  let currentBarcodeItems = [];
-
-  const PRODUCT_CATEGORIES = {
-    appliances: { label: 'الأجهزة الكهربائية', short: 'أجهزة كهربائية', icon: '🔌' },
-    mobiles: { label: 'الموبايلات', short: 'موبايلات', icon: '📱' },
-    cameras: { label: 'كاميرات المراقبة', short: 'كاميرات مراقبة', icon: '📹' },
-    accessories: { label: 'الإكسسوارات', short: 'إكسسوارات', icon: '🎧' }
-  };
-
-  function getCategoryBadgeHtml(catKey) {
-    const c = PRODUCT_CATEGORIES[catKey] || PRODUCT_CATEGORIES.appliances;
-    return `<span style="display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(14,165,233,0.11);color:var(--primary);">${c.icon} ${c.short}</span>`;
-  }
 
   function generateAutoSerial() {
     const code = 'PS-' + Math.floor(100000 + Math.random() * 900000);
     const el = document.getElementById('pNewSerial');
     if (el) el.value = code;
-  }
-
-  function onProductQtyChange() {
-    const qty = Math.max(1, parseInt(document.getElementById('pNewQty').value, 10) || 1);
-    const singleBox = document.getElementById('singleSerialBox');
-    const batchBox = document.getElementById('batchSerialsBox');
-    const btnTxt = document.getElementById('saveProdBtnText');
-
-    if (qty > 1) {
-      singleBox.classList.add('hidden');
-      batchBox.classList.remove('hidden');
-      document.getElementById('batchTargetCount').textContent = qty;
-      if (batchSerialsList.length > qty) batchSerialsList = batchSerialsList.slice(0, qty);
-      renderBatchSerialChips();
-      if (btnTxt) btnTxt.textContent = `حفظ (${qty}) قطع دفعة واحدة`;
-    } else {
-      singleBox.classList.remove('hidden');
-      batchBox.classList.add('hidden');
-      if (btnTxt) btnTxt.textContent = 'حفظ المنتج في المخزن';
-    }
-  }
-
-  function addBatchSerialScanned(rawVal) {
-    const serial = (rawVal || '').trim();
-    const inp = document.getElementById('pBatchScanInput');
-    if (inp) inp.value = '';
-    if (!serial) return;
-
-    const qty = Math.max(1, parseInt(document.getElementById('pNewQty').value, 10) || 1);
-    if (batchSerialsList.length >= qty) {
-      return showToast(`⚠️ تم اكتمال عدد السيريالات المطلوب (${qty} قطعة)`);
-    }
-    if (batchSerialsList.some(s => s.toLowerCase() === serial.toLowerCase())) {
-      return showToast('⚠️ هذا السيريال ممسوح بالفعل في القائمة الحالية');
-    }
-    const existsInDb = (state.products || []).find(p => String(p.serial || '').toLowerCase() === serial.toLowerCase());
-    if (existsInDb) {
-      return showToast(`❌ هذا السيريال مسجل مسبقاً في المخزن (${existsInDb.name})`);
-    }
-
-    batchSerialsList.push(serial);
-    renderBatchSerialChips();
-    if (inp) inp.focus();
-  }
-
-  function autoFillRemainingBatchSerials() {
-    const qty = Math.max(1, parseInt(document.getElementById('pNewQty').value, 10) || 1);
-    const existingSet = new Set((state.products || []).map(p => String(p.serial || '').toLowerCase()));
-    batchSerialsList.forEach(s => existingSet.add(s.toLowerCase()));
-
-    while (batchSerialsList.length < qty) {
-      const candidate = 'PS-' + Math.floor(100000 + Math.random() * 900000);
-      if (!existingSet.has(candidate.toLowerCase())) {
-        existingSet.add(candidate.toLowerCase());
-        batchSerialsList.push(candidate);
-      }
-    }
-    renderBatchSerialChips();
-    showToast(`⚡ تم توليد الأكواد لـ ${qty} قطعة`);
-  }
-
-  function renderBatchSerialChips() {
-    const cntEl = document.getElementById('batchScannedCount');
-    const chipsEl = document.getElementById('batchSerialsChips');
-    if (cntEl) cntEl.textContent = batchSerialsList.length;
-    if (!chipsEl) return;
-    chipsEl.innerHTML = batchSerialsList.map((s, idx) => `
-      <span style="display:inline-flex;align-items:center;gap:5px;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:3px 8px;font-family:monospace;font-size:11.5px;font-weight:700;">
-        <span>${idx + 1}. ${s}</span>
-        <button type="button" onclick="batchSerialsList.splice(${idx},1);renderBatchSerialChips();" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:800;padding:0 2px;">✕</button>
-      </span>
-    `).join('');
   }
 
   function onProductSerialScanned() {
@@ -5219,80 +5030,51 @@
     const prevEl = document.getElementById('pNewMarginPreview');
     if (prevEl) {
       prevEl.style.color = margin >= 0 ? 'var(--accent)' : 'var(--danger)';
-      prevEl.textContent = `هامش ربح الكاش للقطعة: ${margin.toLocaleString()} ج.م`;
+      prevEl.textContent = `هامش ربح الكاش المتوقع: ${margin.toLocaleString()} ج.م`;
     }
   }
 
   function saveNewProductItem() {
-    const category = document.getElementById('pNewCategory').value || 'appliances';
-    const qty = Math.max(1, parseInt(document.getElementById('pNewQty').value, 10) || 1);
+    const serial = (document.getElementById('pNewSerial').value || '').trim();
     const name = (document.getElementById('pNewName').value || '').trim();
     const costPrice = parseFloat(document.getElementById('pNewCost').value) || 0;
     const price = parseFloat(document.getElementById('pNewPrice').value) || 0;
     const note = (document.getElementById('pNewNote').value || '').trim();
 
+    if (!serial) return showToast('⚠️ يرجى مسح QR / السيريال نمبر أولاً');
     if (!name) return showToast('⚠️ يرجى إدخال اسم المنتج');
     if (!price || price <= 0) return showToast('⚠️ يرجى إدخال سعر البيع كاش');
 
-    let serialsToSave = [];
-    if (qty === 1) {
-      const serial = (document.getElementById('pNewSerial').value || '').trim();
-      if (!serial) return showToast('⚠️ يرجى مسح QR / السيريال نمبر أو الضغط على "توليد كود"');
-      const dup = (state.products || []).find(p => String(p.serial || '').toLowerCase() === serial.toLowerCase());
-      if (dup) return showToast('❌ هذا السيريال مسجل بالفعل في المخزن ولا يمكن تكراره');
-      serialsToSave = [serial];
-    } else {
-      if (batchSerialsList.length < qty) {
-        return showToast(`⚠️ متبقي ${qty - batchSerialsList.length} سيريال — امسحهم بالقارئ أو اضغط "توليد تلقائي للباقي"`);
-      }
-      serialsToSave = batchSerialsList.slice(0, qty);
-    }
+    const dup = (state.products || []).find(p => String(p.serial || '').toLowerCase() === serial.toLowerCase());
+    if (dup) return showToast('❌ هذا السيريال مسجل بالفعل في المخزن ولا يمكن تكراره');
 
     state.products = state.products || [];
-    const todayStr = new Date().toISOString().split('T')[0];
-    const newlyAddedItems = [];
-
-    serialsToSave.forEach((sCode, i) => {
-      const itemObj = {
-        id: 'PRD_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 1000),
-        category: category,
-        serial: sCode,
-        name: name,
-        costPrice: costPrice,
-        price: price,
-        note: note,
-        status: 'available',
-        addedDate: todayStr,
-        soldDate: '',
-        soldTo: '',
-        contractId: ''
-      };
-      state.products.unshift(itemObj);
-      newlyAddedItems.push(itemObj);
+    state.products.unshift({
+      id: 'PRD_' + Date.now() + '_' + Math.floor(Math.random() * 100),
+      serial: serial,
+      name: name,
+      costPrice: costPrice,
+      price: price,
+      note: note,
+      status: 'available',
+      addedDate: new Date().toISOString().split('T')[0],
+      soldDate: '',
+      soldTo: '',
+      contractId: ''
     });
 
-    // Reset form
-    document.getElementById('pNewQty').value = '1';
     document.getElementById('pNewSerial').value = '';
     document.getElementById('pNewCost').value = '';
     document.getElementById('pNewPrice').value = '';
     document.getElementById('pNewNote').value = '';
-    batchSerialsList = [];
-    onProductQtyChange();
     previewProductMargin();
+    document.getElementById('pNewSerial').focus();
 
     persistLocal(true);
     syncWithCloud(false, true);
     renderProductsTab();
     refreshStockDropdowns();
-    showToast(`✅ تم إضافة (${newlyAddedItems.length}) قطعة من "${name}" للمخزن`);
-  }
-
-  function setProductsCategoryFilter(cat, btn) {
-    productsCategoryFilter = cat;
-    btn.parentElement.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
-    btn.classList.add('active');
-    renderProductsTab();
+    showToast(`✅ تم إضافة "${name}" (${serial}) للمخزن`);
   }
 
   function setProductsFilter(f, btn) {
@@ -5312,21 +5094,6 @@
     showToast('🗑️ تم حذف المنتج');
   }
 
-  function getFilteredProductsList() {
-    const all = state.products || [];
-    const q = ((document.getElementById('productsSearchInput') && document.getElementById('productsSearchInput').value) || '').trim().toLowerCase();
-    return all.filter(p => {
-      const cat = p.category || 'appliances';
-      if (productsCategoryFilter !== 'all' && cat !== productsCategoryFilter) return false;
-      if (productsFilter !== 'all' && p.status !== productsFilter) return false;
-      if (q) {
-        const hay = `${p.name} ${p.serial} ${p.soldTo || ''} ${p.note || ''}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }
-
   function renderProductsTab() {
     const listEl = document.getElementById('productsInventoryList');
     if (!listEl) return;
@@ -5342,20 +5109,29 @@
     if (document.getElementById('prodStatSoldInstallment')) document.getElementById('prodStatSoldInstallment').textContent = soldInstCount;
     if (document.getElementById('prodStatSoldCash')) document.getElementById('prodStatSoldCash').textContent = soldCashCount;
 
+    // Populate datalist of unique product names
     const dl = document.getElementById('existingProductNamesList');
     if (dl) {
       const uniqueNames = Array.from(new Set(all.map(p => p.name).filter(Boolean)));
       dl.innerHTML = uniqueNames.map(n => `<option value="${n.replace(/"/g, '&quot;')}"></option>`).join('');
     }
 
-    const filtered = getFilteredProductsList();
+    const q = ((document.getElementById('productsSearchInput') && document.getElementById('productsSearchInput').value) || '').trim().toLowerCase();
+    const filtered = all.filter(p => {
+      if (productsFilter !== 'all' && p.status !== productsFilter) return false;
+      if (q) {
+        const hay = `${p.name} ${p.serial} ${p.soldTo || ''} ${p.note || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
 
     if (document.getElementById('productsFilteredCountBadge')) {
       document.getElementById('productsFilteredCountBadge').textContent = filtered.length + ' قطعة';
     }
 
     if (filtered.length === 0) {
-      listEl.innerHTML = `<div style="text-align:center;color:var(--muted);padding:24px;font-size:13px;">لا توجد منتجات مطابقة في هذا القسم.</div>`;
+      listEl.innerHTML = `<div style="text-align:center;color:var(--muted);padding:24px;font-size:13px;">لا توجد منتجات في هذا التصنيف.</div>`;
       return;
     }
 
@@ -5373,11 +5149,8 @@
         <div style="padding:11px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;background:var(--bg);">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
             <div>
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                <span style="font-weight:800;font-size:14px;">${p.name}</span>
-                ${getCategoryBadgeHtml(p.category || 'appliances')}
-              </div>
-              <div style="font-size:12px;font-family:monospace;color:var(--primary);font-weight:700;margin-top:3px;">S/N: ${p.serial}</div>
+              <div style="font-weight:800;font-size:14px;">${p.name}</div>
+              <div style="font-size:12px;font-family:monospace;color:var(--primary);font-weight:700;margin-top:2px;">QR / S/N: ${p.serial}</div>
               <div style="font-size:12px;color:var(--muted);margin-top:3px;">
                 ${costLine}<span>سعر الكاش: <b style="color:var(--text);">${(Number(p.price) || 0).toLocaleString()} ج.م</b></span>
               </div>
@@ -5385,14 +5158,13 @@
             </div>
             <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
               ${statusBadge}
-              <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
-                <button type="button" class="btn btn-outline btn-sm" style="padding:4px 7px;font-size:11px;" onclick="openBarcodePrintSingle('${p.id}')" title="طباعة ملصق باركود">🏷️</button>
-                ${p.status === 'available' ? `
+              ${p.status === 'available' ? `
+                <div style="display:flex;gap:4px;">
                   <button type="button" class="btn btn-success btn-sm" style="padding:4px 8px;font-size:11px;" onclick="quickSellProductCash('${p.serial}')">كاش</button>
                   <button type="button" class="btn btn-primary btn-sm" style="padding:4px 8px;font-size:11px;" onclick="quickSellProductInstallment('${p.serial}')">قسط</button>
                   ${canSeeCost ? `<button type="button" class="btn btn-outline btn-sm" style="padding:4px 7px;font-size:11px;" onclick="deleteProductItem('${p.id}')">🗑️</button>` : ''}
-                ` : ''}
-              </div>
+                </div>
+              ` : ''}
             </div>
           </div>
         </div>
@@ -5400,216 +5172,10 @@
     }).join('');
   }
 
-  // ==========================================
-  // BULK PERCENTAGE PRICE UPDATE (% زيادة أو تخفيض)
-  // ==========================================
-  function openBulkPriceModal() {
-    document.getElementById('bulkPricePercent').value = '';
-    document.getElementById('bulkPriceModal').classList.remove('hidden');
-  }
-
-  function closeBulkPriceModal() {
-    document.getElementById('bulkPriceModal').classList.add('hidden');
-  }
-
-  function roundToStep(val, step) {
-    if (!step || step <= 1) return Math.round(val);
-    return Math.round(val / step) * step;
-  }
-
-  function applyBulkPriceChange() {
-    const cat = document.getElementById('bulkPriceCategory').value;
-    const dir = document.getElementById('bulkPriceDirection').value;
-    const pct = parseFloat(document.getElementById('bulkPricePercent').value);
-    const targetField = document.getElementById('bulkPriceTargetField').value;
-    const roundStep = parseInt(document.getElementById('bulkPriceRounding').value, 10) || 1;
-
-    if (!pct || pct <= 0) return showToast('⚠️ أدخل نسبة مئوية صحيحة أكبر من 0');
-
-    const factor = dir === 'increase' ? (1 + pct / 100) : Math.max(0.01, (1 - pct / 100));
-    let updatedCount = 0;
-
-    (state.products || []).forEach(p => {
-      if (p.status !== 'available') return;
-      const pCat = p.category || 'appliances';
-      if (cat !== 'all' && pCat !== cat) return;
-
-      if (p.price) {
-        p.price = roundToStep((Number(p.price) || 0) * factor, roundStep);
-      }
-      if (targetField === 'both' && p.costPrice) {
-        p.costPrice = roundToStep((Number(p.costPrice) || 0) * factor, roundStep);
-      }
-      updatedCount++;
-    });
-
-    if (updatedCount === 0) {
-      return showToast('⚠️ لا توجد منتجات متاحة في هذا القسم لتعديل أسعارها');
-    }
-
-    const catLabel = cat === 'all' ? 'جميع الأقسام' : (PRODUCT_CATEGORIES[cat] ? PRODUCT_CATEGORIES[cat].label : cat);
-    const dirLabel = dir === 'increase' ? `زيادة ${pct}%` : `تخفيض ${pct}%`;
-    logActivity(
-      'edit',
-      `تعديل أسعار المخزون (${dirLabel})`,
-      `القسم: ${catLabel} • عدد القطع المحدثة: ${updatedCount} قطعة`,
-      0,
-      '',
-      ''
-    );
-
-    persistLocal(true);
-    syncWithCloud(false, true);
-    closeBulkPriceModal();
-    renderProductsTab();
-    refreshStockDropdowns();
-    showToast(`✅ تم تحديث أسعار (${updatedCount}) قطعة بنسبة ${dirLabel}`);
-  }
-
-  // ==========================================
-  // THERMAL BARCODE LABEL GENERATOR (Code 128 SVG) & PRINTER
-  // ==========================================
-  const CODE128_PATTERNS = [
-    "212222","222122","222221","121223","121322","131222","122213","122312","132212","221213",
-    "221312","231212","112232","122132","122231","113222","123122","123221","223211","221132",
-    "221231","213212","223112","312131","311222","321122","321221","312212","322112","322211",
-    "212123","212321","232121","111323","131123","131321","112313","132113","132311","211313",
-    "231113","231311","112133","112331","132131","113123","113321","133121","313121","211331",
-    "231131","213113","213311","213131","311123","311321","331121","312113","312311","332111",
-    "314111","221411","431111","111224","111422","121124","121421","141122","141221","112214",
-    "112412","122114","122411","142112","142211","241211","221114","413111","241112","134111",
-    "111242","121142","121241","114212","124112","124211","411212","421112","421211","212141",
-    "214121","412121","111143","111341","131141","114113","114311","411113","411311","113141",
-    "114131","311141","411131","211412","211214","211232","2331112"
-  ];
-
-  function buildCode128Svg(text, heightPx = 34) {
-    const clean = String(text || '0000').replace(/[^ -~]/g, '') || '0000';
-    const codes = [104]; // Start Code B
-    let checksum = 104;
-    for (let i = 0; i < clean.length; i++) {
-      const val = clean.charCodeAt(i) - 32;
-      if (val >= 0 && val < 95) {
-        codes.push(val);
-        checksum += val * (i + 1);
-      }
-    }
-    codes.push(checksum % 103);
-    codes.push(106); // Stop
-
-    let bars = '';
-    let x = 4;
-    codes.forEach(c => {
-      const pat = CODE128_PATTERNS[c] || CODE128_PATTERNS[0];
-      for (let j = 0; j < pat.length; j++) {
-        const w = parseInt(pat[j], 10);
-        if (j % 2 === 0) {
-          bars += `<rect x="${x}" y="0" width="${w}" height="${heightPx}" fill="#000"/>`;
-        }
-        x += w;
-      }
-    });
-    const totalW = x + 4;
-    return `<svg viewBox="0 0 ${totalW} ${heightPx}" style="width:100%;max-width:170px;height:${heightPx}px;display:block;margin:0 auto;" preserveAspectRatio="none">${bars}</svg>`;
-  }
-
-  function openBarcodePrintSingle(productId) {
-    const p = (state.products || []).find(x => x.id === productId);
-    if (!p) return;
-    currentBarcodeItems = [p];
-    renderBarcodePreview();
-    document.getElementById('barcodePrintModal').classList.remove('hidden');
-  }
-
-  function openBarcodePrintForFiltered() {
-    const list = getFilteredProductsList();
-    if (list.length === 0) return showToast('⚠️ لا توجد منتجات معروضة لطباعة ملصقاتها');
-    currentBarcodeItems = list.slice(0, 100);
-    renderBarcodePreview();
-    document.getElementById('barcodePrintModal').classList.remove('hidden');
-  }
-
-  function closeBarcodeModal() {
-    document.getElementById('barcodePrintModal').classList.add('hidden');
-  }
-
-  function renderBarcodePreview() {
-    const area = document.getElementById('barcodePreviewArea');
-    if (!area) return;
-    const size = document.getElementById('barcodeLabelSize').value;
-    const showPrice = document.getElementById('barcodeShowPrice').value === 'yes';
-
-    const dims = {
-      '50x30': { w: '188px', h: '112px', bh: 32 },
-      '40x25': { w: '152px', h: '94px', bh: 26 },
-      '58x40': { w: '218px', h: '148px', bh: 42 }
-    }[size] || { w: '188px', h: '112px', bh: 32 };
-
-    area.innerHTML = currentBarcodeItems.map(p => `
-      <div class="barcode-label-card" style="width:${dims.w};min-height:${dims.h};">
-        <div class="lbl-store">PURE STORE</div>
-        <div class="lbl-name">${p.name}</div>
-        ${buildCode128Svg(p.serial, dims.bh)}
-        <div class="lbl-serial">${p.serial}</div>
-        ${showPrice ? `<div class="lbl-price">${(Number(p.price) || 0).toLocaleString()} ج.م</div>` : ''}
-      </div>
-    `).join('');
-  }
-
-  function printBarcodeLabelsNow() {
-    const size = document.getElementById('barcodeLabelSize').value;
-    const showPrice = document.getElementById('barcodeShowPrice').value === 'yes';
-    const pageCss = {
-      '50x30': { w: '50mm', h: '30mm', bh: 30 },
-      '40x25': { w: '40mm', h: '25mm', bh: 24 },
-      '58x40': { w: '58mm', h: '40mm', bh: 40 }
-    }[size] || { w: '50mm', h: '30mm', bh: 30 };
-
-    const labelsHtml = currentBarcodeItems.map(p => `
-      <div class="label">
-        <div class="store">PURE STORE</div>
-        <div class="name">${p.name}</div>
-        <div class="bc">${buildCode128Svg(p.serial, pageCss.bh)}</div>
-        <div class="sn">${p.serial}</div>
-        ${showPrice ? `<div class="pr">${(Number(p.price) || 0).toLocaleString()} ج.م</div>` : ''}
-      </div>
-    `).join('');
-
-    const win = window.open('', '_blank', 'width=450,height=600');
-    win.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>طباعة باركود - Pure Store</title>
-      <style>
-        @page { size: ${pageCss.w} ${pageCss.h}; margin: 0; }
-        body { margin: 0; padding: 0; font-family: Arial, sans-serif; background: #fff; color: #000; }
-        .label {
-          width: ${pageCss.w};
-          height: ${pageCss.h};
-          box-sizing: border-box;
-          padding: 1.5mm 2mm;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          text-align: center;
-          page-break-after: always;
-          overflow: hidden;
-        }
-        .store { font-size: 7.5pt; font-weight: 800; letter-spacing: 0.5px; }
-        .name { font-size: 8pt; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; margin: 0.5mm 0; }
-        .bc { width: 92%; }
-        .sn { font-family: monospace; font-size: 7.5pt; font-weight: 700; letter-spacing: 0.8px; }
-        .pr { font-size: 8.5pt; font-weight: 800; }
-      </style>
-    </head><body>${labelsHtml}<script>window.onload=function(){window.print();setTimeout(()=>window.close(),400);};<\/script></body></html>`);
-    win.document.close();
-  }
-
   function refreshStockDropdowns() {
     const avail = (state.products || []).filter(p => p.status === 'available');
     const opts = `<option value="">-- اختر من المخزن (${avail.length} متاح) --</option>` +
-      avail.map(p => {
-        const cIcon = (PRODUCT_CATEGORIES[p.category || 'appliances'] || {}).icon || '📦';
-        return `<option value="${p.serial}">${cIcon} ${p.name} [${p.serial}] — ${(Number(p.price) || 0).toLocaleString()} ج.م</option>`;
-      }).join('');
+      avail.map(p => `<option value="${p.serial}">${p.name} [${p.serial}] — ${(Number(p.price) || 0).toLocaleString()} ج.م</option>`).join('');
 
     const dd1 = document.getElementById('contractStockDropdown');
     if (dd1) dd1.innerHTML = opts;
@@ -5631,6 +5197,7 @@
       return showToast(`⚠️ هذا المنتج مباع مسبقاً (${item.soldTo || ''})`);
     }
 
+    // Check if already added in current contract rows
     let alreadyAdded = false;
     document.querySelectorAll('.product-row').forEach(r => {
       const sInp = r.querySelector('.p-serial');
@@ -5638,6 +5205,7 @@
     });
     if (alreadyAdded) return showToast('⚠️ هذا السيريال مضاف بالفعل في العقد الحالي');
 
+    // Remove empty initial row if present
     const rows = document.querySelectorAll('.product-row');
     if (rows.length === 1) {
       const firstName = rows[0].querySelector('.p-name').value.trim();
@@ -5753,7 +5321,7 @@
       clientName: clientName,
       clientPhone: clientPhone,
       payMethod: payMethod,
-      items: cashSaleCart.map(it => ({ name: it.name, serial: it.serial, price: Number(it.price) || 0, costPrice: Number(it.costPrice) || 0 })),
+      items: cashSaleCart.map(it => ({ name: it.name, serial: it.serial, category: it.category || 'appliances', price: Number(it.price) || 0, costPrice: Number(it.costPrice) || 0 })),
       totalAmount: totalAmount,
       costTotal: costTotal,
       profit: profit,
@@ -5817,7 +5385,7 @@
     yearSel.value = sortedYears.includes(prevSelectedYear) ? prevSelectedYear : currentYear;
 
     const targetYear = yearSel.value;
-    const targetMonth = monthSel.value;
+    const targetMonth = monthSel.value; // 'all' or '01'..'12'
 
     const monthsNames = {
       '01': 'يناير', '02': 'فبراير', '03': 'مارس', '04': 'أبريل',
@@ -5830,6 +5398,7 @@
       monthlyStats[m] = { cashRev: 0, instRev: 0, instInterest: 0, cost: 0, profit: 0 };
     });
 
+    // 1. Aggregate Cash Sales
     (state.cashSales || []).forEach(cs => {
       const d = String(cs.date || '');
       if (!d.startsWith(targetYear)) return;
@@ -5842,6 +5411,7 @@
       monthlyStats[m].profit += (rev - cost);
     });
 
+    // 2. Aggregate Installment Contracts
     (state.contracts || []).forEach(c => {
       const d = String(c.contractDate || '');
       if (!d.startsWith(targetYear)) return;
@@ -5885,6 +5455,244 @@
     document.getElementById('profGrossVal').textContent = sumProfit.toLocaleString();
     document.getElementById('profInterestVal').textContent = sumInterest.toLocaleString();
   }
+
+
+  // ==========================================
+  // CAMERAS PARTNER (50/50) PROFIT SHARE & SETTLEMENT LEDGER
+  // ==========================================
+  function getCameraPartnerPayouts() {
+    state.settings = state.settings || {};
+    if (!Array.isArray(state.settings.cameraPartnerPayouts)) {
+      state.settings.cameraPartnerPayouts = [];
+    }
+    return state.settings.cameraPartnerPayouts;
+  }
+
+  function isCameraItem(item) {
+    if (!item) return false;
+    if (item.category === 'cameras') return true;
+    const stockMatch = (state.products || []).find(p =>
+      (item.stockId && p.id === item.stockId) ||
+      (item.serial && p.serial && String(p.serial).toLowerCase() === String(item.serial).toLowerCase())
+    );
+    if (stockMatch && stockMatch.category === 'cameras') return true;
+    return false;
+  }
+
+  function computeCameraPartnerData(targetYear, targetMonth) {
+    const entries = [];
+    let totalGoodsProfit = 0;
+    let totalPartnerShare = 0;
+    let totalManagerShare = 0;
+
+    // 1. Cash sales containing cameras
+    (state.cashSales || []).forEach(cs => {
+      const d = String(cs.date || '');
+      if (targetYear && !d.startsWith(targetYear)) return;
+      if (targetMonth && targetMonth !== 'all' && d.slice(5, 7) !== targetMonth) return;
+
+      const camItems = (cs.items || []).filter(isCameraItem);
+      if (camItems.length === 0) return;
+
+      let goodsProfit = 0;
+      camItems.forEach(it => {
+        goodsProfit += ((Number(it.price) || 0) - (Number(it.costPrice) || 0));
+      });
+      const partnerHalf = goodsProfit * 0.5;
+      const managerHalf = goodsProfit * 0.5;
+
+      totalGoodsProfit += goodsProfit;
+      totalPartnerShare += partnerHalf;
+      totalManagerShare += managerHalf;
+
+      entries.push({
+        date: d,
+        title: `${cs.clientName || 'عميل نقدي'} — ${camItems.map(x => x.name).join(' + ')}`,
+        type: 'كاش',
+        goodsProfit: goodsProfit,
+        partnerShare: partnerHalf,
+        managerShare: managerHalf,
+        instInterest: 0
+      });
+    });
+
+    // 2. Installment contracts containing cameras
+    // Rule: Goods profit (cash price - cost) is split 50/50; installment interest belongs 100% to manager.
+    (state.contracts || []).forEach(c => {
+      const d = String(c.contractDate || '');
+      if (targetYear && !d.startsWith(targetYear)) return;
+      if (targetMonth && targetMonth !== 'all' && d.slice(5, 7) !== targetMonth) return;
+
+      const allProds = c.products || [];
+      const camItems = allProds.filter(isCameraItem);
+      if (camItems.length === 0) return;
+
+      let camCashTotal = 0;
+      let camCostTotal = 0;
+      camItems.forEach(it => {
+        camCashTotal += (Number(it.price) || 0);
+        camCostTotal += (Number(it.costPrice) || 0);
+      });
+
+      const contractCashTotal = Number(c.cashTotal) || allProds.reduce((s, p) => s + (Number(p.price) || 0), 0) || camCashTotal;
+      const contractTotalWithInt = Number(c.totalAmount) || contractCashTotal;
+      const totalContractInterest = Math.max(0, contractTotalWithInt - contractCashTotal);
+      const camRatio = contractCashTotal > 0 ? Math.min(1, camCashTotal / contractCashTotal) : 1;
+      const camInstInterest = Math.round(totalContractInterest * camRatio);
+
+      const goodsProfit = camCashTotal - camCostTotal;
+      const partnerHalf = goodsProfit * 0.5;
+      const managerShare = (goodsProfit * 0.5) + camInstInterest;
+
+      totalGoodsProfit += goodsProfit;
+      totalPartnerShare += partnerHalf;
+      totalManagerShare += managerShare;
+
+      entries.push({
+        date: d,
+        title: `${c.clientName || ''} — ${camItems.map(x => x.name).join(' + ')}`,
+        type: 'تقسيط',
+        goodsProfit: goodsProfit,
+        partnerShare: partnerHalf,
+        managerShare: managerShare,
+        instInterest: camInstInterest
+      });
+    });
+
+    entries.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    return { entries, totalGoodsProfit, totalPartnerShare, totalManagerShare };
+  }
+
+  function renderCameraPartnerReport() {
+    const yearSel = document.getElementById('camPartnerYearSelect');
+    const monthSel = document.getElementById('camPartnerMonthSelect');
+    if (!yearSel || !monthSel) return;
+
+    const currentYear = String(new Date().getFullYear());
+    const yearsSet = new Set([currentYear]);
+    (state.contracts || []).forEach(c => { if (c.contractDate) yearsSet.add(String(c.contractDate).slice(0, 4)); });
+    (state.cashSales || []).forEach(cs => { if (cs.date) yearsSet.add(String(cs.date).slice(0, 4)); });
+
+    const prevYear = yearSel.value || currentYear;
+    const sortedYears = Array.from(yearsSet).sort((a, b) => b.localeCompare(a));
+    yearSel.innerHTML = sortedYears.map(y => `<option value="${y}">${y}</option>`).join('');
+    yearSel.value = sortedYears.includes(prevYear) ? prevYear : currentYear;
+
+    const targetYear = yearSel.value;
+    const targetMonth = monthSel.value;
+
+    const data = computeCameraPartnerData(targetYear, targetMonth);
+    const allTimeData = computeCameraPartnerData('', 'all');
+    const payouts = getCameraPartnerPayouts();
+    const totalPaidOut = payouts.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    const remainingBalance = allTimeData.totalPartnerShare - totalPaidOut;
+
+    document.getElementById('camGoodsProfitVal').textContent = Math.round(data.totalGoodsProfit).toLocaleString();
+    document.getElementById('camPartnerShareVal').textContent = Math.round(data.totalPartnerShare).toLocaleString();
+    document.getElementById('camManagerTotalVal').textContent = Math.round(data.totalManagerShare).toLocaleString();
+    const balEl = document.getElementById('camPartnerBalanceVal');
+    balEl.textContent = Math.round(remainingBalance).toLocaleString();
+    balEl.style.color = remainingBalance > 0 ? 'var(--warning)' : 'var(--accent)';
+
+    const tbody = document.getElementById('camPartnerSalesBody');
+    if (data.entries.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px;">لا توجد مبيعات مسجلة في قسم كاميرات المراقبة خلال هذه الفترة.</td></tr>`;
+    } else {
+      tbody.innerHTML = data.entries.map(e => `
+        <tr>
+          <td style="white-space:nowrap;">${formatDateDMY(e.date)}</td>
+          <td style="font-weight:700;">${e.title}</td>
+          <td style="text-align:center;">
+            <span class="badge ${e.type === 'كاش' ? 'badge-ok' : 'badge-info'}">${e.type}</span>
+          </td>
+          <td style="text-align:center;font-weight:700;">${Math.round(e.goodsProfit).toLocaleString()} ج.م</td>
+          <td style="text-align:center;font-weight:800;color:var(--accent);">${Math.round(e.partnerShare).toLocaleString()} ج.م</td>
+          <td style="text-align:left;font-weight:800;color:#8b5cf6;">
+            ${Math.round(e.managerShare).toLocaleString()} ج.م
+            ${e.instInterest > 0 ? `<div style="font-size:10px;color:var(--muted);font-weight:600;">(منها ${Math.round(e.instInterest).toLocaleString()} فائدة قسط)</div>` : ''}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    const payoutsEl = document.getElementById('camPartnerPayoutsList');
+    if (payouts.length === 0) {
+      payoutsEl.innerHTML = `<div style="text-align:center;color:var(--muted);padding:10px;font-size:12px;">لم يتم تسجيل أي دفعات مسحوبة للشريك بعد.</div>`;
+    } else {
+      payoutsEl.innerHTML = payouts.map((p, idx) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:10px;margin-bottom:6px;font-size:12.5px;">
+          <div>
+            <b>${(Number(p.amount) || 0).toLocaleString()} ج.م</b> — <span>${p.note || 'دفعة أرباح'}</span>
+            <span style="color:var(--muted);font-size:11px;margin-right:6px;">(${formatDateDMY(p.date)})</span>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" style="padding:3px 7px;font-size:11px;" onclick="deleteCameraPartnerPayout(${idx})">🗑️</button>
+        </div>
+      `).join('');
+    }
+  }
+
+  function addCameraPartnerPayout() {
+    const amt = parseFloat(document.getElementById('camPayoutAmount').value);
+    const note = (document.getElementById('camPayoutNote').value || '').trim() || 'تسوية أرباح كاميرات المراقبة';
+    if (!amt || amt <= 0) return showToast('⚠️ أدخل مبلغاً صحيحاً');
+
+    const payouts = getCameraPartnerPayouts();
+    const todayStr = new Date().toISOString().split('T')[0];
+    payouts.unshift({
+      id: 'PAY_' + Date.now(),
+      date: todayStr,
+      amount: amt,
+      note: note
+    });
+
+    document.getElementById('camPayoutAmount').value = '';
+    document.getElementById('camPayoutNote').value = '';
+
+    logActivity('expense', `تسوية أرباح شريك الكاميرات: ${amt.toLocaleString()} ج.م`, note, amt, 'شريك الكاميرات', '');
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderCameraPartnerReport();
+    showToast(`✅ تم تسجيل تسليم ${amt.toLocaleString()} ج.م للشريك`);
+  }
+
+  function deleteCameraPartnerPayout(idx) {
+    if (!confirm('هل تريد حذف سجل هذه الدفعة؟')) return;
+    const payouts = getCameraPartnerPayouts();
+    payouts.splice(idx, 1);
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderCameraPartnerReport();
+    showToast('🗑️ تم حذف الدفعة');
+  }
+
+  function shareCameraPartnerWhatsApp() {
+    const yearSel = document.getElementById('camPartnerYearSelect');
+    const monthSel = document.getElementById('camPartnerMonthSelect');
+    const targetYear = yearSel ? yearSel.value : String(new Date().getFullYear());
+    const targetMonth = monthSel ? monthSel.value : 'all';
+
+    const data = computeCameraPartnerData(targetYear, targetMonth);
+    const allTimeData = computeCameraPartnerData('', 'all');
+    const totalPaidOut = getCameraPartnerPayouts().reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    const remainingBalance = allTimeData.totalPartnerShare - totalPaidOut;
+
+    const periodLabel = targetMonth === 'all' ? `سنة ${targetYear}` : `شهر ${targetMonth}/${targetYear}`;
+    const lines = [
+      `كشف حساب شراكة قسم كاميرات المراقبة (50% / 50%) 📹`,
+      `*Pure Store* — الفترة: ${periodLabel}`,
+      `━━━━━━━━━━━━━━`,
+      `📊 إجمالي ربح البضاعة (الفترة): ${Math.round(data.totalGoodsProfit).toLocaleString()} ج.م`,
+      `🤝 نصيبك (50% من ربح البضاعة): ${Math.round(data.totalPartnerShare).toLocaleString()} ج.م`,
+      `━━━━━━━━━━━━━━`,
+      `💰 إجمالي أرباحك الكلية: ${Math.round(allTimeData.totalPartnerShare).toLocaleString()} ج.م`,
+      `💸 إجمالي المبالغ المستلمة: ${Math.round(totalPaidOut).toLocaleString()} ج.م`,
+      `✅ المتبقي المستحق لك: ${Math.round(remainingBalance).toLocaleString()} ج.م`
+    ].join('\n');
+
+    const url = 'https://wa.me/?text=' + encodeURIComponent(lines);
+    window.open(url, '_blank');
+  }
+
 </script>
 </body>
 </html>
