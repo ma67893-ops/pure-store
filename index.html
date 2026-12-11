@@ -1132,6 +1132,9 @@
               <select id="pNewCategory">
                 <option value="appliances">🔌 أجهزة كهربائية</option>
                 <option value="mobiles">📱 موبايلات</option>
+                <option value="electrical_tools">⚡ أدوات كهرباء</option>
+                <option value="satellite">📡 دش وأقمار صناعية</option>
+                <option value="network">🌐 شبكات (Network)</option>
                 <option value="cameras">📹 كاميرات مراقبة (شراكة 50/50)</option>
                 <option value="accessories">🎧 إكسسوارات</option>
               </select>
@@ -2478,6 +2481,9 @@
         <select class="p-category" onchange="this.closest('.product-row').dataset.category=this.value" style="margin-bottom:0;font-size:12px;padding:7px 8px;">
           <option value="appliances" ${pCat==='appliances'?'selected':''}>🔌 أجهزة كهربائية</option>
           <option value="mobiles" ${pCat==='mobiles'?'selected':''}>📱 موبايلات</option>
+          <option value="electrical_tools" ${pCat==='electrical_tools'?'selected':''}>⚡ أدوات كهرباء</option>
+          <option value="satellite" ${pCat==='satellite'?'selected':''}>📡 دش وأقمار صناعية</option>
+          <option value="network" ${pCat==='network'?'selected':''}>🌐 شبكات (Network)</option>
           <option value="cameras" ${pCat==='cameras'?'selected':''}>📹 كاميرات مراقبة (شراكة 50/50)</option>
           <option value="accessories" ${pCat==='accessories'?'selected':''}>🎧 إكسسوارات</option>
         </select>
@@ -5370,6 +5376,19 @@
     showToast('🗑️ تم حذف المنتج');
   }
 
+  function getProductCategoryLabel(cat) {
+    const map = {
+      appliances: '🔌 أجهزة كهربائية',
+      mobiles: '📱 موبايلات',
+      electrical_tools: '⚡ أدوات كهرباء',
+      satellite: '📡 دش وأقمار صناعية',
+      network: '🌐 شبكات (Network)',
+      cameras: '📹 كاميرات مراقبة',
+      accessories: '🎧 إكسسوارات'
+    };
+    return map[cat] || '🔌 أجهزة كهربائية';
+  }
+
   function renderProductsTab() {
     const listEl = document.getElementById('productsInventoryList');
     if (!listEl) return;
@@ -5425,7 +5444,7 @@
         <div style="padding:11px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;background:var(--bg);">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
             <div>
-              <div style="font-weight:800;font-size:14px;">${p.name}</div>
+              <div style="font-weight:800;font-size:14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>${p.name}</span><span class="badge badge-info" style="font-size:10.5px;">${getProductCategoryLabel(p.category)}</span></div>
               <div style="font-size:12px;font-family:monospace;color:var(--primary);font-weight:700;margin-top:2px;">QR / S/N: ${p.serial}</div>
               <div style="font-size:12px;color:var(--muted);margin-top:3px;">
                 ${costLine}<span>سعر الكاش: <b style="color:var(--text);">${(Number(p.price) || 0).toLocaleString()} ج.م</b></span>
