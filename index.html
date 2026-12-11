@@ -722,6 +722,7 @@
   <symbol id="ic-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
   <symbol id="ic-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></symbol>
   <symbol id="ic-qr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></symbol>
+  <symbol id="ic-card" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/></symbol>
   <symbol id="ic-trending" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></symbol>
 </svg>
 
@@ -1667,6 +1668,129 @@
       </div>
     </div>
 
+    <!-- TAB 2.8: Flexible Internet Recharge Cards (كروت الإنترنت المرنة) -->
+    <div id="tab-netcards" class="tab-view hidden">
+      <!-- Top Summary Stats -->
+      <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);">
+        <div class="stat-box">
+          <div class="val" id="ncStatStockCount" style="color:var(--primary);">0</div>
+          <div class="lbl">إجمالي الكروت بالدرج</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" id="ncStatStockValue" style="color:var(--muted);">0</div>
+          <div class="lbl">قيمة المخزون بسعر البيع (ج.م)</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" id="ncStatTodaySales" style="color:var(--accent);">0</div>
+          <div class="lbl">مبيعات الكروت اليوم (ج.م)</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" id="ncStatTodayProfit" style="color:#8b5cf6;">0</div>
+          <div class="lbl">صافي عمولتك اليوم (ج.م)</div>
+        </div>
+      </div>
+
+      <!-- Quick POS Sale Grid -->
+      <div class="card" style="border-top:3px solid var(--accent);">
+        <div class="card-title">
+          <span class="title-with-ic">
+            <span class="title-ic-badge green"><svg class="svg-ic"><use href="#ic-card"></use></svg></span>
+            <span>💳 بيع كارت إنترنت سريع (POS)</span>
+          </span>
+          <span class="badge badge-info" id="ncCurrentCommBadge">نسبة العمولة: 3%</span>
+        </div>
+
+        <div class="row-2" style="margin-bottom:10px;">
+          <div>
+            <label>الكمية المباعة</label>
+            <input type="number" id="ncSaleQty" value="1" min="1" inputmode="numeric" style="margin-bottom:0;font-weight:800;" />
+          </div>
+          <div>
+            <label>طريقة الدفع</label>
+            <select id="ncSalePayMethod" style="margin-bottom:0;">
+              <option value="cash">💵 كاش بالدرج</option>
+              <option value="instapay">📲 إنستاباي</option>
+              <option value="wallet">📱 محفظة إلكترونية</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">
+          اضغط على الفئة لتسجيل البيع وخصم الرصيد من الدرج فوراً:
+        </div>
+        <div id="ncQuickSellGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px;"></div>
+      </div>
+
+      <!-- Admin-only: Dynamic Price/Category Management & Stock Top-Up -->
+      <div id="ncAdminManageSection" class="new-contract-grid">
+        <!-- Stock Top-up -->
+        <div class="card" style="border-top:3px solid var(--primary);">
+          <div class="card-title">
+            <span>📥 إضافة رصيد كروت (الوارد للدرج)</span>
+          </div>
+          <label>اختر الفئة</label>
+          <select id="ncRestockTierSelect"></select>
+          <div class="row-2">
+            <div>
+              <label>عدد الكروت الواردة</label>
+              <input type="number" id="ncRestockQty" min="1" placeholder="مثلاً: 50" inputmode="numeric" />
+            </div>
+            <div>
+              <label>ملاحظة (اختياري)</label>
+              <input type="text" id="ncRestockNote" placeholder="مثلاً: دفعة المندوب" />
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="restockNetCardTier()">+ إضافة للرصيد المتاح</button>
+        </div>
+
+        <!-- Dynamic Tiers & Commission Rate Settings -->
+        <div class="card" style="border-top:3px solid #8b5cf6;">
+          <div class="card-title">
+            <span>⚙️ تعديل الأسعار ونسبة العمولة (مرن 100%)</span>
+          </div>
+
+          <div style="background:var(--bg);padding:10px 12px;border-radius:12px;border:1px solid var(--border);margin-bottom:12px;">
+            <label style="color:var(--primary);font-weight:800;">نسبة عمولتك / ربحك في الكروت (%)</label>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input type="number" id="ncAdminCommInput" step="0.1" min="0" max="100" style="margin-bottom:0;font-weight:800;" />
+              <button type="button" class="btn btn-success btn-sm" onclick="saveNetCardsCommission()">حفظ النسبة</button>
+            </div>
+            <div style="font-size:11px;color:var(--muted);margin-top:4px;">
+              * المبيعات السابقة تحتفظ بالسعر ونسبة العمولة القديمة تلقائياً عند تغيير الأسعار.
+            </div>
+          </div>
+
+          <div style="font-weight:800;font-size:13px;margin-bottom:6px;">قائمة الفئات والأسعار الحالية (تعديل فوري):</div>
+          <div id="ncAdminTiersList" style="margin-bottom:12px;"></div>
+
+          <div style="background:var(--bg);padding:10px;border-radius:12px;border:1px dashed var(--border);">
+            <div style="font-weight:800;font-size:12.5px;margin-bottom:6px;">➕ إضافة فئة كارت جديدة:</div>
+            <div class="row-2" style="margin-bottom:6px;">
+              <input type="text" id="ncNewTierName" placeholder="اسم الفئة (مثلاً: كارت فكة / باقة 300)" style="margin-bottom:0;" />
+              <input type="number" id="ncNewTierPrice" placeholder="سعر البيع (ج.م)" inputmode="numeric" style="margin-bottom:0;" />
+            </div>
+            <div style="display:flex;gap:8px;">
+              <input type="number" id="ncNewTierStock" placeholder="الرصيد الافتتاحي بالدرج" inputmode="numeric" style="margin-bottom:0;" />
+              <button type="button" class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="addNewNetCardTier()">+ إضافة الفئة</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sales Log & Monthly/Overall Profit Summary -->
+      <div class="card" style="margin-top:14px;">
+        <div class="card-title">
+          <span>🧾 سجل مبيعات كروت الإنترنت</span>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="date" id="ncLogDateFilter" onchange="renderNetCardsTab()" style="margin-bottom:0;padding:5px 10px;font-size:12.5px;" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('ncLogDateFilter').value='';renderNetCardsTab();">الكل</button>
+          </div>
+        </div>
+        <div id="ncSalesSummaryBar" style="background:var(--bg);padding:10px 12px;border-radius:10px;margin-bottom:10px;font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;"></div>
+        <div id="ncSalesHistoryList" style="max-height:360px;overflow-y:auto;"></div>
+      </div>
+    </div>
+
     <!-- TAB 5: Statistics & Settings -->
     <div id="tab-stats" class="tab-view hidden">
       <div class="stat-grid">
@@ -1847,6 +1971,10 @@
         <button type="button" class="icon-btn" onclick="closeMobileMoreMenu()">✕ إغلاق</button>
       </div>
       <div class="mobile-more-grid">
+        <button type="button" class="more-menu-btn" data-more-tab="netcards" onclick="selectFromMobileMore('netcards')">
+          <span class="more-menu-ico" style="background:rgba(16,185,129,0.14);color:var(--accent);"><svg class="svg-ic"><use href="#ic-card"></use></svg></span>
+          <span>كروت الإنترنت</span>
+        </button>
         <button type="button" class="more-menu-btn" data-more-tab="products" onclick="selectFromMobileMore('products')">
           <span class="more-menu-ico" style="background:rgba(14,165,233,0.14);color:var(--primary);"><svg class="svg-ic"><use href="#ic-qr"></use></svg></span>
           <span>المنتجات والمخزن</span>
@@ -1905,6 +2033,9 @@
     </button>
 
     <!-- PC Sidebar full tabs -->
+    <button class="nav-item perm-collect-tab pc-only-nav" data-tab="netcards" onclick="switchTab('netcards', this)">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-card"></use></svg></span><span class="nav-label-txt">كروت الإنترنت</span>
+    </button>
     <button class="nav-item perm-new-contract pc-only-nav" data-tab="products" onclick="switchTab('products', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-qr"></use></svg></span><span class="nav-label-txt">المنتجات والمخزن</span>
     </button>
@@ -2015,7 +2146,18 @@
       storePhone: '01064343259',
       storeInstapay: '',
       storeWallet: '',
-      learnedPayerPhones: {}, 
+      learnedPayerPhones: {},
+      netCardCommissionRate: 3,
+      netCardTiers: [
+        { id: 'NC_80', name: 'كارت 80 ج', price: 80, stock: 0 },
+        { id: 'NC_120', name: 'كارت 120 ج', price: 120, stock: 0 },
+        { id: 'NC_150', name: 'كارت 150 ج', price: 150, stock: 0 },
+        { id: 'NC_200', name: 'كارت 200 ج', price: 200, stock: 0 },
+        { id: 'NC_250', name: 'كارت 250 ج', price: 250, stock: 0 },
+        { id: 'NC_350', name: 'كارت 350 ج', price: 350, stock: 0 }
+      ],
+      netCardSales: [],
+
       adminPin: '0000',
       internalPin: '1234',
       externalPin: '1234',
@@ -2356,8 +2498,8 @@
     document.getElementById('externalNoticeBanner').classList.toggle('hidden', state.role !== 'external');
 
     const validTabs = state.role === 'admin'
-      ? ['contracts', 'incoming', 'new', 'products', 'partner', 'journal', 'assign', 'custody', 'stats']
-      : ['contracts', ...(canCollect ? ['incoming'] : []), ...(canNew ? ['new', 'products'] : [])];
+      ? ['contracts', 'incoming', 'new', 'netcards', 'products', 'partner', 'journal', 'assign', 'custody', 'stats']
+      : ['contracts', ...(canCollect ? ['incoming', 'netcards'] : []), ...(canNew ? ['new', 'products'] : [])];
     const targetTab = validTabs.includes(initialTab) ? initialTab : 'contracts';
     switchTab(targetTab, document.querySelector(`.nav-item[data-tab="${targetTab}"]`));
   }
@@ -2395,7 +2537,7 @@
       const matchedBtn = document.querySelector(`.nav-item[data-tab="${tabName}"]`);
       if (matchedBtn) matchedBtn.classList.add('active');
     }
-    if (['products', 'partner', 'journal', 'assign', 'custody', 'stats'].includes(tabName)) {
+    if (['netcards', 'products', 'partner', 'journal', 'assign', 'custody', 'stats'].includes(tabName)) {
       const moreBtn = document.getElementById('mobileMoreNavBtn');
       if (moreBtn) moreBtn.classList.add('active');
     }
@@ -4160,6 +4302,7 @@
     renderContracts();
     renderIncomingTransfers();
     renderProductsTab();
+    renderNetCardsTab();
     refreshStockDropdowns();
     if (state.role === 'admin') {
       renderDailyJournal();
@@ -5708,6 +5851,20 @@
       monthlyStats[m].profit += (rev - cost);
     });
 
+    // 1.5 Aggregate Internet Cards Commission Profit
+    (state.settings.netCardSales || []).forEach(ns => {
+      const d = String(ns.date || '');
+      if (!d.startsWith(targetYear)) return;
+      const m = d.slice(5, 7);
+      if (!monthlyStats[m]) return;
+      const rev = Number(ns.totalAmount) || 0;
+      const prof = Number(ns.profit) || 0;
+      const cost = Math.max(0, rev - prof);
+      monthlyStats[m].cashRev += rev;
+      monthlyStats[m].cost += cost;
+      monthlyStats[m].profit += prof;
+    });
+
     // 2. Aggregate Installment Contracts
     (state.contracts || []).forEach(c => {
       const d = String(c.contractDate || '');
@@ -5988,6 +6145,290 @@
 
     const url = 'https://wa.me/?text=' + encodeURIComponent(lines);
     window.open(url, '_blank');
+  }
+
+
+  // ==========================================
+  // FLEXIBLE INTERNET RECHARGE CARDS (DYNAMIC TIERS & COMMISSION)
+  // ==========================================
+  function ensureNetCardsState() {
+    state.settings = state.settings || {};
+    if (!Array.isArray(state.settings.netCardTiers) || state.settings.netCardTiers.length === 0) {
+      state.settings.netCardTiers = [
+        { id: 'NC_80', name: 'كارت 80 ج', price: 80, stock: 0 },
+        { id: 'NC_120', name: 'كارت 120 ج', price: 120, stock: 0 },
+        { id: 'NC_150', name: 'كارت 150 ج', price: 150, stock: 0 },
+        { id: 'NC_200', name: 'كارت 200 ج', price: 200, stock: 0 },
+        { id: 'NC_250', name: 'كارت 250 ج', price: 250, stock: 0 },
+        { id: 'NC_350', name: 'كارت 350 ج', price: 350, stock: 0 }
+      ];
+    }
+    if (state.settings.netCardCommissionRate === undefined || state.settings.netCardCommissionRate === null) {
+      state.settings.netCardCommissionRate = 3;
+    }
+    if (!Array.isArray(state.settings.netCardSales)) {
+      state.settings.netCardSales = [];
+    }
+  }
+
+  function renderNetCardsTab() {
+    const gridEl = document.getElementById('ncQuickSellGrid');
+    if (!gridEl) return;
+    ensureNetCardsState();
+
+    const tiers = state.settings.netCardTiers;
+    const commRate = Number(state.settings.netCardCommissionRate) || 0;
+    const sales = state.settings.netCardSales;
+    const todayStr = new Date().toISOString().split('T')[0];
+
+    const badgeEl = document.getElementById('ncCurrentCommBadge');
+    if (badgeEl) badgeEl.textContent = `نسبة العمولة الحالية: ${commRate}%`;
+
+    const commInp = document.getElementById('ncAdminCommInput');
+    if (commInp && document.activeElement !== commInp) commInp.value = commRate;
+
+    // Top stats
+    const totalStockCount = tiers.reduce((s, t) => s + (Number(t.stock) || 0), 0);
+    const totalStockVal = tiers.reduce((s, t) => s + ((Number(t.stock) || 0) * (Number(t.price) || 0)), 0);
+    const todaySalesList = sales.filter(s => s.date === todayStr);
+    const todayRev = todaySalesList.reduce((s, x) => s + (Number(x.totalAmount) || 0), 0);
+    const todayProf = todaySalesList.reduce((s, x) => s + (Number(x.profit) || 0), 0);
+
+    document.getElementById('ncStatStockCount').textContent = totalStockCount.toLocaleString();
+    document.getElementById('ncStatStockValue').textContent = totalStockVal.toLocaleString();
+    document.getElementById('ncStatTodaySales').textContent = todayRev.toLocaleString();
+    document.getElementById('ncStatTodayProfit').textContent = Math.round(todayProf * 100) / 100;
+
+    // Quick Sell Buttons Grid
+    gridEl.innerHTML = tiers.map(t => {
+      const stk = Number(t.stock) || 0;
+      const prc = Number(t.price) || 0;
+      const unitProfit = Math.round((prc * commRate / 100) * 100) / 100;
+      return `
+        <button type="button" onclick="sellNetCardTier('${t.id}')" style="background:var(--bg);border:1.5px solid ${stk > 0 ? 'var(--primary)' : 'var(--border)'};border-radius:14px;padding:12px 10px;text-align:center;cursor:pointer;display:flex;flex-direction:column;gap:4px;align-items:center;transition:transform 0.1s;">
+          <div style="font-size:13px;font-weight:800;color:var(--text);">${t.name}</div>
+          <div style="font-size:20px;font-weight:800;color:var(--primary);">${prc.toLocaleString()} <span style="font-size:12px;">ج.م</span></div>
+          <div style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:${stk > 0 ? 'rgba(16,185,129,0.14)' : 'rgba(239,68,68,0.14)'};color:${stk > 0 ? 'var(--accent)' : 'var(--danger)'};">
+            المتاح بالدرج: ${stk}
+          </div>
+          ${state.role === 'admin' ? `<div style="font-size:10.5px;color:var(--muted);">ربح الكارت: ${unitProfit} ج.م</div>` : ''}
+        </button>
+      `;
+    }).join('');
+
+    // Show/hide admin management section
+    const adminSec = document.getElementById('ncAdminManageSection');
+    if (adminSec) adminSec.classList.toggle('hidden', state.role !== 'admin');
+
+    // Populate Restock Select
+    const restockSel = document.getElementById('ncRestockTierSelect');
+    if (restockSel) {
+      const prevVal = restockSel.value;
+      restockSel.innerHTML = tiers.map(t => `<option value="${t.id}">${t.name} — (${t.price} ج.م | المتاح: ${t.stock || 0})</option>`).join('');
+      if (prevVal && tiers.some(t => t.id === prevVal)) restockSel.value = prevVal;
+    }
+
+    // Populate Admin Editable Tiers List
+    const adminListEl = document.getElementById('ncAdminTiersList');
+    if (adminListEl && state.role === 'admin') {
+      adminListEl.innerHTML = tiers.map((t, idx) => `
+        <div style="display:grid;grid-template-columns:1.2fr 0.9fr 0.8fr auto;gap:6px;align-items:center;padding:7px 8px;background:var(--bg);border:1px solid var(--border);border-radius:10px;margin-bottom:6px;">
+          <input type="text" value="${String(t.name).replace(/"/g, '&quot;')}" onchange="updateNetCardTierField(${idx}, 'name', this.value)" style="margin-bottom:0;padding:6px 8px;font-size:12.5px;font-weight:700;" title="اسم الفئة" />
+          <input type="number" value="${Number(t.price) || 0}" onchange="updateNetCardTierField(${idx}, 'price', this.value)" style="margin-bottom:0;padding:6px 8px;font-size:12.5px;font-weight:800;color:var(--primary);" title="سعر البيع (ج.م)" />
+          <input type="number" value="${Number(t.stock) || 0}" onchange="updateNetCardTierField(${idx}, 'stock', this.value)" style="margin-bottom:0;padding:6px 8px;font-size:12.5px;" title="الرصيد بالدرج" />
+          <button type="button" class="btn btn-danger btn-sm" style="padding:6px 8px;" onclick="deleteNetCardTier(${idx})" title="حذف الفئة">✕</button>
+        </div>
+      `).join('');
+    }
+
+    // Render Sales History Log
+    const dateFilter = (document.getElementById('ncLogDateFilter') && document.getElementById('ncLogDateFilter').value) || '';
+    const filteredSales = dateFilter ? sales.filter(s => s.date === dateFilter) : sales;
+
+    const sumRev = filteredSales.reduce((s, x) => s + (Number(x.totalAmount) || 0), 0);
+    const sumProf = filteredSales.reduce((s, x) => s + (Number(x.profit) || 0), 0);
+    const sumQty = filteredSales.reduce((s, x) => s + (Number(x.qty) || 1), 0);
+
+    const sumBar = document.getElementById('ncSalesSummaryBar');
+    if (sumBar) {
+      sumBar.innerHTML = `
+        <span>📦 عدد الكروت: <b>${sumQty}</b></span>
+        <span>💵 إجمالي المبيعات: <b style="color:var(--primary);">${sumRev.toLocaleString()} ج.م</b></span>
+        ${state.role === 'admin' ? `<span>💰 صافي العمولة: <b style="color:var(--accent);">${(Math.round(sumProf * 100) / 100).toLocaleString()} ج.م</b></span>` : ''}
+      `;
+    }
+
+    const histEl = document.getElementById('ncSalesHistoryList');
+    if (histEl) {
+      if (filteredSales.length === 0) {
+        histEl.innerHTML = `<div style="text-align:center;color:var(--muted);padding:16px;font-size:13px;">لا توجد مبيعات كروت مسجلة في هذه الفترة.</div>`;
+      } else {
+        histEl.innerHTML = filteredSales.slice(0, 120).map(s => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid var(--border);font-size:13px;">
+            <div>
+              <b>${s.tierName}</b> × ${s.qty}
+              <span class="badge badge-info" style="font-size:10.5px;margin-right:4px;">${getPayMethodLabel(s.payMethod)}</span>
+              <div style="font-size:11px;color:var(--muted);">📅 ${formatDateDMY(s.date)} ${s.time || ''} • سعر الوحدة: ${s.unitPrice} ج.م ${state.role === 'admin' ? `(عمولة ${s.commRate}%)` : ''}</div>
+            </div>
+            <div style="text-align:left;">
+              <div style="font-weight:800;color:var(--primary);">${(Number(s.totalAmount) || 0).toLocaleString()} ج.م</div>
+              ${state.role === 'admin' ? `<div style="font-size:11px;color:var(--accent);font-weight:700;">ربح: +${(Math.round((Number(s.profit) || 0) * 100) / 100).toLocaleString()} ج.م</div>` : ''}
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+  }
+
+  function sellNetCardTier(tierId) {
+    ensureNetCardsState();
+    const tier = state.settings.netCardTiers.find(t => t.id === tierId);
+    if (!tier) return;
+
+    const qty = Math.max(1, parseInt(document.getElementById('ncSaleQty').value) || 1);
+    const payMethod = (document.getElementById('ncSalePayMethod') && document.getElementById('ncSalePayMethod').value) || 'cash';
+    const currentStock = Number(tier.stock) || 0;
+
+    if (currentStock < qty) {
+      if (!confirm(`⚠️ الرصيد المسجل بالدرج (${currentStock}) أقل من الكمية المطلوبة (${qty}). هل تريد تسجيل البيع على أي حال؟`)) {
+        return;
+      }
+    }
+
+    tier.stock = Math.max(0, currentStock - qty);
+
+    // Snapshot price & commission rate at the exact moment of sale so future price changes never distort old records
+    const unitPrice = Number(tier.price) || 0;
+    const commRate = Number(state.settings.netCardCommissionRate) || 0;
+    const totalAmount = unitPrice * qty;
+    const profit = Math.round((totalAmount * (commRate / 100)) * 100) / 100;
+
+    const now = new Date();
+    const dateStr = now.toISOString().split('T')[0];
+    const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true });
+
+    state.settings.netCardSales.unshift({
+      id: 'NCS_' + Date.now(),
+      date: dateStr,
+      time: timeStr,
+      tierId: tier.id,
+      tierName: tier.name,
+      qty: qty,
+      unitPrice: unitPrice,
+      commRate: commRate,
+      totalAmount: totalAmount,
+      profit: profit,
+      payMethod: payMethod,
+      soldBy: state.role || 'admin'
+    });
+
+    logActivity(
+      'payment',
+      `بيع كارت إنترنت (${tier.name} × ${qty})`,
+      `الإجمالي: ${totalAmount.toLocaleString()} ج.م • الوسيلة: ${getPayMethodLabel(payMethod)} • المتبقي بالدرج: ${tier.stock}`,
+      totalAmount,
+      'مبيعات الكروت',
+      ''
+    );
+    if (state.activityLog && state.activityLog[0]) state.activityLog[0].payMethod = payMethod;
+
+    document.getElementById('ncSaleQty').value = '1';
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderNetCardsTab();
+    showToast(`✅ تم بيع ${qty} × ${tier.name} (${totalAmount.toLocaleString()} ج.م)`);
+  }
+
+  function restockNetCardTier() {
+    ensureNetCardsState();
+    const tierId = document.getElementById('ncRestockTierSelect').value;
+    const qty = parseInt(document.getElementById('ncRestockQty').value) || 0;
+    const note = (document.getElementById('ncRestockNote').value || '').trim();
+    if (!tierId || qty <= 0) return showToast('⚠️ أدخل كمية صحيحة لإضافتها للدرج');
+
+    const tier = state.settings.netCardTiers.find(t => t.id === tierId);
+    if (!tier) return;
+
+    tier.stock = (Number(tier.stock) || 0) + qty;
+    document.getElementById('ncRestockQty').value = '';
+    document.getElementById('ncRestockNote').value = '';
+
+    logActivity('contract_edit', `توريد رصيد كروت (${tier.name})`, `تمت إضافة +${qty} كارت للدرج (الرصيد الحالي: ${tier.stock})${note ? ' • ' + note : ''}`, 0);
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderNetCardsTab();
+    showToast(`✅ تمت إضافة ${qty} كارت إلى ${tier.name} (المتاح: ${tier.stock})`);
+  }
+
+  function saveNetCardsCommission() {
+    ensureNetCardsState();
+    const val = parseFloat(document.getElementById('ncAdminCommInput').value);
+    if (isNaN(val) || val < 0) return showToast('⚠️ أدخل نسبة عمولة صحيحة');
+    state.settings.netCardCommissionRate = val;
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderNetCardsTab();
+    showToast(`✅ تم تحديث نسبة عمولة الكروت إلى ${val}%`);
+  }
+
+  function updateNetCardTierField(idx, field, val) {
+    ensureNetCardsState();
+    const tier = state.settings.netCardTiers[idx];
+    if (!tier) return;
+    if (field === 'name') {
+      const clean = String(val || '').trim();
+      if (!clean) return showToast('⚠️ اسم الفئة لا يمكن أن يكون فارغاً');
+      tier.name = clean;
+    } else if (field === 'price') {
+      const num = parseFloat(val);
+      if (isNaN(num) || num <= 0) return showToast('⚠️ أدخل سعراً صحيحاً');
+      tier.price = num;
+    } else if (field === 'stock') {
+      const num = parseInt(val);
+      tier.stock = isNaN(num) || num < 0 ? 0 : num;
+    }
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderNetCardsTab();
+    showToast('✅ تم تحديث بيانات الفئة وحفظها');
+  }
+
+  function addNewNetCardTier() {
+    ensureNetCardsState();
+    const name = (document.getElementById('ncNewTierName').value || '').trim();
+    const price = parseFloat(document.getElementById('ncNewTierPrice').value);
+    const stock = parseInt(document.getElementById('ncNewTierStock').value) || 0;
+
+    if (!name) return showToast('⚠️ أدخل اسم الفئة الجديدة');
+    if (isNaN(price) || price <= 0) return showToast('⚠️ أدخل سعر البيع للفئة');
+
+    state.settings.netCardTiers.push({
+      id: 'NC_' + Date.now(),
+      name: name,
+      price: price,
+      stock: Math.max(0, stock)
+    });
+
+    document.getElementById('ncNewTierName').value = '';
+    document.getElementById('ncNewTierPrice').value = '';
+    document.getElementById('ncNewTierStock').value = '';
+
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderNetCardsTab();
+    showToast(`✅ تمت إضافة فئة "${name}" بسعر ${price} ج.م`);
+  }
+
+  function deleteNetCardTier(idx) {
+    ensureNetCardsState();
+    const tier = state.settings.netCardTiers[idx];
+    if (!tier) return;
+    if (!confirm(`هل تريد حذف فئة "${tier.name}" من قائمة البيع؟ (سيبقى سجل مبيعاتها السابقة محفوظاً)`)) return;
+    state.settings.netCardTiers.splice(idx, 1);
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderNetCardsTab();
+    showToast('🗑️ تم حذف الفئة');
   }
 
 </script>
