@@ -1117,7 +1117,7 @@
         <div class="card" style="border-top:3px solid var(--primary);">
           <div class="card-title">
             <span class="title-with-ic"><span class="title-ic-badge"><svg class="svg-ic"><use href="#ic-qr"></use></svg></span><span>إضافة منتج للمخزن (QR / سيريال)</span></span>
-            <button type="button" class="btn btn-success btn-sm" onclick="openCashSaleModal()">💵 بيع كاش سريع</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="switchTab('new', document.querySelector('.nav-item[data-tab=\'new\']'))">+ الانتقال إلى بيع جديد</button>
           </div>
 
           <label>📷 السيريال نمبر / QR Code (قف هنا واضرب الكود بالقارئ) *</label>
@@ -1126,9 +1126,22 @@
             <button type="button" class="btn btn-outline btn-sm" onclick="generateAutoSerial()" title="توليد كود تلقائي إذا كان المنتج بدون باركود">توليد كود</button>
           </div>
 
-          <label>اسم الجهاز / المنتج والموديل *</label>
-          <input type="text" id="pNewName" list="existingProductNamesList" placeholder="مثلاً: ثلاجة توشيبا 16 قدم أو موبايل سامسونج A55" />
-          <datalist id="existingProductNamesList"></datalist>
+          <div class="row-2">
+            <div>
+              <label>قسم المنتج *</label>
+              <select id="pNewCategory">
+                <option value="appliances">🔌 أجهزة كهربائية</option>
+                <option value="mobiles">📱 موبايلات</option>
+                <option value="cameras">📹 كاميرات مراقبة (شراكة 50/50)</option>
+                <option value="accessories">🎧 إكسسوارات</option>
+              </select>
+            </div>
+            <div>
+              <label>اسم الجهاز / المنتج والموديل *</label>
+              <input type="text" id="pNewName" list="existingProductNamesList" placeholder="مثلاً: ثلاجة توشيبا أو كاميرا هيك فيجن" />
+              <datalist id="existingProductNamesList"></datalist>
+            </div>
+          </div>
 
           <div class="row-2">
             <div>
@@ -1174,69 +1187,93 @@
       </div>
     </div>
 
-    <!-- TAB 2: Add New Contract -->
+    <!-- TAB 2: Unified New Sale (Cash OR Installment) -->
     <div id="tab-new" class="tab-view hidden">
+      <!-- Top Sale Mode Switcher Card -->
+      <div class="card" style="border-top:3px solid var(--primary);margin-bottom:14px;padding:14px 18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+          <div>
+            <div style="font-weight:800;font-size:17px;display:flex;align-items:center;gap:8px;">
+              <span class="title-ic-badge"><svg class="svg-ic"><use href="#ic-plus-circle"></use></svg></span>
+              <span>تسجيل عملية بيع جديدة</span>
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">اختر نظام البيع أولاً (بيع نقدي كاش أو عقد تقسيط) ليتم تهيئة الحقول تلقائياً</div>
+          </div>
+
+          <div style="display:flex;gap:8px;background:var(--bg);padding:5px;border-radius:14px;border:1.5px solid var(--border);">
+            <button type="button" id="saleModeInstallmentBtn" class="btn btn-primary btn-sm" style="padding:9px 18px;font-size:13.5px;border-radius:10px;" onclick="setNewSaleMode('installment')">
+              📅 بيع بالتقسيط (عقد)
+            </button>
+            <button type="button" id="saleModeCashBtn" class="btn btn-outline btn-sm" style="padding:9px 18px;font-size:13.5px;border-radius:10px;border:none;" onclick="setNewSaleMode('cash')">
+              💵 بيع نقدي (كاش)
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div class="new-contract-grid">
-        <!-- Right Column on PC: Client & Guarantor Info -->
+        <!-- Right Column on PC: Client Info (and Guarantor Info for Installment only) -->
         <div class="new-contract-col">
           <div class="card" style="border-top: 3px solid var(--primary);">
             <div class="card-title">
-              <span class="title-with-ic"><span class="title-ic-badge"><svg class="svg-ic"><use href="#ic-users"></use></svg></span><span>1. بيانات العميل وصور البطاقة</span></span>
-              <span class="badge badge-info">أساسي</span>
+              <span class="title-with-ic"><span class="title-ic-badge"><svg class="svg-ic"><use href="#ic-users"></use></svg></span><span id="saleClientSectionTitle">1. بيانات العميل وصور البطاقة</span></span>
+              <span class="badge badge-info" id="saleClientSectionBadge">مطلوب</span>
             </div>
-            <label>اسم العميل بالكامل *</label>
+            <label id="cNameLabel">اسم العميل بالكامل *</label>
             <input type="text" id="cName" placeholder="الاسم رباعي" />
             <div class="row-2">
               <div>
-                <label>رقم الموبايل 1 *</label>
+                <label id="cPhone1Label">رقم الموبايل 1 *</label>
                 <input type="tel" id="cPhone1" placeholder="01xxxxxxxxx" />
               </div>
-              <div>
+              <div id="cPhone2Wrap">
                 <label>رقم الموبايل 2</label>
                 <input type="tel" id="cPhone2" placeholder="اختياري" />
               </div>
             </div>
-            <div class="row-2">
-              <div>
-                <label>الرقم القومي (14 رقم)</label>
-                <input type="text" id="cNid" maxlength="14" inputmode="numeric" placeholder="الرقم القومي" />
-              </div>
-              <div>
-                <label>العنوان / ملاحظات</label>
-                <input type="text" id="cNotes" placeholder="عنوان العميل أو ملاحظات" />
-              </div>
-            </div>
-
-            <div class="id-capture-grid">
-              <div class="id-capture-box">
+            <div id="installmentClientExtraFields">
+              <div class="row-2">
                 <div>
-                  <div class="id-capture-title">🪪 بطاقة العميل (أمام)</div>
-                  <div class="id-capture-actions">
-                    <button type="button" class="btn btn-primary btn-sm" onclick="triggerPhotoInput('cFront', true)"><svg class="svg-ic svg-ic-sm"><use href="#ic-camera"></use></svg><span>كاميرا</span></button>
-                    <button type="button" class="btn btn-outline btn-sm" onclick="triggerPhotoInput('cFront', false)"><svg class="svg-ic svg-ic-sm"><use href="#ic-image"></use></svg><span>المعرض</span></button>
-                  </div>
+                  <label>الرقم القومي (14 رقم)</label>
+                  <input type="text" id="cNid" maxlength="14" inputmode="numeric" placeholder="الرقم القومي" />
                 </div>
-                <input type="file" id="inp_cFront_cam" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected('cFront', this)" />
-                <input type="file" id="inp_cFront_gal" accept="image/*" class="hidden" onchange="handlePhotoSelected('cFront', this)" />
-                <img id="prev_cFront" class="id-capture-preview" alt="معاينة" />
+                <div>
+                  <label>العنوان / ملاحظات</label>
+                  <input type="text" id="cNotes" placeholder="عنوان العميل أو ملاحظات" />
+                </div>
               </div>
 
-              <div class="id-capture-box">
-                <div>
-                  <div class="id-capture-title">🪪 بطاقة العميل (خلف)</div>
-                  <div class="id-capture-actions">
-                    <button type="button" class="btn btn-primary btn-sm" onclick="triggerPhotoInput('cBack', true)"><svg class="svg-ic svg-ic-sm"><use href="#ic-camera"></use></svg><span>كاميرا</span></button>
-                    <button type="button" class="btn btn-outline btn-sm" onclick="triggerPhotoInput('cBack', false)"><svg class="svg-ic svg-ic-sm"><use href="#ic-image"></use></svg><span>المعرض</span></button>
+              <div class="id-capture-grid">
+                <div class="id-capture-box">
+                  <div>
+                    <div class="id-capture-title">🪪 بطاقة العميل (أمام)</div>
+                    <div class="id-capture-actions">
+                      <button type="button" class="btn btn-primary btn-sm" onclick="triggerPhotoInput('cFront', true)"><svg class="svg-ic svg-ic-sm"><use href="#ic-camera"></use></svg><span>كاميرا</span></button>
+                      <button type="button" class="btn btn-outline btn-sm" onclick="triggerPhotoInput('cFront', false)"><svg class="svg-ic svg-ic-sm"><use href="#ic-image"></use></svg><span>المعرض</span></button>
+                    </div>
                   </div>
+                  <input type="file" id="inp_cFront_cam" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected('cFront', this)" />
+                  <input type="file" id="inp_cFront_gal" accept="image/*" class="hidden" onchange="handlePhotoSelected('cFront', this)" />
+                  <img id="prev_cFront" class="id-capture-preview" alt="معاينة" />
                 </div>
-                <input type="file" id="inp_cBack_cam" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected('cBack', this)" />
-                <input type="file" id="inp_cBack_gal" accept="image/*" class="hidden" onchange="handlePhotoSelected('cBack', this)" />
-                <img id="prev_cBack" class="id-capture-preview" alt="معاينة" />
+
+                <div class="id-capture-box">
+                  <div>
+                    <div class="id-capture-title">🪪 بطاقة العميل (خلف)</div>
+                    <div class="id-capture-actions">
+                      <button type="button" class="btn btn-primary btn-sm" onclick="triggerPhotoInput('cBack', true)"><svg class="svg-ic svg-ic-sm"><use href="#ic-camera"></use></svg><span>كاميرا</span></button>
+                      <button type="button" class="btn btn-outline btn-sm" onclick="triggerPhotoInput('cBack', false)"><svg class="svg-ic svg-ic-sm"><use href="#ic-image"></use></svg><span>المعرض</span></button>
+                    </div>
+                  </div>
+                  <input type="file" id="inp_cBack_cam" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected('cBack', this)" />
+                  <input type="file" id="inp_cBack_gal" accept="image/*" class="hidden" onchange="handlePhotoSelected('cBack', this)" />
+                  <img id="prev_cBack" class="id-capture-preview" alt="معاينة" />
+                </div>
               </div>
             </div>
           </div>
 
-          <div class="card" style="border-top: 3px solid var(--accent);">
+          <div id="guarantorSectionCard" class="card" style="border-top: 3px solid var(--accent);">
             <div class="card-title">
               <span class="title-with-ic"><span class="title-ic-badge green"><svg class="svg-ic"><use href="#ic-shield"></use></svg></span><span>2. بيانات الضامن</span></span>
               <span class="badge badge-ok">الضامن</span>
@@ -1286,11 +1323,11 @@
           </div>
         </div>
 
-        <!-- Left Column on PC (Sticky): Products + Installment Plan & Live Summary + Save -->
+        <!-- Left Column on PC (Sticky): Products + Calculator (Cash or Installment) + Save -->
         <div class="new-contract-col new-contract-sticky-col">
           <div class="card" style="border-top: 3px solid var(--warning);">
             <div class="card-title">
-              <span class="title-with-ic"><span class="title-ic-badge amber"><svg class="svg-ic"><use href="#ic-package"></use></svg></span><span>3. الأجهزة / المنتجات</span></span>
+              <span class="title-with-ic"><span class="title-ic-badge amber"><svg class="svg-ic"><use href="#ic-package"></use></svg></span><span id="saleProductsSectionTitle">3. الأجهزة / المنتجات</span></span>
               <button type="button" class="btn btn-primary btn-sm" onclick="addProductRow()">+ سطر يدوي</button>
             </div>
             <div style="background:rgba(14,165,233,0.08);border:1.5px dashed var(--primary);border-radius:12px;padding:9px 11px;margin-bottom:10px;">
@@ -1305,7 +1342,8 @@
             <div id="productsContainer"></div>
           </div>
 
-          <div class="card" style="border-top: 3px solid #8b5cf6;">
+          <!-- Installment Calculator Card -->
+          <div id="installmentCalcCard" class="card" style="border-top: 3px solid #8b5cf6;">
             <div class="card-title">
               <span class="title-with-ic"><span class="title-ic-badge" style="background:rgba(139,92,246,0.14);color:#8b5cf6;"><svg class="svg-ic"><use href="#ic-cash"></use></svg></span><span>4. حاسبة وتفاصيل التقسيط</span></span>
             </div>
@@ -1359,11 +1397,117 @@
             </table>
           </div>
 
+          <!-- Cash Payment Card (Shown when Cash Sale mode is active) -->
+          <div id="cashCalcCard" class="card hidden" style="border-top: 3px solid var(--accent);">
+            <div class="card-title">
+              <span class="title-with-ic"><span class="title-ic-badge green"><svg class="svg-ic"><use href="#ic-cash"></use></svg></span><span>3. تفاصيل الدفع النقدي (كاش)</span></span>
+              <span class="badge badge-ok">فاتورة كاش</span>
+            </div>
+            <div class="row-2">
+              <div>
+                <label>وسيلة الدفع *</label>
+                <select id="unifiedCashPayMethod">
+                  <option value="cash">💵 نقدي (كاش بالدرج)</option>
+                  <option value="instapay">📲 تحويل إنستاباي (InstaPay)</option>
+                  <option value="wallet">📱 محفظة إلكترونية (فودافون كاش)</option>
+                </select>
+              </div>
+              <div>
+                <label>تاريخ الفاتورة *</label>
+                <input type="date" id="unifiedCashDate" />
+              </div>
+            </div>
+
+            <div style="background:linear-gradient(135deg, rgba(16,185,129,0.14), rgba(14,165,233,0.10)); border:1.5px solid rgba(16,185,129,0.32); border-radius:14px; padding:14px 16px; margin-top:8px; display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <div style="font-size:13px;color:var(--muted);font-weight:700;">الإجمالي المطلوب تحصيله كاش</div>
+                <div id="unifiedCashItemsCount" style="font-size:11.5px;color:var(--accent);font-weight:700;">0 صنف</div>
+              </div>
+              <div id="unifiedCashTotal" style="color:var(--accent);font-size:24px;font-weight:800;">0 ج.م</div>
+            </div>
+          </div>
+
           <div class="pinned-save">
-            <button class="btn btn-success" style="padding:13px;font-size:15px;" onclick="saveNewContract()"><svg class="svg-ic"><use href="#ic-save"></use></svg><span>حفظ العقد وإرسال ملخص واتساب</span></button>
+            <button id="unifiedSaveSaleBtn" class="btn btn-success" style="padding:13px;font-size:15px;" onclick="submitUnifiedSale()"><svg class="svg-ic"><use href="#ic-save"></use></svg><span id="unifiedSaveSaleBtnText">حفظ العقد وإرسال ملخص واتساب</span></button>
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- TAB 2.2: Dedicated Cameras Partner (50/50) Section -->
+    <div id="tab-partner" class="tab-view hidden">
+      <!-- Cameras Partner (50/50) Profit Share & Settlement Ledger -->
+      <div class="card" style="border-top:3px solid #0ea5e9;margin-bottom:16px;">
+        <div class="card-title">
+          <span class="title-with-ic">
+            <span class="title-ic-badge"><svg class="svg-ic"><use href="#ic-shield"></use></svg></span>
+            <span>📹 حساب شراكة قسم كاميرات المراقبة (50% / 50%)</span>
+          </span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select id="camPartnerYearSelect" onchange="renderCameraPartnerReport()" style="margin-bottom:0;width:auto;padding:6px 12px;"></select>
+            <select id="camPartnerMonthSelect" onchange="renderCameraPartnerReport()" style="margin-bottom:0;width:auto;padding:6px 12px;">
+              <option value="all">كل شهور السنة</option>
+              <option value="01">يناير (01)</option>
+              <option value="02">فبراير (02)</option>
+              <option value="03">مارس (03)</option>
+              <option value="04">أبريل (04)</option>
+              <option value="05">مايو (05)</option>
+              <option value="06">يونيو (06)</option>
+              <option value="07">يوليو (07)</option>
+              <option value="08">أغسطس (08)</option>
+              <option value="09">سبتمبر (09)</option>
+              <option value="10">أكتوبر (10)</option>
+              <option value="11">نوفمبر (11)</option>
+              <option value="12">ديسمبر (12)</option>
+            </select>
+            <button type="button" class="btn btn-outline btn-sm" onclick="shareCameraPartnerWhatsApp()">📲 إرسال كشف الحساب للشريك</button>
+          </div>
+        </div>
+
+        <div style="background:rgba(14,165,233,0.08);border:1px solid rgba(14,165,233,0.25);border-radius:10px;padding:9px 12px;font-size:12px;margin-bottom:12px;line-height:1.6;">
+          ⚖️ <b>قاعدة التوزيع المعتمدة:</b> ربح بضاعة الكاميرات (<b>سعر البيع كاش − سعر التكلفة</b>) يُقسّم <b>50% للمدير / 50% للشريك</b>، أما <b>فائدة التقسيط</b> فتُحتسب للمدير 100%، وأجرة التركيب يحصلها الشريك لنفسه خارج الحساب.
+        </div>
+
+        <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);">
+          <div class="stat-box" style="background:var(--bg);"><div class="val" id="camGoodsProfitVal" style="color:var(--primary);font-size:19px;">0</div><div class="lbl">صافي ربح بضاعة الكاميرات (ج.م)</div></div>
+          <div class="stat-box" style="background:var(--bg);"><div class="val" id="camPartnerShareVal" style="color:var(--accent);font-size:20px;">0</div><div class="lbl">نصيب الشريك 50% (ج.م)</div></div>
+          <div class="stat-box" style="background:var(--bg);"><div class="val" id="camManagerTotalVal" style="color:#8b5cf6;font-size:19px;">0</div><div class="lbl">نصيبك (50% + فوائد القسط)</div></div>
+          <div class="stat-box" style="background:var(--bg);"><div class="val" id="camPartnerBalanceVal" style="color:var(--warning);font-size:20px;">0</div><div class="lbl">المتبقي للشريك (بعد المسحوبات)</div></div>
+        </div>
+
+        <!-- Record Partner Payout / Withdrawal -->
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;">
+          <div style="font-weight:800;font-size:13px;margin-bottom:8px;">💸 تسجيل دفعة مسحوبة / تسوية أرباح للشريك:</div>
+          <div class="row-3">
+            <input type="number" id="camPayoutAmount" placeholder="المبلغ المسلم للشريك (ج.م)" style="margin-bottom:0;" />
+            <input type="text" id="camPayoutNote" placeholder="بيان (مثلاً: تصفية أرباح شهر / دفعة تحت الحساب)" style="margin-bottom:0;" />
+            <button type="button" class="btn btn-primary" onclick="addCameraPartnerPayout()">+ تسجيل دفعة للشريك</button>
+          </div>
+        </div>
+
+        <!-- Detailed Camera Sales Transactions Table -->
+        <div style="font-weight:800;font-size:13px;margin-bottom:6px;">📋 سجل مبيعات كاميرات المراقبة وتوزيع ربح كل عملية:</div>
+        <div style="overflow-x:auto;max-height:290px;overflow-y:auto;margin-bottom:12px;">
+          <table class="summary-table" style="font-size:12.5px;">
+            <thead>
+              <tr style="background:var(--bg);font-weight:800;">
+                <td style="padding:7px;">التاريخ</td>
+                <td style="padding:7px;">العملية / الصنف</td>
+                <td style="padding:7px;text-align:center;">النوع</td>
+                <td style="padding:7px;text-align:center;">ربح البضاعة</td>
+                <td style="padding:7px;text-align:center;color:var(--accent);">نصيب الشريك (50%)</td>
+                <td style="padding:7px;text-align:left;color:#8b5cf6;">نصيبك (50% + القسط)</td>
+              </tr>
+            </thead>
+            <tbody id="camPartnerSalesBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Partner Payouts History -->
+        <div style="font-weight:800;font-size:13px;margin-bottom:6px;">🧾 سجل المبالغ المسلمة للشريك (التصفيات):</div>
+        <div id="camPartnerPayoutsList" style="max-height:180px;overflow-y:auto;"></div>
+      </div>
+
     </div>
 
     <!-- TAB 2.5: Daily Journal / Staff Activity Log -->
@@ -1576,78 +1720,6 @@
         </div>
       </div>
 
-      <!-- Cameras Partner (50/50) Profit Share & Settlement Ledger -->
-      <div class="card admin-only" style="border-top:3px solid #0ea5e9;margin-bottom:16px;">
-        <div class="card-title">
-          <span class="title-with-ic">
-            <span class="title-ic-badge"><svg class="svg-ic"><use href="#ic-shield"></use></svg></span>
-            <span>📹 حساب شراكة قسم كاميرات المراقبة (50% / 50%)</span>
-          </span>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <select id="camPartnerYearSelect" onchange="renderCameraPartnerReport()" style="margin-bottom:0;width:auto;padding:6px 12px;"></select>
-            <select id="camPartnerMonthSelect" onchange="renderCameraPartnerReport()" style="margin-bottom:0;width:auto;padding:6px 12px;">
-              <option value="all">كل شهور السنة</option>
-              <option value="01">يناير (01)</option>
-              <option value="02">فبراير (02)</option>
-              <option value="03">مارس (03)</option>
-              <option value="04">أبريل (04)</option>
-              <option value="05">مايو (05)</option>
-              <option value="06">يونيو (06)</option>
-              <option value="07">يوليو (07)</option>
-              <option value="08">أغسطس (08)</option>
-              <option value="09">سبتمبر (09)</option>
-              <option value="10">أكتوبر (10)</option>
-              <option value="11">نوفمبر (11)</option>
-              <option value="12">ديسمبر (12)</option>
-            </select>
-            <button type="button" class="btn btn-outline btn-sm" onclick="shareCameraPartnerWhatsApp()">📲 إرسال كشف الحساب للشريك</button>
-          </div>
-        </div>
-
-        <div style="background:rgba(14,165,233,0.08);border:1px solid rgba(14,165,233,0.25);border-radius:10px;padding:9px 12px;font-size:12px;margin-bottom:12px;line-height:1.6;">
-          ⚖️ <b>قاعدة التوزيع المعتمدة:</b> ربح بضاعة الكاميرات (<b>سعر البيع كاش − سعر التكلفة</b>) يُقسّم <b>50% للمدير / 50% للشريك</b>، أما <b>فائدة التقسيط</b> فتُحتسب للمدير 100%، وأجرة التركيب يحصلها الشريك لنفسه خارج الحساب.
-        </div>
-
-        <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);">
-          <div class="stat-box" style="background:var(--bg);"><div class="val" id="camGoodsProfitVal" style="color:var(--primary);font-size:19px;">0</div><div class="lbl">صافي ربح بضاعة الكاميرات (ج.م)</div></div>
-          <div class="stat-box" style="background:var(--bg);"><div class="val" id="camPartnerShareVal" style="color:var(--accent);font-size:20px;">0</div><div class="lbl">نصيب الشريك 50% (ج.م)</div></div>
-          <div class="stat-box" style="background:var(--bg);"><div class="val" id="camManagerTotalVal" style="color:#8b5cf6;font-size:19px;">0</div><div class="lbl">نصيبك (50% + فوائد القسط)</div></div>
-          <div class="stat-box" style="background:var(--bg);"><div class="val" id="camPartnerBalanceVal" style="color:var(--warning);font-size:20px;">0</div><div class="lbl">المتبقي للشريك (بعد المسحوبات)</div></div>
-        </div>
-
-        <!-- Record Partner Payout / Withdrawal -->
-        <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;">
-          <div style="font-weight:800;font-size:13px;margin-bottom:8px;">💸 تسجيل دفعة مسحوبة / تسوية أرباح للشريك:</div>
-          <div class="row-3">
-            <input type="number" id="camPayoutAmount" placeholder="المبلغ المسلم للشريك (ج.م)" style="margin-bottom:0;" />
-            <input type="text" id="camPayoutNote" placeholder="بيان (مثلاً: تصفية أرباح شهر / دفعة تحت الحساب)" style="margin-bottom:0;" />
-            <button type="button" class="btn btn-primary" onclick="addCameraPartnerPayout()">+ تسجيل دفعة للشريك</button>
-          </div>
-        </div>
-
-        <!-- Detailed Camera Sales Transactions Table -->
-        <div style="font-weight:800;font-size:13px;margin-bottom:6px;">📋 سجل مبيعات كاميرات المراقبة وتوزيع ربح كل عملية:</div>
-        <div style="overflow-x:auto;max-height:290px;overflow-y:auto;margin-bottom:12px;">
-          <table class="summary-table" style="font-size:12.5px;">
-            <thead>
-              <tr style="background:var(--bg);font-weight:800;">
-                <td style="padding:7px;">التاريخ</td>
-                <td style="padding:7px;">العملية / الصنف</td>
-                <td style="padding:7px;text-align:center;">النوع</td>
-                <td style="padding:7px;text-align:center;">ربح البضاعة</td>
-                <td style="padding:7px;text-align:center;color:var(--accent);">نصيب الشريك (50%)</td>
-                <td style="padding:7px;text-align:left;color:#8b5cf6;">نصيبك (50% + القسط)</td>
-              </tr>
-            </thead>
-            <tbody id="camPartnerSalesBody"></tbody>
-          </table>
-        </div>
-
-        <!-- Partner Payouts History -->
-        <div style="font-weight:800;font-size:13px;margin-bottom:6px;">🧾 سجل المبالغ المسلمة للشريك (التصفيات):</div>
-        <div id="camPartnerPayoutsList" style="max-height:180px;overflow-y:auto;"></div>
-      </div>
-
       <div class="settings-grid">
       <div class="card" style="border:1.5px solid var(--primary);">
         <div class="card-title">
@@ -1776,6 +1848,10 @@
           <span class="more-menu-ico" style="background:rgba(14,165,233,0.14);color:var(--primary);"><svg class="svg-ic"><use href="#ic-qr"></use></svg></span>
           <span>المنتجات والمخزن</span>
         </button>
+        <button type="button" class="more-menu-btn" data-more-tab="partner" onclick="selectFromMobileMore('partner')">
+          <span class="more-menu-ico" style="background:rgba(16,185,129,0.14);color:var(--accent);"><svg class="svg-ic"><use href="#ic-shield"></use></svg></span>
+          <span>حساب الشريك (الكاميرات)</span>
+        </button>
         <button type="button" class="more-menu-btn" data-more-tab="journal" onclick="selectFromMobileMore('journal')">
           <span class="more-menu-ico"><svg class="svg-ic"><use href="#ic-journal"></use></svg></span>
           <span>دفتر اليومية</span>
@@ -1810,7 +1886,7 @@
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-users"></use></svg></span><span class="nav-label-txt">العملاء</span>
     </button>
     <button class="nav-item perm-new-contract" data-tab="new" onclick="switchTab('new', this)">
-      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-plus-circle"></use></svg></span><span class="nav-label-txt">عقد جديد</span>
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-plus-circle"></use></svg></span><span class="nav-label-txt">بيع جديد</span>
     </button>
     <button class="nav-item perm-collect-tab" data-tab="incoming" onclick="switchTab('incoming', this)">
       <span class="nav-ico-wrap">
@@ -1828,6 +1904,9 @@
     <!-- PC Sidebar full tabs -->
     <button class="nav-item perm-new-contract pc-only-nav" data-tab="products" onclick="switchTab('products', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-qr"></use></svg></span><span class="nav-label-txt">المنتجات والمخزن</span>
+    </button>
+    <button class="nav-item admin-only pc-only-nav" data-tab="partner" onclick="switchTab('partner', this)">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-shield"></use></svg></span><span class="nav-label-txt">حساب الشريك (الكاميرات)</span>
     </button>
     <button class="nav-item admin-only pc-only-nav" data-tab="journal" onclick="switchTab('journal', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-journal"></use></svg></span><span class="nav-label-txt">دفتر اليومية</span>
@@ -2100,6 +2179,7 @@
     if (state.settings.darkMode) document.body.classList.add('dark');
     const today = new Date().toISOString().split('T')[0];
     document.getElementById('contractDate').value = today;
+    if (document.getElementById('unifiedCashDate')) document.getElementById('unifiedCashDate').value = today;
     document.getElementById('advDate').value = today;
     const jDateEl = document.getElementById('journalDateFilter');
     if (jDateEl) jDateEl.value = today;
@@ -2273,7 +2353,7 @@
     document.getElementById('externalNoticeBanner').classList.toggle('hidden', state.role !== 'external');
 
     const validTabs = state.role === 'admin'
-      ? ['contracts', 'incoming', 'new', 'products', 'journal', 'assign', 'custody', 'stats']
+      ? ['contracts', 'incoming', 'new', 'products', 'partner', 'journal', 'assign', 'custody', 'stats']
       : ['contracts', ...(canCollect ? ['incoming'] : []), ...(canNew ? ['new', 'products'] : [])];
     const targetTab = validTabs.includes(initialTab) ? initialTab : 'contracts';
     switchTab(targetTab, document.querySelector(`.nav-item[data-tab="${targetTab}"]`));
@@ -2312,7 +2392,7 @@
       const matchedBtn = document.querySelector(`.nav-item[data-tab="${tabName}"]`);
       if (matchedBtn) matchedBtn.classList.add('active');
     }
-    if (['products', 'journal', 'assign', 'custody', 'stats'].includes(tabName)) {
+    if (['products', 'partner', 'journal', 'assign', 'custody', 'stats'].includes(tabName)) {
       const moreBtn = document.getElementById('mobileMoreNavBtn');
       if (moreBtn) moreBtn.classList.add('active');
     }
@@ -2378,22 +2458,23 @@
     div.style.cssText = 'background:var(--bg);padding:9px;border-radius:11px;border:1px solid var(--border);margin-bottom:8px;';
     const pName = prefill ? (prefill.name || '') : '';
     const pPrice = prefill ? (prefill.price || '') : '';
-    const pCost = prefill ? (prefill.costPrice || 0) : 0;
+    const pCost = prefill ? (Number(prefill.costPrice) || 0) : 0;
     const pSerial = prefill ? (prefill.serial || '') : '';
     const pStockId = prefill ? (prefill.id || '') : '';
     const pCat = prefill ? (prefill.category || 'appliances') : 'appliances';
     div.dataset.stockId = pStockId;
     div.dataset.category = pCat;
+    div.dataset.costPrice = String(pCost);
 
     div.innerHTML = `
       <div class="row-2" style="margin-bottom:4px;">
         <input type="text" class="p-name" value="${pName.replace(/"/g, '&quot;')}" placeholder="اسم الجهاز / المنتج" style="margin-bottom:0;" />
         <div style="display:flex;gap:6px;">
-          <input type="number" class="p-price" value="${pPrice}" placeholder="سعر البيع كاش" oninput="recalcContract()" style="margin-bottom:0;" />
+          <input type="number" class="p-price" value="${pPrice}" placeholder="سعر البيع كاش (ج.م)" oninput="recalcContract()" style="margin-bottom:0;" />
           <button type="button" class="btn btn-danger btn-sm" onclick="this.closest('.product-row').remove();recalcContract();">✕</button>
         </div>
       </div>
-      <div class="row-3" style="margin-top:6px;">
+      <div class="row-2" style="margin-top:6px;">
         <select class="p-category" onchange="this.closest('.product-row').dataset.category=this.value" style="margin-bottom:0;font-size:12px;padding:7px 8px;">
           <option value="appliances" ${pCat==='appliances'?'selected':''}>🔌 أجهزة كهربائية</option>
           <option value="mobiles" ${pCat==='mobiles'?'selected':''}>📱 موبايلات</option>
@@ -2401,7 +2482,6 @@
           <option value="accessories" ${pCat==='accessories'?'selected':''}>🎧 إكسسوارات</option>
         </select>
         <input type="text" class="p-serial" value="${pSerial.replace(/"/g, '&quot;')}" placeholder="السيريال / QR (اختياري)" style="margin-bottom:0;font-size:12px;font-family:monospace;" />
-        <input type="number" class="p-cost" value="${pCost || ''}" placeholder="سعر التكلفة (لحساب الربح)" style="margin-bottom:0;font-size:12px;" />
       </div>
     `;
     container.appendChild(div);
@@ -2416,10 +2496,69 @@
     document.getElementById('firstInstallmentDate').value = d.toISOString().split('T')[0];
   }
 
+  let currentNewSaleMode = 'installment';
+
+  function setNewSaleMode(mode) {
+    currentNewSaleMode = mode === 'cash' ? 'cash' : 'installment';
+    const isCash = currentNewSaleMode === 'cash';
+
+    const instBtn = document.getElementById('saleModeInstallmentBtn');
+    const cashBtn = document.getElementById('saleModeCashBtn');
+    if (instBtn && cashBtn) {
+      instBtn.className = isCash ? 'btn btn-outline btn-sm' : 'btn btn-primary btn-sm';
+      instBtn.style.border = isCash ? 'none' : '';
+      cashBtn.className = isCash ? 'btn btn-success btn-sm' : 'btn btn-outline btn-sm';
+      cashBtn.style.border = isCash ? '' : 'none';
+    }
+
+    const extraClient = document.getElementById('installmentClientExtraFields');
+    const guarantorCard = document.getElementById('guarantorSectionCard');
+    const instCalcCard = document.getElementById('installmentCalcCard');
+    const cashCalcCard = document.getElementById('cashCalcCard');
+    const cPhone2Wrap = document.getElementById('cPhone2Wrap');
+
+    if (extraClient) extraClient.classList.toggle('hidden', isCash);
+    if (guarantorCard) guarantorCard.classList.toggle('hidden', isCash);
+    if (instCalcCard) instCalcCard.classList.toggle('hidden', isCash);
+    if (cashCalcCard) cashCalcCard.classList.toggle('hidden', !isCash);
+    if (cPhone2Wrap) cPhone2Wrap.classList.toggle('hidden', isCash);
+
+    const clientTitle = document.getElementById('saleClientSectionTitle');
+    const clientBadge = document.getElementById('saleClientSectionBadge');
+    const cNameLbl = document.getElementById('cNameLabel');
+    const cPhone1Lbl = document.getElementById('cPhone1Label');
+    const prodTitle = document.getElementById('saleProductsSectionTitle');
+    const saveBtnText = document.getElementById('unifiedSaveSaleBtnText');
+
+    if (isCash) {
+      if (clientTitle) clientTitle.textContent = '1. بيانات المشتري (اختياري للفاتورة)';
+      if (clientBadge) { clientBadge.textContent = 'اختياري'; clientBadge.className = 'badge badge-ok'; }
+      if (cNameLbl) cNameLbl.textContent = 'اسم المشتري (اختياري - افتراضي: عميل نقدي)';
+      if (cPhone1Lbl) cPhone1Lbl.textContent = 'رقم الموبايل (لإرسال الفاتورة واتساب)';
+      if (prodTitle) prodTitle.textContent = '2. الأصناف المباعة كاش';
+      if (saveBtnText) saveBtnText.textContent = 'تأكيد البيع الكاش وحفظ الفاتورة';
+      const uCashDate = document.getElementById('unifiedCashDate');
+      if (uCashDate && !uCashDate.value) uCashDate.value = new Date().toISOString().split('T')[0];
+    } else {
+      if (clientTitle) clientTitle.textContent = '1. بيانات العميل وصور البطاقة';
+      if (clientBadge) { clientBadge.textContent = 'أساسي'; clientBadge.className = 'badge badge-info'; }
+      if (cNameLbl) cNameLbl.textContent = 'اسم العميل بالكامل *';
+      if (cPhone1Lbl) cPhone1Lbl.textContent = 'رقم الموبايل 1 *';
+      if (prodTitle) prodTitle.textContent = '3. الأجهزة / المنتجات';
+      if (saveBtnText) saveBtnText.textContent = 'حفظ العقد وإرسال ملخص واتساب';
+    }
+    recalcContract();
+  }
+
   function recalcContract() {
     let cashTotal = 0;
-    document.querySelectorAll('.p-price').forEach(inp => {
-      cashTotal += parseFloat(inp.value) || 0;
+    let validRowsCount = 0;
+    document.querySelectorAll('.product-row').forEach(row => {
+      const inp = row.querySelector('.p-price');
+      const nameInp = row.querySelector('.p-name');
+      const priceVal = parseFloat(inp && inp.value) || 0;
+      cashTotal += priceVal;
+      if ((nameInp && nameInp.value.trim()) || priceVal > 0) validRowsCount++;
     });
     const months = parseInt(document.getElementById('installmentMonths').value) || 12;
     const down = parseFloat(document.getElementById('downPayment').value) || 0;
@@ -2438,7 +2577,144 @@
     document.getElementById('sumCount').textContent = count + (schedule === 'weekly' ? ' أسبوع' : ' قسط');
     document.getElementById('sumInstallment').textContent = installmentVal.toLocaleString() + ' ج.م';
 
+    const uCashTotal = document.getElementById('unifiedCashTotal');
+    const uCashCount = document.getElementById('unifiedCashItemsCount');
+    if (uCashTotal) uCashTotal.textContent = cashTotal.toLocaleString() + ' ج.م';
+    if (uCashCount) uCashCount.textContent = validRowsCount + ' صنف';
+
     return { cashTotal, totalWithInterest, down, remaining, count, installmentVal, months, schedule };
+  }
+
+  function getProductRowCostPrivately(row) {
+    const stockId = row.dataset.stockId || '';
+    const pserial = (row.querySelector('.p-serial') && row.querySelector('.p-serial').value.trim()) || '';
+    if (stockId || pserial) {
+      const stockMatch = (state.products || []).find(sp =>
+        (stockId && sp.id === stockId) ||
+        (pserial && sp.serial && sp.serial.toLowerCase() === pserial.toLowerCase())
+      );
+      if (stockMatch && stockMatch.costPrice !== undefined) {
+        return Number(stockMatch.costPrice) || 0;
+      }
+    }
+    return Number(row.dataset.costPrice) || 0;
+  }
+
+  async function submitUnifiedSale() {
+    if (currentNewSaleMode === 'cash') {
+      return saveUnifiedCashSale();
+    }
+    return saveNewContract();
+  }
+
+  function saveUnifiedCashSale() {
+    const products = [];
+    let totalAmount = 0;
+    let totalCost = 0;
+
+    document.querySelectorAll('.product-row').forEach(row => {
+      const pname = row.querySelector('.p-name').value.trim();
+      const pprice = parseFloat(row.querySelector('.p-price').value) || 0;
+      const pserial = (row.querySelector('.p-serial') && row.querySelector('.p-serial').value.trim()) || '';
+      const pcost = getProductRowCostPrivately(row);
+      const pcat = (row.querySelector('.p-category') && row.querySelector('.p-category').value) || row.dataset.category || 'appliances';
+      const stockId = row.dataset.stockId || '';
+      if (pname) {
+        products.push({ name: pname, price: pprice, serial: pserial, costPrice: pcost, category: pcat, stockId: stockId });
+        totalAmount += pprice;
+        totalCost += pcost;
+      }
+    });
+
+    if (products.length === 0) return showToast('⚠️ أضف منتجاً واحداً على الأقل للفاتورة');
+    if (totalAmount <= 0) return showToast('⚠️ يرجى إدخال سعر البيع كاش');
+
+    const clientName = (document.getElementById('cName').value || '').trim() || 'عميل نقدي';
+    const clientPhone = (document.getElementById('cPhone1').value || '').trim();
+    const payMethod = (document.getElementById('unifiedCashPayMethod') && document.getElementById('unifiedCashPayMethod').value) || 'cash';
+    const saleDate = (document.getElementById('unifiedCashDate') && document.getElementById('unifiedCashDate').value) || new Date().toISOString().split('T')[0];
+    const nowTime = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true });
+
+    products.forEach(item => {
+      const stockMatch = (state.products || []).find(sp =>
+        (item.stockId && sp.id === item.stockId) ||
+        (item.serial && sp.serial && sp.serial.toLowerCase() === item.serial.toLowerCase())
+      );
+      if (stockMatch) {
+        stockMatch.status = 'sold_cash';
+        stockMatch.soldDate = saleDate;
+        stockMatch.soldTo = clientName;
+      }
+    });
+
+    const profit = totalAmount - totalCost;
+    const saleRecord = {
+      id: 'CASH_' + Date.now(),
+      date: saleDate,
+      time: nowTime,
+      clientName: clientName,
+      clientPhone: clientPhone,
+      payMethod: payMethod,
+      items: products.map(it => ({
+        name: it.name,
+        serial: it.serial,
+        category: it.category || 'appliances',
+        price: Number(it.price) || 0,
+        costPrice: Number(it.costPrice) || 0
+      })),
+      totalAmount: totalAmount,
+      costTotal: totalCost,
+      profit: profit,
+      soldBy: state.role
+    };
+
+    state.cashSales = state.cashSales || [];
+    state.cashSales.unshift(saleRecord);
+
+    const itemsSummary = products.map(it => `${it.name}${it.serial ? ' (' + it.serial + ')' : ''}`).join(' + ');
+    const methodLabel = getPayMethodLabel(payMethod);
+    logActivity(
+      'payment',
+      `فاتورة بيع كاش (${methodLabel}): ${clientName}`,
+      `الأصناف: ${itemsSummary} • الإجمالي: ${totalAmount.toLocaleString()} ج.م`,
+      totalAmount,
+      clientName,
+      ''
+    );
+    if (state.activityLog && state.activityLog[0]) state.activityLog[0].payMethod = payMethod;
+
+    persistLocal(true);
+    syncWithCloud(false, true);
+    showToast(`✅ تم حفظ فاتورة البيع الكاش (${totalAmount.toLocaleString()} ج.م)`);
+
+    if (clientPhone && navigator.onLine) {
+      const itemsLines = products
+        .map(it => `• ${it.name}${it.serial ? ' (S/N: ' + it.serial + ')' : ''} - ${(Number(it.price) || 0).toLocaleString()} ج.م`)
+        .join('
+');
+      const msg = [
+        `مرحباً أ/ ${clientName} 🌿`,
+        `فاتورة شراء كاش - *Pure Store* 🧾`,
+        `━━━━━━━━━━━━━━`,
+        `📦 الأصناف:`,
+        itemsLines,
+        `━━━━━━━━━━━━━━`,
+        `💵 الإجمالي المدفوع: ${totalAmount.toLocaleString()} ج.م`,
+        `💳 وسيلة الدفع: ${methodLabel}`,
+        `📅 التاريخ: ${formatDateDMY(saleDate)}`,
+        `شكراً لتعاملكم مع Pure Store!`
+      ].join('
+');
+      openWhatsApp(clientPhone, msg);
+    }
+
+    document.getElementById('cName').value = '';
+    document.getElementById('cPhone1').value = '';
+    document.getElementById('cPhone2').value = '';
+    document.getElementById('productsContainer').innerHTML = '';
+    addProductRow();
+    recalcContract();
+    renderAll();
   }
 
   async function saveNewContract() {
@@ -2452,7 +2728,7 @@
       const pname = row.querySelector('.p-name').value.trim();
       const pprice = parseFloat(row.querySelector('.p-price').value) || 0;
       const pserial = (row.querySelector('.p-serial') && row.querySelector('.p-serial').value.trim()) || '';
-      const pcost = (row.querySelector('.p-cost') && parseFloat(row.querySelector('.p-cost').value)) || 0;
+      const pcost = getProductRowCostPrivately(row);
       const pcat = (row.querySelector('.p-category') && row.querySelector('.p-category').value) || row.dataset.category || 'appliances';
       const stockId = row.dataset.stockId || '';
       if (pname) {
@@ -5037,6 +5313,7 @@
   function saveNewProductItem() {
     const serial = (document.getElementById('pNewSerial').value || '').trim();
     const name = (document.getElementById('pNewName').value || '').trim();
+    const category = (document.getElementById('pNewCategory') && document.getElementById('pNewCategory').value) || 'appliances';
     const costPrice = parseFloat(document.getElementById('pNewCost').value) || 0;
     const price = parseFloat(document.getElementById('pNewPrice').value) || 0;
     const note = (document.getElementById('pNewNote').value || '').trim();
@@ -5053,6 +5330,7 @@
       id: 'PRD_' + Date.now() + '_' + Math.floor(Math.random() * 100),
       serial: serial,
       name: name,
+      category: category,
       costPrice: costPrice,
       price: price,
       note: note,
@@ -5219,12 +5497,14 @@
 
   function quickSellProductInstallment(serial) {
     switchTab('new', document.querySelector('.nav-item[data-tab="new"]'));
+    setNewSaleMode('installment');
     setTimeout(() => scanProductIntoContract(serial), 80);
   }
 
   function quickSellProductCash(serial) {
-    openCashSaleModal();
-    setTimeout(() => scanProductForCashSale(serial), 80);
+    switchTab('new', document.querySelector('.nav-item[data-tab="new"]'));
+    setNewSaleMode('cash');
+    setTimeout(() => scanProductIntoContract(serial), 80);
   }
 
   function openCashSaleModal() {
