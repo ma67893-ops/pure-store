@@ -2690,8 +2690,7 @@
     if (clientPhone && navigator.onLine) {
       const itemsLines = products
         .map(it => `• ${it.name}${it.serial ? ' (S/N: ' + it.serial + ')' : ''} - ${(Number(it.price) || 0).toLocaleString()} ج.م`)
-        .join('
-');
+        .join('\n');
       const msg = [
         `مرحباً أ/ ${clientName} 🌿`,
         `فاتورة شراء كاش - *Pure Store* 🧾`,
@@ -2703,8 +2702,7 @@
         `💳 وسيلة الدفع: ${methodLabel}`,
         `📅 التاريخ: ${formatDateDMY(saleDate)}`,
         `شكراً لتعاملكم مع Pure Store!`
-      ].join('
-');
+      ].join('\n');
       openWhatsApp(clientPhone, msg);
     }
 
