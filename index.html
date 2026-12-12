@@ -1115,6 +1115,9 @@
       <button id="incomingAlertPill" class="pending-sync-pill hidden" style="background:rgba(139,92,246,0.16);color:#8b5cf6;border-color:rgba(139,92,246,0.45);" onclick="switchTab('incoming', document.querySelector('.nav-item[data-tab=\'incoming\']'))" title="تحويلات إلكترونية واردة بانتظار الاعتماد">
         <svg class="svg-ic svg-ic-sm"><use href="#ic-inbox"></use></svg><span id="incomingAlertPillText">0 تحويل وارد</span>
       </button>
+      <button id="undoActionBtn" class="icon-btn hidden" onclick="undoLastAction()" title="تراجع عن آخر عملية (حتى 15 خطوة)" style="border-color:rgba(245,158,11,0.45);color:var(--warning);">
+        <svg class="svg-ic svg-ic-sm"><use href="#ic-refresh"></use></svg><span class="hide-xs">تراجع (<span id="undoCountBadge">0</span>)</span>
+      </button>
       <button id="pendingSyncBadge" class="pending-sync-pill hidden" onclick="syncWithCloud(true, true)" title="اضغط لرفع التعديلات المعلقة الآن"><svg class="svg-ic svg-ic-sm"><use href="#ic-refresh"></use></svg><span>بانتظار الرفع</span></button>
       <span id="currentRoleBadge" class="role-badge">المدير</span>
       <button class="icon-btn" onclick="syncWithCloud(true, state.pendingSync)" title="تحديث ومزامنة"><svg class="svg-ic"><use href="#ic-refresh"></use></svg><span class="hide-xs">تحديث</span></button>
@@ -1769,6 +1772,138 @@
       </div>
     </div>
 
+    <!-- TAB: Internet Recharge Cards & Cash Drawer Inventory -->
+    <div id="tab-cards" class="tab-view hidden">
+      <div class="card" style="border-top:3px solid #0ea5e9;">
+        <div class="card-title">
+          <span class="title-with-ic">
+            <span class="title-ic-badge"><svg class="svg-ic"><use href="#ic-cash"></use></svg></span>
+            <span>📶 إدارة كروت الإنترنت ودرج الكاش (تتبع العدد والعمولة)</span>
+          </span>
+          <span class="badge badge-ok" id="icCommBadge">عمولة المدير: 3%</span>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-top:0;">
+          تتبع دقيق لعدد الكروت المتاحة في الدرج لكل فئة لمنع أي عجز أو فقد، مع إمكانية البيع السريع للموظف والمدير، وتعديل أسعار الفئات ونسبة العمولة من إعدادات المدير.
+        </p>
+
+        <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);">
+          <div class="stat-box"><div class="val" id="icStatTotalCards" style="color:var(--primary);">0</div><div class="lbl">إجمالي الكروت بالدرج</div></div>
+          <div class="stat-box"><div class="val" id="icStatStockValue" style="color:var(--accent);">0</div><div class="lbl">قيمة الكروت المتاحة (ج.م)</div></div>
+          <div class="stat-box"><div class="val" id="icStatSoldToday" style="color:#8b5cf6;">0</div><div class="lbl">مبيعات الكروت (ج.م)</div></div>
+          <div class="stat-box"><div class="val" id="icStatCommission" style="color:var(--warning);">0</div><div class="lbl">صافي عمولة الكروت (ج.م)</div></div>
+        </div>
+      </div>
+
+      <!-- Quick Sell Internet Card -->
+      <div class="new-contract-grid">
+        <div class="card" style="border-top:3px solid var(--accent);">
+          <div class="card-title">
+            <span>⚡ تسجيل بيع كروت إنترنت (من الدرج)</span>
+          </div>
+          <div class="row-2">
+            <div>
+              <label>اختر فئة الكارت *</label>
+              <select id="icSellDenomSelect" onchange="recalcInternetCardSalePreview()"></select>
+            </div>
+            <div>
+              <label>العدد المباع *</label>
+              <input type="number" id="icSellQtyInput" value="1" min="1" inputmode="numeric" oninput="recalcInternetCardSalePreview()" />
+            </div>
+          </div>
+          <div class="row-2">
+            <div>
+              <label>وسيلة التحصيل</label>
+              <select id="icSellPayMethod">
+                <option value="cash">نقدي (في الدرج)</option>
+                <option value="instapay">إنستاباي (InstaPay)</option>
+                <option value="wallet">محفظة إلكترونية</option>
+              </select>
+            </div>
+            <div>
+              <label>اسم العميل / ملاحظة (اختياري)</label>
+              <input type="text" id="icSellNoteInput" placeholder="مثلاً: بيع مباشر" />
+            </div>
+          </div>
+          <div id="icSellPreviewBox" style="background:var(--bg);padding:10px 12px;border-radius:10px;font-size:13px;font-weight:700;color:var(--accent);margin-bottom:10px;">
+            الإجمالي المطلوب: 0 ج.م
+          </div>
+          <button type="button" class="btn btn-success" onclick="sellInternetCard()">
+            <svg class="svg-ic"><use href="#ic-check"></use></svg><span>تأكيد بيع الكارت وخصمه من الدرج</span>
+          </button>
+        </div>
+
+        <!-- Add Stock / Restock Cards (Admin Only) -->
+        <div class="card admin-only" style="border-top:3px solid var(--primary);">
+          <div class="card-title">
+            <span>📥 إضافة رصيد كروت جديد للدرج (للمدير)</span>
+          </div>
+          <div class="row-2">
+            <div>
+              <label>فئة الكارت *</label>
+              <select id="icRestockDenomSelect"></select>
+            </div>
+            <div>
+              <label>الكمية المضافة للدرج *</label>
+              <input type="number" id="icRestockQtyInput" value="10" min="1" inputmode="numeric" />
+            </div>
+          </div>
+          <label>ملاحظة التوريد (اختياري)</label>
+          <input type="text" id="icRestockNoteInput" placeholder="مثلاً: توريد شركة WE / فوري" />
+          <button type="button" class="btn btn-primary" onclick="restockInternetCards()">
+            <svg class="svg-ic"><use href="#ic-plus-circle"></use></svg><span>إضافة الكمية لعهدة الدرج</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Current Drawer Inventory Table -->
+      <div class="card">
+        <div class="card-title">
+          <span>📋 جرد فئات كروت الإنترنت الموجودة بالدرج الآن</span>
+          <button type="button" class="btn btn-outline btn-sm admin-only" onclick="switchTab('stats', document.querySelector('.nav-item[data-tab='stats']'))">⚙️ تعديل الأسعار والعمولة</button>
+        </div>
+        <div id="icInventoryGrid" class="contracts-grid"></div>
+      </div>
+
+      <!-- Recent Internet Card Transactions -->
+      <div class="card">
+        <div class="card-title">
+          <span>🧾 سجل حركات كروت الإنترنت (بيع وتوريد)</span>
+        </div>
+        <div id="icSalesHistoryList" style="max-height:320px;overflow-y:auto;"></div>
+      </div>
+    </div>
+
+    <!-- TAB: Trash Bin & Manager Audit Log (Admin Only) -->
+    <div id="tab-audit" class="tab-view hidden">
+      <div class="card" style="border-top:3px solid var(--danger);">
+        <div class="card-title">
+          <span class="title-with-ic">
+            <span class="title-ic-badge" style="background:rgba(239,68,68,0.14);color:var(--danger);"><svg class="svg-ic"><use href="#ic-trash"></use></svg></span>
+            <span>🗑️ سلة المحذوفات (استعادة أو حذف نهائي)</span>
+          </span>
+          <span class="badge badge-late" id="trashCountBadge">0 عنصر</span>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-top:0;">
+          أي عقد أو فاتورة كاش أو دفعة يتم حذفها تُحفظ هنا أولاً ليتمكن المدير من استعادتها بكامل بياناتها أو حذفها نهائياً.
+        </p>
+        <div id="trashBinListContainer"></div>
+      </div>
+
+      <div class="card" style="border-top:3px solid #8b5cf6;">
+        <div class="card-title">
+          <span class="title-with-ic">
+            <span class="title-ic-badge" style="background:rgba(139,92,246,0.14);color:#8b5cf6;"><svg class="svg-ic"><use href="#ic-shield"></use></svg></span>
+            <span>🛡️ سجل الرقابة والتدقيق للمدير (Manager Audit Log)</span>
+          </span>
+          <span class="badge badge-info" id="auditLogCountBadge">0 سجل</span>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-top:0;">
+          سجل رقابي غير قابل للتلاعب يوثق كل عملية تعديل أو حذف أو تراجع أو تعديل فئات أو كروت إنترنت مع القيم قبل وبعد واسم الحساب والوقت.
+        </p>
+        <div id="managerAuditLogContainer" style="max-height:460px;overflow-y:auto;"></div>
+      </div>
+    </div>
+
     <!-- TAB 5: Statistics & Settings -->
     <div id="tab-stats" class="tab-view hidden">
       <div class="stat-grid">
@@ -1823,6 +1958,56 @@
             <tbody id="profitMonthlyBreakdownBody"></tbody>
           </table>
         </div>
+      </div>
+
+      <!-- Admin Only: Dynamic Product Categories Management -->
+      <div class="card admin-only" style="border:1.5px solid var(--accent);margin-bottom:16px;">
+        <div class="card-title">
+          <span class="title-with-ic"><span class="title-ic-badge green"><svg class="svg-ic"><use href="#ic-package"></use></svg></span><span>🗂️ إدارة أقسام وفئات المنتجات (للمدير فقط)</span></span>
+          <span class="badge badge-info">تعديل الأسماء دون حذف مع الحفاظ على الربط</span>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-top:0;">
+          يمكنك تعديل أسماء الفئات الحالية مباشرة دون حذفها (للحفاظ على ربط المنتجات السابقة وشراكة الكاميرات 50/50)، أو إضافة فئات جديدة. هذه الإعدادات مخفية تماماً عن الموظفين.
+        </p>
+        <div id="dynamicCategoriesList" style="margin-bottom:10px;"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--bg);padding:10px;border-radius:12px;border:1px dashed var(--border);">
+          <input type="text" id="newCatIconInput" value="📦" style="width:54px;text-align:center;margin-bottom:0;" title="أيقونة الفئة" />
+          <input type="text" id="newCatNameInput" placeholder="اسم الفئة الجديدة (مثلاً: تكييفات / شاشات)" style="flex:1;min-width:180px;margin-bottom:0;" />
+          <label style="display:flex;align-items:center;gap:5px;margin:0;font-size:12px;cursor:pointer;">
+            <input type="checkbox" id="newCatIsCameraCheck" style="width:16px;height:16px;margin:0;" />
+            <span>ربط بشراكة الكاميرات 50/50</span>
+          </label>
+          <button type="button" class="btn btn-primary btn-sm" onclick="addNewProductCategory()">+ إضافة فئة</button>
+        </div>
+      </div>
+
+      <!-- Admin Only: Internet Cards Denominations & Commission Settings -->
+      <div class="card admin-only" style="border:1.5px solid #0ea5e9;margin-bottom:16px;">
+        <div class="card-title">
+          <span class="title-with-ic"><span class="title-ic-badge"><svg class="svg-ic"><use href="#ic-cash"></use></svg></span><span>📶 إعدادات فئات كروت الإنترنت ونسبة العمولة</span></span>
+          <button type="button" class="btn btn-success btn-sm" onclick="saveInternetCardsConfig()">💾 حفظ أسعار الكروت والعمولة</button>
+        </div>
+        <div class="row-2" style="margin-bottom:10px;">
+          <div>
+            <label>نسبة عمولة المحل الشهرية على مبيعات الكروت (%)</label>
+            <input type="number" id="icCommissionPctInput" step="0.1" value="3" />
+          </div>
+          <div style="display:flex;align-items:flex-end;gap:6px;margin-bottom:12px;">
+            <input type="text" id="icNewDenomName" placeholder="فئة جديدة (مثلاً: كارت 50)" style="margin-bottom:0;flex:1;" />
+            <input type="number" id="icNewDenomPrice" placeholder="السعر" style="margin-bottom:0;width:95px;" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="addInternetCardDenom()">+ فئة</button>
+          </div>
+        </div>
+        <div id="icDenomsSettingsList"></div>
+      </div>
+
+      <!-- Admin Only: Cash Invoices Quick Management (Edit / Delete to Trash) -->
+      <div class="card admin-only" style="border:1.5px solid var(--warning);margin-bottom:16px;">
+        <div class="card-title">
+          <span class="title-with-ic"><span class="title-ic-badge amber"><svg class="svg-ic"><use href="#ic-doc"></use></svg></span><span>🧾 إدارة فواتير البيع الكاش (تعديل / نقل للسلة للمدير)</span></span>
+          <span class="badge badge-info" id="adminCashSalesCountBadge">0 فاتورة</span>
+        </div>
+        <div id="adminCashSalesManageList" style="max-height:280px;overflow-y:auto;"></div>
       </div>
 
       <div class="settings-grid">
@@ -1969,6 +2154,14 @@
           <span class="more-menu-ico" style="background:rgba(245,158,11,0.14);color:var(--warning);"><svg class="svg-ic"><use href="#ic-wallet"></use></svg></span>
           <span>العهدة والسُلف</span>
         </button>
+        <button type="button" class="more-menu-btn" data-more-tab="cards" onclick="selectFromMobileMore('cards')">
+          <span class="more-menu-ico" style="background:rgba(14,165,233,0.14);color:#0ea5e9;"><svg class="svg-ic"><use href="#ic-cash"></use></svg></span>
+          <span>كروت الإنترنت والدرج</span>
+        </button>
+        <button type="button" class="more-menu-btn" data-more-tab="audit" onclick="selectFromMobileMore('audit')">
+          <span class="more-menu-ico" style="background:rgba(239,68,68,0.14);color:var(--danger);"><svg class="svg-ic"><use href="#ic-trash"></use></svg></span>
+          <span>السلة وسجل الرقابة</span>
+        </button>
         <button type="button" class="more-menu-btn" data-more-tab="stats" onclick="selectFromMobileMore('stats')">
           <span class="more-menu-ico" style="background:rgba(139,92,246,0.14);color:#8b5cf6;"><svg class="svg-ic"><use href="#ic-settings"></use></svg></span>
           <span>الإعدادات والصلاحيات</span>
@@ -2021,6 +2214,12 @@
     </button>
     <button class="nav-item admin-only pc-only-nav" data-tab="custody" onclick="switchTab('custody', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-wallet"></use></svg></span><span class="nav-label-txt">العهدة والسُلف</span>
+    </button>
+    <button class="nav-item perm-cards-tab pc-only-nav" data-tab="cards" onclick="switchTab('cards', this)">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-cash"></use></svg></span><span class="nav-label-txt">كروت الإنترنت والدرج</span>
+    </button>
+    <button class="nav-item admin-only pc-only-nav" data-tab="audit" onclick="switchTab('audit', this)">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-trash"></use></svg></span><span class="nav-label-txt">السلة وسجل الرقابة</span>
     </button>
     <button class="nav-item admin-only pc-only-nav" data-tab="stats" onclick="switchTab('stats', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-settings"></use></svg></span><span class="nav-label-txt">الإدارة والإعدادات</span>
@@ -2458,9 +2657,13 @@
     });
     document.getElementById('externalNoticeBanner').classList.toggle('hidden', state.role !== 'external');
 
+    const canCards = (state.role === 'admin' || state.role === 'internal');
+    document.querySelectorAll('.perm-cards-tab').forEach(el => {
+      el.classList.toggle('hidden', !canCards);
+    });
     const validTabs = state.role === 'admin'
-      ? ['contracts', 'incoming', 'new', 'products', 'partner', 'journal', 'assign', 'custody', 'stats']
-      : ['contracts', ...(canCollect ? ['incoming'] : []), ...(canNew ? ['new', 'products'] : [])];
+      ? ['contracts', 'incoming', 'new', 'products', 'cards', 'partner', 'journal', 'assign', 'custody', 'audit', 'stats']
+      : ['contracts', ...(canCollect ? ['incoming'] : []), ...(canCards ? ['cards'] : []), ...(canNew ? ['new', 'products'] : [])];
     const targetTab = validTabs.includes(initialTab) ? initialTab : 'contracts';
     switchTab(targetTab, document.querySelector(`.nav-item[data-tab="${targetTab}"]`));
   }
@@ -3238,9 +3441,15 @@
       document.getElementById('modalPaymentsHistory').innerHTML = `
         <div style="font-size:12px;font-weight:700;margin-bottom:4px;">سجل الدفعات المسددة (${pays.length}):</div>
         ${pays.map((p, idx) => `
-          <div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid var(--border);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;padding:6px 0;border-bottom:1px solid var(--border);">
             <span>دفعة #${idx + 1} (${formatDateDMY(p.date)}) • <b style="color:var(--primary);">${getPayMethodLabel(p.method)}</b> ${p.note ? '• ' + p.note : ''}</span>
-            <b>${(p.amount || 0).toLocaleString()} ج.م</b>
+            <div style="display:flex;align-items:center;gap:5px;">
+              <b>${(p.amount || 0).toLocaleString()} ج.م</b>
+              ${state.role === 'admin' ? `
+                <button type="button" class="btn btn-outline btn-sm" style="padding:2px 6px;font-size:11px;" onclick="adminEditContractPayment('${c.id}', ${idx})" title="تعديل الدفعة">✏️</button>
+                <button type="button" class="btn btn-danger btn-sm" style="padding:2px 6px;font-size:11px;" onclick="adminDeleteContractPayment('${c.id}', ${idx})" title="حذف الدفعة">🗑️</button>
+              ` : ''}
+            </div>
           </div>
         `).join('')}
       `;
@@ -3331,30 +3540,37 @@
 
   function deleteCurrentContract() {
     if (state.role !== 'admin' || !currentEditingContractId) return;
-    if (!confirm('هل أنت متأكد من حذف هذا العقد نهائياً من جميع الأجهزة؟')) return;
+    if (!confirm('هل تريد نقل هذا العقد إلى سلة المحذوفات؟ (يمكن استعادته لاحقاً من السلة)')) return;
 
     const idToDelete = currentEditingContractId;
+    const deletedObj = state.contracts.find(x => x.id === idToDelete);
+    if (!deletedObj) return;
+
+    pushUndoSnapshot(`نقل عقد للسلة: ${deletedObj.clientName}`);
+    moveItemToTrash('contract', deletedObj, `عقد تقسيط: ${deletedObj.clientName} (${(deletedObj.products || []).map(p => p.name).join(' + ')})`);
+
     state.settings.deletedContractIds = state.settings.deletedContractIds || [];
     if (!state.settings.deletedContractIds.includes(idToDelete)) {
       state.settings.deletedContractIds.push(idToDelete);
     }
 
-    const deletedObj = state.contracts.find(x => x.id === idToDelete);
     logActivity(
       'contract_edit',
-      `حذف عقد نهائياً: ${deletedObj ? deletedObj.clientName : idToDelete}`,
-      `تم حذف العقد رقم ${idToDelete} من النظام`,
+      `نقل عقد لسلة المحذوفات: ${deletedObj.clientName}`,
+      `تم نقل العقد رقم ${idToDelete} إلى سلة المحذوفات`,
       0,
-      deletedObj ? deletedObj.clientName : '',
+      deletedObj.clientName,
       idToDelete
     );
+    recordAuditEvent('contract_trash', `نقل عقد إلى سلة المحذوفات: ${deletedObj.clientName}`, `إجمالي: ${deletedObj.totalAmount} ج.م`, 'في سلة المحذوفات');
+
     state.contracts = state.contracts.filter(x => x.id !== idToDelete);
     state.settings.assignedClientIds = (state.settings.assignedClientIds || []).filter(id => id !== idToDelete);
     persistLocal(true);
     syncWithCloud(false, true);
     renderAll();
     closeContractModal();
-    showToast('🗑️ تم حذف العقد نهائياً');
+    showToast('🗑️ تم نقل العقد إلى سلة المحذوفات');
   }
 
   function sendContractSummaryWhatsApp(c) {
@@ -4290,15 +4506,22 @@
   }
 
   function renderAll() {
+    populateCategorySelects();
     renderContracts();
     renderIncomingTransfers();
     renderProductsTab();
     refreshStockDropdowns();
+    renderInternetCardsTab();
+    updateUndoButtonUI();
     if (state.role === 'admin') {
       renderDailyJournal();
       renderAssignList();
       renderCustody();
       renderStatsAndSettings();
+      renderDynamicCategoriesSettings();
+      renderInternetCardsSettings();
+      renderAdminCashSalesManage();
+      renderTrashAndAudit();
       renderProfitReport();
       renderCameraPartnerReport();
     }
@@ -5516,17 +5739,97 @@
     showToast('🗑️ تم حذف المنتج');
   }
 
-  function getProductCategoryLabel(cat) {
-    const map = {
-      appliances: '🔌 أجهزة كهربائية',
-      mobiles: '📱 موبايلات',
-      electrical_tools: '⚡ أدوات كهرباء',
-      satellite: '📡 دش وأقمار صناعية',
-      network: '🌐 شبكات (Network)',
-      cameras: '📹 كاميرات مراقبة',
-      accessories: '🎧 إكسسوارات'
-    };
-    return map[cat] || '🔌 أجهزة كهربائية';
+  const DEFAULT_PRODUCT_CATEGORIES = [
+    { id: 'appliances', name: 'أجهزة كهربائية', icon: '🔌', isCamera: false },
+    { id: 'mobiles', name: 'موبايلات', icon: '📱', isCamera: false },
+    { id: 'electrical_tools', name: 'أدوات كهرباء', icon: '⚡', isCamera: false },
+    { id: 'satellite', name: 'دش وأقمار صناعية', icon: '📡', isCamera: false },
+    { id: 'network', name: 'شبكات (Network)', icon: '🌐', isCamera: false },
+    { id: 'cameras', name: 'كاميرات مراقبة (شراكة 50/50)', icon: '📹', isCamera: true },
+    { id: 'accessories', name: 'إكسسوارات', icon: '🎧', isCamera: false }
+  ];
+
+  function getProductCategories() {
+    state.settings = state.settings || {};
+    if (!Array.isArray(state.settings.productCategories) || state.settings.productCategories.length === 0) {
+      state.settings.productCategories = JSON.parse(JSON.stringify(DEFAULT_PRODUCT_CATEGORIES));
+    }
+    return state.settings.productCategories;
+  }
+
+  function getProductCategoryLabel(catId) {
+    const cats = getProductCategories();
+    const found = cats.find(c => c.id === catId);
+    if (found) return `${found.icon || '📦'} ${found.name}`;
+    return '🔌 أجهزة كهربائية';
+  }
+
+  function populateCategorySelects() {
+    const cats = getProductCategories();
+    const optsHtml = cats.map(c => `<option value="${c.id}">${c.icon || '📦'} ${c.name}</option>`).join('');
+    const pNewCat = document.getElementById('pNewCategory');
+    if (pNewCat) {
+      const cur = pNewCat.value;
+      pNewCat.innerHTML = optsHtml;
+      if (cur && cats.some(c => c.id === cur)) pNewCat.value = cur;
+    }
+    document.querySelectorAll('select.p-category').forEach(sel => {
+      const cur = sel.value;
+      sel.innerHTML = optsHtml;
+      if (cur && cats.some(c => c.id === cur)) sel.value = cur;
+    });
+  }
+
+  function renderDynamicCategoriesSettings() {
+    const container = document.getElementById('dynamicCategoriesList');
+    if (!container) return;
+    const cats = getProductCategories();
+    container.innerHTML = cats.map((c, idx) => `
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;background:var(--bg);padding:7px 10px;border-radius:10px;border:1px solid var(--border);">
+        <input type="text" value="${(c.icon || '📦').replace(/"/g, '&quot;')}" onchange="updateCategoryField(${idx}, 'icon', this.value)" style="width:46px;text-align:center;margin-bottom:0;padding:5px;" />
+        <input type="text" value="${(c.name || '').replace(/"/g, '&quot;')}" onchange="updateCategoryField(${idx}, 'name', this.value)" style="flex:1;margin-bottom:0;padding:6px 10px;font-weight:700;" />
+        <span class="badge ${c.isCamera ? 'badge-ok' : 'badge-info'}" style="font-size:10.5px;">${c.isCamera ? '📹 شراكة 50/50' : 'ID: ' + c.id}</span>
+      </div>
+    `).join('');
+  }
+
+  function updateCategoryField(idx, field, val) {
+    if (state.role !== 'admin') return;
+    const cats = getProductCategories();
+    if (!cats[idx]) return;
+    const oldVal = cats[idx][field];
+    const clean = String(val || '').trim();
+    if (!clean) return renderDynamicCategoriesSettings();
+    pushUndoSnapshot(`تعديل فئة: ${cats[idx].name}`);
+    cats[idx][field] = clean;
+    recordAuditEvent('category_edit', `تعديل ${field === 'name' ? 'اسم' : 'أيقونة'} الفئة (${cats[idx].id})`, oldVal, clean);
+    persistLocal(true);
+    syncWithCloud(false, true);
+    populateCategorySelects();
+    renderProductsTab();
+    showToast('✅ تم تحديث اسم الفئة دون حذفها');
+  }
+
+  function addNewProductCategory() {
+    if (state.role !== 'admin') return;
+    const icon = (document.getElementById('newCatIconInput').value || '📦').trim();
+    const name = (document.getElementById('newCatNameInput').value || '').trim();
+    const isCamera = !!document.getElementById('newCatIsCameraCheck').checked;
+    if (!name) return showToast('⚠️ اكتب اسم الفئة أولاً');
+
+    pushUndoSnapshot(`إضافة فئة: ${name}`);
+    const cats = getProductCategories();
+    const newId = 'cat_' + Date.now();
+    cats.push({ id: newId, name: name, icon: icon, isCamera: isCamera });
+    document.getElementById('newCatNameInput').value = '';
+    document.getElementById('newCatIsCameraCheck').checked = false;
+
+    recordAuditEvent('category_add', `إضافة فئة منتجات جديدة: ${name}`, '-', `${icon} ${name}`);
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderDynamicCategoriesSettings();
+    populateCategorySelects();
+    showToast(`✅ تم إضافة فئة "${name}"`);
   }
 
   function renderProductsTab() {
@@ -5907,14 +6210,21 @@
     return state.settings.cameraPartnerPayouts;
   }
 
+  function isCategoryCamera(catId) {
+    if (!catId) return false;
+    if (catId === 'cameras') return true;
+    const found = getProductCategories().find(c => c.id === catId);
+    return !!(found && found.isCamera);
+  }
+
   function isCameraItem(item) {
     if (!item) return false;
-    if (item.category === 'cameras') return true;
+    if (isCategoryCamera(item.category)) return true;
     const stockMatch = (state.products || []).find(p =>
       (item.stockId && p.id === item.stockId) ||
       (item.serial && p.serial && String(p.serial).toLowerCase() === String(item.serial).toLowerCase())
     );
-    if (stockMatch && stockMatch.category === 'cameras') return true;
+    if (stockMatch && isCategoryCamera(stockMatch.category)) return true;
     return false;
   }
 
@@ -6610,6 +6920,591 @@
     closeReturnExchangeModal();
     renderAll();
     showToast('✅ تم تنفيذ المرتجع / الاستبدال وتحديث المخزن والحسابات');
+  }
+
+  // =========================================================================
+  // 1. INTERNET RECHARGE CARDS & CASH DRAWER TRACKING
+  // =========================================================================
+  const DEFAULT_INTERNET_CARDS = [
+    { id: 'ic_10', name: 'كارت شحن فكة / 10', price: 15, qty: 0 },
+    { id: 'ic_15', name: 'كارت شحن 15', price: 22, qty: 0 },
+    { id: 'ic_25', name: 'كارت شحن 25', price: 36, qty: 0 },
+    { id: 'ic_50', name: 'كارت شحن 50', price: 72, qty: 0 },
+    { id: 'ic_100', name: 'كارت شحن 100', price: 143, qty: 0 }
+  ];
+
+  function getInternetCardsState() {
+    state.settings = state.settings || {};
+    if (!Array.isArray(state.settings.internetCards) || state.settings.internetCards.length === 0) {
+      state.settings.internetCards = JSON.parse(JSON.stringify(DEFAULT_INTERNET_CARDS));
+    }
+    if (state.settings.internetCardCommissionPct === undefined) {
+      state.settings.internetCardCommissionPct = 3;
+    }
+    if (!Array.isArray(state.settings.internetCardLogs)) {
+      state.settings.internetCardLogs = [];
+    }
+    return {
+      cards: state.settings.internetCards,
+      commPct: Number(state.settings.internetCardCommissionPct) || 3,
+      logs: state.settings.internetCardLogs
+    };
+  }
+
+  function renderInternetCardsTab() {
+    const grid = document.getElementById('icInventoryGrid');
+    if (!grid) return;
+    const { cards, commPct, logs } = getInternetCardsState();
+
+    const badge = document.getElementById('icCommBadge');
+    if (badge) badge.textContent = `عمولة المحل: ${commPct}%`;
+
+    const opts = cards.map(c => `<option value="${c.id}">${c.name} — (${Number(c.price).toLocaleString()} ج.م | متاح: ${Number(c.qty) || 0})</option>`).join('');
+    const sellSel = document.getElementById('icSellDenomSelect');
+    if (sellSel) {
+      const prev = sellSel.value;
+      sellSel.innerHTML = opts;
+      if (prev && cards.some(c => c.id === prev)) sellSel.value = prev;
+    }
+    const restockSel = document.getElementById('icRestockDenomSelect');
+    if (restockSel) {
+      const prev = restockSel.value;
+      restockSel.innerHTML = opts;
+      if (prev && cards.some(c => c.id === prev)) restockSel.value = prev;
+    }
+
+    let totalQty = 0, stockVal = 0;
+    cards.forEach(c => {
+      const q = Number(c.qty) || 0;
+      const p = Number(c.price) || 0;
+      totalQty += q;
+      stockVal += (q * p);
+    });
+
+    let soldSalesTotal = 0;
+    logs.forEach(l => {
+      if (l.action === 'sell') soldSalesTotal += (Number(l.totalAmount) || 0);
+    });
+    const commEarned = Math.round((soldSalesTotal * commPct) / 100);
+
+    if (document.getElementById('icStatTotalCards')) document.getElementById('icStatTotalCards').textContent = totalQty;
+    if (document.getElementById('icStatStockValue')) document.getElementById('icStatStockValue').textContent = stockVal.toLocaleString();
+    if (document.getElementById('icStatSoldToday')) document.getElementById('icStatSoldToday').textContent = soldSalesTotal.toLocaleString();
+    if (document.getElementById('icStatCommission')) document.getElementById('icStatCommission').textContent = commEarned.toLocaleString();
+
+    grid.innerHTML = cards.map(c => {
+      const q = Number(c.qty) || 0;
+      const p = Number(c.price) || 0;
+      const low = q <= 3;
+      return `
+        <div class="card" style="margin-bottom:0;border-right:4px solid ${low ? 'var(--danger)' : 'var(--accent)'};">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="font-weight:800;font-size:15px;">📶 ${c.name}</div>
+            <span class="badge ${low ? 'badge-late' : 'badge-ok'}">${q} كارت بالدرج</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:13px;">
+            <span>سعر البيع: <b>${p.toLocaleString()} ج.م</b></span>
+            <span>إجمالي القيمة: <b style="color:var(--primary);">${(q * p).toLocaleString()} ج.م</b></span>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const histEl = document.getElementById('icSalesHistoryList');
+    if (histEl) {
+      if (logs.length === 0) {
+        histEl.innerHTML = `<div style="text-align:center;color:var(--muted);padding:16px;font-size:12.5px;">لا توجد حركات بيع أو توريد كروت مسجلة بعد.</div>`;
+      } else {
+        histEl.innerHTML = logs.slice(0, 60).map(l => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:12.5px;">
+            <div>
+              <span class="badge ${l.action === 'sell' ? 'badge-ok' : 'badge-info'}">${l.action === 'sell' ? '💵 بيع' : '📥 توريد'}</span>
+              <b>${l.cardName}</b> × <b>${l.qty}</b>
+              <span style="color:var(--muted);font-size:11px;">(${getActorArabicLabel(l.actor)} • ${formatDateDMY(l.date)} ${l.time || ''})</span>
+              ${l.note ? `<div style="font-size:11px;color:var(--muted);">${l.note}</div>` : ''}
+            </div>
+            <b style="color:${l.action === 'sell' ? 'var(--accent)' : 'var(--primary)'};">${(Number(l.totalAmount) || 0).toLocaleString()} ج.م</b>
+          </div>
+        `).join('');
+      }
+    }
+    recalcInternetCardSalePreview();
+  }
+
+  function recalcInternetCardSalePreview() {
+    const sel = document.getElementById('icSellDenomSelect');
+    const qtyInp = document.getElementById('icSellQtyInput');
+    const box = document.getElementById('icSellPreviewBox');
+    if (!sel || !qtyInp || !box) return;
+    const { cards } = getInternetCardsState();
+    const card = cards.find(c => c.id === sel.value);
+    const qty = Math.max(1, parseInt(qtyInp.value, 10) || 1);
+    const total = card ? (Number(card.price) || 0) * qty : 0;
+    box.textContent = `الإجمالي المطلوب تحصيله: ${total.toLocaleString()} ج.م (${qty} × ${card ? card.price : 0} ج.م)`;
+  }
+
+  function sellInternetCard() {
+    const sel = document.getElementById('icSellDenomSelect');
+    const qty = Math.max(1, parseInt(document.getElementById('icSellQtyInput').value, 10) || 1);
+    const payMethod = document.getElementById('icSellPayMethod').value || 'cash';
+    const note = (document.getElementById('icSellNoteInput').value || '').trim();
+    const { cards, logs } = getInternetCardsState();
+    const card = cards.find(c => c.id === sel.value);
+    if (!card) return showToast('⚠️ اختر فئة الكارت أولاً');
+    if ((Number(card.qty) || 0) < qty) {
+      return showToast(`❌ الرصيد بالدرج غير كافٍ! المتاح من (${card.name}) هو ${card.qty} كارت فقط`);
+    }
+
+    pushUndoSnapshot(`بيع كارت إنترنت: ${card.name} (${qty})`);
+    card.qty = (Number(card.qty) || 0) - qty;
+    const totalAmount = (Number(card.price) || 0) * qty;
+    const now = new Date();
+    const dateStr = now.toISOString().split('T')[0];
+    const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true });
+
+    logs.unshift({
+      id: 'ICL_' + now.getTime(),
+      action: 'sell',
+      cardId: card.id,
+      cardName: card.name,
+      qty: qty,
+      unitPrice: Number(card.price) || 0,
+      totalAmount: totalAmount,
+      payMethod: payMethod,
+      note: note,
+      actor: state.role || 'internal',
+      date: dateStr,
+      time: timeStr
+    });
+
+    logActivity('payment', `بيع كروت إنترنت: ${card.name} (×${qty})`, `الإجمالي: ${totalAmount.toLocaleString()} ج.م • المتبقي بالدرج: ${card.qty} كارت`, totalAmount, 'مبيعات كروت', '');
+    if (state.activityLog && state.activityLog[0]) state.activityLog[0].payMethod = payMethod;
+
+    document.getElementById('icSellQtyInput').value = '1';
+    document.getElementById('icSellNoteInput').value = '';
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderAll();
+    showToast(`✅ تم بيع ${qty} × ${card.name} (${totalAmount.toLocaleString()} ج.م)`);
+  }
+
+  function restockInternetCards() {
+    if (state.role !== 'admin') return showToast('⛔ إضافة رصيد الكروت متاحة للمدير فقط');
+    const sel = document.getElementById('icRestockDenomSelect');
+    const qty = Math.max(1, parseInt(document.getElementById('icRestockQtyInput').value, 10) || 0);
+    const note = (document.getElementById('icRestockNoteInput').value || '').trim();
+    const { cards, logs } = getInternetCardsState();
+    const card = cards.find(c => c.id === sel.value);
+    if (!card || qty <= 0) return showToast('⚠️ تأكد من الفئة والكمية');
+
+    pushUndoSnapshot(`توريد كروت إنترنت: ${card.name} (+${qty})`);
+    const oldQty = Number(card.qty) || 0;
+    card.qty = oldQty + qty;
+    const totalAmount = (Number(card.price) || 0) * qty;
+    const now = new Date();
+
+    logs.unshift({
+      id: 'ICL_' + now.getTime(),
+      action: 'restock',
+      cardId: card.id,
+      cardName: card.name,
+      qty: qty,
+      unitPrice: Number(card.price) || 0,
+      totalAmount: totalAmount,
+      note: note,
+      actor: 'admin',
+      date: now.toISOString().split('T')[0],
+      time: now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true })
+    });
+
+    recordAuditEvent('ic_restock', `توريد كروت إنترنت: ${card.name}`, `${oldQty} كارت`, `${card.qty} كارت (+${qty})`);
+    document.getElementById('icRestockNoteInput').value = '';
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderAll();
+    showToast(`✅ تم إضافة ${qty} كارت إلى (${card.name})`);
+  }
+
+  function renderInternetCardsSettings() {
+    const container = document.getElementById('icDenomsSettingsList');
+    if (!container) return;
+    const { cards, commPct } = getInternetCardsState();
+    const commInp = document.getElementById('icCommissionPctInput');
+    if (commInp) commInp.value = commPct;
+
+    container.innerHTML = cards.map((c, idx) => `
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;background:var(--bg);padding:7px 10px;border-radius:10px;border:1px solid var(--border);">
+        <input type="text" value="${(c.name || '').replace(/"/g, '&quot;')}" onchange="state.settings.internetCards[${idx}].name=this.value" style="flex:1;margin-bottom:0;padding:6px 9px;font-weight:700;" />
+        <span style="font-size:12px;color:var(--muted);">السعر:</span>
+        <input type="number" value="${Number(c.price) || 0}" onchange="state.settings.internetCards[${idx}].price=Number(this.value)||0" style="width:85px;margin-bottom:0;padding:6px 8px;font-weight:700;" />
+        <span style="font-size:12px;color:var(--muted);">الدرج:</span>
+        <input type="number" value="${Number(c.qty) || 0}" onchange="state.settings.internetCards[${idx}].qty=Number(this.value)||0" style="width:75px;margin-bottom:0;padding:6px 8px;font-weight:700;" />
+      </div>
+    `).join('');
+  }
+
+  function addInternetCardDenom() {
+    if (state.role !== 'admin') return;
+    const name = (document.getElementById('icNewDenomName').value || '').trim();
+    const price = Number(document.getElementById('icNewDenomPrice').value) || 0;
+    if (!name || price <= 0) return showToast('⚠️ أدخل اسم الفئة وسعر البيع');
+    const { cards } = getInternetCardsState();
+    cards.push({ id: 'ic_' + Date.now(), name: name, price: price, qty: 0 });
+    document.getElementById('icNewDenomName').value = '';
+    document.getElementById('icNewDenomPrice').value = '';
+    renderInternetCardsSettings();
+    renderInternetCardsTab();
+    showToast('✅ تمت إضافة الفئة — اضغط حفظ لتأكيد المزامنة');
+  }
+
+  function saveInternetCardsConfig() {
+    if (state.role !== 'admin') return;
+    pushUndoSnapshot('تعديل أسعار وعمولة كروت الإنترنت');
+    const commInp = document.getElementById('icCommissionPctInput');
+    if (commInp) state.settings.internetCardCommissionPct = parseFloat(commInp.value) || 3;
+    recordAuditEvent('ic_config', 'تحديث أسعار فئات كروت الإنترنت ونسبة العمولة', '-', `نسبة العمولة: ${state.settings.internetCardCommissionPct}%`);
+    persistLocal(true);
+    syncWithCloud(true, true);
+    renderAll();
+    showToast('✅ تم حفظ أسعار كروت الإنترنت ونسبة العمولة');
+  }
+
+  // =========================================================================
+  // 2. MANAGER-ONLY EDIT / DELETE FOR PAYMENTS & CASH INVOICES
+  // =========================================================================
+  function adminEditContractPayment(contractId, payIdx) {
+    if (state.role !== 'admin') return showToast('⛔ تعديل الدفعات متاح للمدير فقط');
+    const c = state.contracts.find(x => x.id === contractId);
+    if (!c || !Array.isArray(c.payments) || !c.payments[payIdx]) return;
+
+    const p = c.payments[payIdx];
+    const newAmtStr = prompt(`تعديل مبلغ الدفعة #${payIdx + 1} للعميل (${c.clientName}):`, String(p.amount || 0));
+    if (newAmtStr === null) return;
+    const newAmt = parseFloat(newAmtStr);
+    if (isNaN(newAmt) || newAmt <= 0) return showToast('⚠️ أدخل مبلغاً صحيحاً أكبر من صفر');
+
+    const newNote = prompt('تعديل ملاحظة الدفعة (اختياري):', p.note || '');
+    if (newNote === null) return;
+
+    pushUndoSnapshot(`تعديل دفعة للعميل: ${c.clientName}`);
+    const oldAmt = Number(p.amount) || 0;
+    p.amount = newAmt;
+    p.note = newNote.trim();
+
+    // Recalculate remainingAmount accurately
+    const totalPaidInstallments = c.payments.reduce((s, item) => s + (Number(item.amount) || 0), 0);
+    const baseToPay = Math.max(0, (Number(c.totalAmount) || 0) - (Number(c.downPayment) || 0));
+    c.remainingAmount = Math.max(0, baseToPay - totalPaidInstallments);
+    c.updatedAt = new Date().toISOString();
+
+    recordAuditEvent('payment_edit', `تعديل دفعة للعميل: ${c.clientName}`, `${oldAmt.toLocaleString()} ج.م`, `${newAmt.toLocaleString()} ج.م (المتبقي: ${c.remainingAmount.toLocaleString()} ج.م)`);
+    logActivity('contract_edit', `تعديل دفعة قسط: ${c.clientName}`, `تعديل من ${oldAmt.toLocaleString()} إلى ${newAmt.toLocaleString()} ج.م`, newAmt, c.clientName, c.id);
+
+    persistLocal(true);
+    syncWithCloud(false, true);
+    openContractModal(c.id);
+    renderAll();
+    showToast('✅ تم تعديل الدفعة وإعادة احتساب رصيد العقد');
+  }
+
+  function adminDeleteContractPayment(contractId, payIdx) {
+    if (state.role !== 'admin') return showToast('⛔ حذف الدفعات متاح للمدير فقط');
+    const c = state.contracts.find(x => x.id === contractId);
+    if (!c || !Array.isArray(c.payments) || !c.payments[payIdx]) return;
+
+    const p = c.payments[payIdx];
+    if (!confirm(`هل تريد حذف هذه الدفعة (${Number(p.amount).toLocaleString()} ج.م) ونقلها لسلة المحذوفات؟`)) return;
+
+    pushUndoSnapshot(`حذف دفعة للعميل: ${c.clientName}`);
+    moveItemToTrash('payment', { contractId: c.id, clientName: c.clientName, payment: p }, `دفعة قسط (${Number(p.amount).toLocaleString()} ج.م) — العميل: ${c.clientName}`);
+
+    c.payments.splice(payIdx, 1);
+    const totalPaidInstallments = c.payments.reduce((s, item) => s + (Number(item.amount) || 0), 0);
+    const baseToPay = Math.max(0, (Number(c.totalAmount) || 0) - (Number(c.downPayment) || 0));
+    c.remainingAmount = Math.max(0, baseToPay - totalPaidInstallments);
+    c.updatedAt = new Date().toISOString();
+
+    recordAuditEvent('payment_delete', `حذف دفعة من عقد: ${c.clientName}`, `${Number(p.amount).toLocaleString()} ج.م`, `المتبقي الجديد: ${c.remainingAmount.toLocaleString()} ج.م`);
+    logActivity('contract_edit', `حذف دفعة قسط: ${c.clientName}`, `تم حذف دفعة بقيمة ${Number(p.amount).toLocaleString()} ج.م`, Number(p.amount) || 0, c.clientName, c.id);
+
+    persistLocal(true);
+    syncWithCloud(false, true);
+    openContractModal(c.id);
+    renderAll();
+    showToast('🗑️ تم حذف الدفعة وإعادة المبلغ لرصيد العقد');
+  }
+
+  function renderAdminCashSalesManage() {
+    const el = document.getElementById('adminCashSalesManageList');
+    const badge = document.getElementById('adminCashSalesCountBadge');
+    if (!el) return;
+    const sales = state.cashSales || [];
+    if (badge) badge.textContent = sales.length + ' فاتورة';
+    if (sales.length === 0) {
+      el.innerHTML = `<div style="text-align:center;color:var(--muted);padding:14px;font-size:12.5px;">لا توجد فواتير بيع كاش مسجلة.</div>`;
+      return;
+    }
+    el.innerHTML = sales.slice(0, 40).map(cs => {
+      const itemsNames = (cs.items || []).map(i => i.name).join(' + ');
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12.5px;">
+          <div>
+            <b>${cs.clientName || 'عميل نقدي'}</b> • <span style="color:var(--primary);">${itemsNames}</span>
+            <div style="font-size:11px;color:var(--muted);">📅 ${formatDateDMY(cs.date)} • الإجمالي: <b>${(Number(cs.totalAmount) || 0).toLocaleString()} ج.م</b></div>
+          </div>
+          <div style="display:flex;gap:5px;">
+            <button type="button" class="btn btn-outline btn-sm" style="padding:3px 8px;font-size:11px;" onclick="adminEditCashSale('${cs.id}')">✏️ تعديل</button>
+            <button type="button" class="btn btn-danger btn-sm" style="padding:3px 8px;font-size:11px;" onclick="adminDeleteCashSale('${cs.id}')">🗑️ حذف</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function adminEditCashSale(saleId) {
+    if (state.role !== 'admin') return;
+    const cs = (state.cashSales || []).find(x => x.id === saleId);
+    if (!cs) return;
+
+    const newClient = prompt('تعديل اسم العميل في الفاتورة:', cs.clientName || 'عميل نقدي');
+    if (newClient === null) return;
+    const newTotalStr = prompt('تعديل إجمالي مبلغ الفاتورة (ج.م):', String(cs.totalAmount || 0));
+    if (newTotalStr === null) return;
+    const newTotal = parseFloat(newTotalStr);
+    if (isNaN(newTotal) || newTotal < 0) return showToast('⚠️ أدخل مبلغاً صحيحاً');
+
+    pushUndoSnapshot(`تعديل فاتورة كاش: ${cs.clientName}`);
+    const oldSummary = `${cs.clientName} (${cs.totalAmount} ج.م)`;
+    cs.clientName = newClient.trim() || 'عميل نقدي';
+    cs.totalAmount = newTotal;
+    cs.profit = newTotal - (Number(cs.costTotal) || 0);
+
+    recordAuditEvent('cash_sale_edit', `تعديل فاتورة كاش (${cs.id})`, oldSummary, `${cs.clientName} (${newTotal} ج.م)`);
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderAll();
+    showToast('✅ تم تعديل فاتورة الكاش');
+  }
+
+  function adminDeleteCashSale(saleId) {
+    if (state.role !== 'admin') return;
+    const cs = (state.cashSales || []).find(x => x.id === saleId);
+    if (!cs) return;
+    if (!confirm(`هل تريد حذف فاتورة الكاش (${cs.clientName} - ${cs.totalAmount} ج.م) وإرجاع أصنافها للمخزن ونقلها للسلة؟`)) return;
+
+    pushUndoSnapshot(`حذف فاتورة كاش: ${cs.clientName}`);
+    (cs.items || []).forEach(restoreReturnedStockItem);
+    moveItemToTrash('cash_sale', cs, `فاتورة كاش: ${cs.clientName} — ${(Number(cs.totalAmount) || 0).toLocaleString()} ج.م`);
+
+    state.cashSales = (state.cashSales || []).filter(x => x.id !== saleId);
+    recordAuditEvent('cash_sale_delete', `حذف فاتورة كاش وإعادة الأصناف للمخزن: ${cs.clientName}`, `${cs.totalAmount} ج.م`, 'منقول للسلة + المخزن متاح');
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderAll();
+    showToast('🗑️ تم حذف الفاتورة وإرجاع الأصناف للمخزن ونقلها للسلة');
+  }
+
+  // =========================================================================
+  // 3. 15-STEP UNDO SNAPSHOTS, TRASH BIN & MANAGER AUDIT LOG
+  // =========================================================================
+  function getUndoStack() {
+    if (!Array.isArray(state.undoHistory)) {
+      try {
+        state.undoHistory = JSON.parse(localStorage.getItem('ps_undo_history') || '[]');
+      } catch (e) {
+        state.undoHistory = [];
+      }
+    }
+    return state.undoHistory;
+  }
+
+  function pushUndoSnapshot(label) {
+    const stack = getUndoStack();
+    const snapshot = {
+      id: 'UNDO_' + Date.now(),
+      label: label || 'عملية سابقة',
+      time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true }),
+      contracts: JSON.parse(JSON.stringify(state.contracts || [])),
+      products: JSON.parse(JSON.stringify(state.products || [])),
+      cashSales: JSON.parse(JSON.stringify(state.cashSales || [])),
+      settings: JSON.parse(JSON.stringify(state.settings || {}))
+    };
+    stack.unshift(snapshot);
+    if (stack.length > 15) stack.length = 15;
+    try { localStorage.setItem('ps_undo_history', JSON.stringify(stack)); } catch (e) {}
+    updateUndoButtonUI();
+  }
+
+  function updateUndoButtonUI() {
+    const btn = document.getElementById('undoActionBtn');
+    const badge = document.getElementById('undoCountBadge');
+    const stack = getUndoStack();
+    if (btn && badge) {
+      btn.classList.toggle('hidden', stack.length === 0);
+      badge.textContent = String(stack.length);
+    }
+  }
+
+  function undoLastAction() {
+    const stack = getUndoStack();
+    if (stack.length === 0) return showToast('لا توجد عمليات للتراجع عنها');
+    const snap = stack.shift();
+    state.contracts = snap.contracts || [];
+    state.products = snap.products || [];
+    state.cashSales = snap.cashSales || [];
+    state.settings = Object.assign(state.settings, snap.settings || {});
+    try { localStorage.setItem('ps_undo_history', JSON.stringify(stack)); } catch (e) {}
+
+    recordAuditEvent('undo_action', `تراجع عن عملية: ${snap.label}`, 'الحالة المعدلة', `استعادة لقطة (${snap.time})`);
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderAll();
+    showToast(`↩️ تم التراجع بنجاح عن: ${snap.label}`);
+  }
+
+  function getTrashBin() {
+    state.settings = state.settings || {};
+    if (!Array.isArray(state.settings.trashBin)) {
+      state.settings.trashBin = [];
+    }
+    return state.settings.trashBin;
+  }
+
+  function moveItemToTrash(itemType, payload, title) {
+    const trash = getTrashBin();
+    trash.unshift({
+      id: 'TRASH_' + Date.now() + '_' + Math.floor(Math.random() * 100),
+      itemType: itemType,
+      title: title,
+      payload: JSON.parse(JSON.stringify(payload)),
+      deletedBy: state.role || 'admin',
+      deletedAt: new Date().toISOString()
+    });
+    if (trash.length > 200) trash.length = 200;
+  }
+
+  function restoreTrashItem(trashId) {
+    if (state.role !== 'admin') return;
+    const trash = getTrashBin();
+    const idx = trash.findIndex(t => t.id === trashId);
+    if (idx === -1) return;
+    const item = trash[idx];
+
+    pushUndoSnapshot(`استعادة من السلة: ${item.title}`);
+    if (item.itemType === 'contract' && item.payload) {
+      state.settings.deletedContractIds = (state.settings.deletedContractIds || []).filter(id => id !== item.payload.id);
+      if (!state.contracts.some(c => c.id === item.payload.id)) {
+        state.contracts.unshift(item.payload);
+      }
+    } else if (item.itemType === 'cash_sale' && item.payload) {
+      if (!state.cashSales.some(cs => cs.id === item.payload.id)) {
+        state.cashSales.unshift(item.payload);
+      }
+      (item.payload.items || []).forEach(it => {
+        const sp = (state.products || []).find(p => p.serial && it.serial && p.serial === it.serial);
+        if (sp) { sp.status = 'sold_cash'; sp.soldTo = item.payload.clientName || 'عميل نقدي'; }
+      });
+    } else if (item.itemType === 'payment' && item.payload) {
+      const c = state.contracts.find(x => x.id === item.payload.contractId);
+      if (c && item.payload.payment) {
+        c.payments = c.payments || [];
+        c.payments.push(item.payload.payment);
+        const totalPaid = c.payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+        const baseToPay = Math.max(0, (Number(c.totalAmount) || 0) - (Number(c.downPayment) || 0));
+        c.remainingAmount = Math.max(0, baseToPay - totalPaid);
+      }
+    }
+
+    trash.splice(idx, 1);
+    recordAuditEvent('trash_restore', `استعادة عنصر من سلة المحذوفات: ${item.title}`, 'محذوف', 'مُستعاد للنظام');
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderAll();
+    showToast('✅ تم استعادة العنصر بنجاح');
+  }
+
+  function permanentlyDeleteTrashItem(trashId) {
+    if (state.role !== 'admin') return;
+    if (!confirm('تحذير: سيتم حذف هذا العنصر نهائياً ولا يمكن استعادته مرة أخرى. هل أنت متأكد؟')) return;
+    const trash = getTrashBin();
+    const item = trash.find(t => t.id === trashId);
+    state.settings.trashBin = trash.filter(t => t.id !== trashId);
+    recordAuditEvent('trash_purge', `حذف نهائي من السلة: ${item ? item.title : trashId}`, 'في السلة', 'محذوف نهائياً');
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderAll();
+    showToast('🗑️ تم الحذف النهائي');
+  }
+
+  function getAuditLogList() {
+    state.settings = state.settings || {};
+    if (!Array.isArray(state.settings.auditLog)) {
+      state.settings.auditLog = [];
+    }
+    return state.settings.auditLog;
+  }
+
+  function recordAuditEvent(actionType, summary, beforeVal, afterVal) {
+    const list = getAuditLogList();
+    const now = new Date();
+    list.unshift({
+      id: 'AUD_' + now.getTime() + '_' + Math.floor(Math.random() * 1000),
+      actionType: actionType,
+      summary: summary,
+      beforeVal: String(beforeVal ?? '-'),
+      afterVal: String(afterVal ?? '-'),
+      actor: state.role || 'admin',
+      date: now.toISOString().split('T')[0],
+      time: now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true })
+    });
+    if (list.length > 500) list.length = 500;
+  }
+
+  function renderTrashAndAudit() {
+    const trashEl = document.getElementById('trashBinListContainer');
+    const trashBadge = document.getElementById('trashCountBadge');
+    const trash = getTrashBin();
+    if (trashBadge) trashBadge.textContent = trash.length + ' عنصر';
+    if (trashEl) {
+      if (trash.length === 0) {
+        trashEl.innerHTML = `<div style="text-align:center;color:var(--muted);padding:18px;font-size:12.5px;">سلة المحذوفات فارغة حالياً.</div>`;
+      } else {
+        trashEl.innerHTML = trash.map(t => `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;background:var(--bg);border:1px solid var(--border);border-radius:10px;margin-bottom:6px;font-size:12.5px;">
+            <div>
+              <div style="font-weight:800;">${t.title}</div>
+              <div style="font-size:11px;color:var(--muted);">حُذف بواسطة: ${getActorArabicLabel(t.deletedBy)} • ${formatDateDMY(t.deletedAt)}</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-success btn-sm" style="padding:4px 9px;font-size:11.5px;" onclick="restoreTrashItem('${t.id}')">↩️ استعادة</button>
+              <button type="button" class="btn btn-danger btn-sm" style="padding:4px 9px;font-size:11.5px;" onclick="permanentlyDeleteTrashItem('${t.id}')">حذف نهائي</button>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    const audEl = document.getElementById('managerAuditLogContainer');
+    const audBadge = document.getElementById('auditLogCountBadge');
+    const audits = getAuditLogList();
+    if (audBadge) audBadge.textContent = audits.length + ' سجل';
+    if (audEl) {
+      if (audsEmpty = audits.length === 0) {
+        audEl.innerHTML = `<div style="text-align:center;color:var(--muted);padding:18px;font-size:12.5px;">لا توجد أحداث رقابية مسجلة بعد.</div>`;
+      } else {
+        audEl.innerHTML = audits.map(a => `
+          <div style="padding:9px 0;border-bottom:1px solid var(--border);font-size:12.5px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+              <b>🛡️ ${a.summary}</b>
+              <span style="font-size:11px;color:var(--muted);">👤 ${getActorArabicLabel(a.actor)} • 📅 ${formatDateDMY(a.date)} ⏰ ${a.time}</span>
+            </div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:3px;">
+              قبل: <span style="color:var(--danger);">${a.beforeVal}</span> ⬅️ بعد: <span style="color:var(--accent);font-weight:700;">${a.afterVal}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
   }
 
 </script>
