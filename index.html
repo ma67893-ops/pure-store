@@ -1251,14 +1251,18 @@
             </div>
           </div>
 
-          <div class="row-2">
+          <div class="row-3">
             <div>
-              <label>سعر التكلفة (الشراء) ج.م *</label>
+              <label>سعر التكلفة (للقطعة) *</label>
               <input type="number" id="pNewCost" inputmode="numeric" placeholder="0" oninput="previewProductMargin()" />
             </div>
             <div>
-              <label>سعر البيع كاش ج.م *</label>
+              <label>سعر البيع كاش (للقطعة) *</label>
               <input type="number" id="pNewPrice" inputmode="numeric" placeholder="0" oninput="previewProductMargin()" />
+            </div>
+            <div>
+              <label>📦 الكمية المضافة *</label>
+              <input type="number" id="pNewBatchQty" value="1" min="1" max="500" inputmode="numeric" oninput="syncQtyInputs(this.value)" placeholder="1" style="font-weight:800;text-align:center;border-color:var(--primary);" />
             </div>
           </div>
 
@@ -1867,8 +1871,37 @@
       <div class="card">
         <div class="card-title">
           <span>📋 جرد فئات كروت الإنترنت الموجودة بالدرج الآن</span>
-          <button type="button" class="btn btn-outline btn-sm admin-only" onclick="switchTab('stats', document.querySelector('.nav-item[data-tab='stats']'))">⚙️ تعديل الأسعار والعمولة</button>
+          <button type="button" class="btn btn-outline btn-sm admin-only" onclick="document.getElementById('icQuickManagePanel').classList.toggle('hidden')">⚙️ إضافة / تعديل الفئات والأسعار</button>
         </div>
+
+        <!-- Inline Admin Denomination Manager (Add / Edit / Delete Tiers) -->
+        <div id="icQuickManagePanel" class="admin-only" style="background:var(--bg);padding:12px;border-radius:12px;border:1px solid var(--border);margin-bottom:12px;">
+          <div style="font-weight:800;font-size:13px;color:var(--primary);margin-bottom:8px;">⚙️ إدارة فئات كروت الإنترنت (إضافة فئة جديدة / تعديل السعر / حذف)</div>
+          <div id="icInlineDenomsList"></div>
+          <div class="row-2" style="margin-top:8px;align-items:end;">
+            <div>
+              <label>اسم الفئة الجديدة *</label>
+              <input type="text" id="icInlineNewName" placeholder="مثلاً: كارت شحن 20" style="margin-bottom:0;" />
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <div style="flex:1;">
+                <label>سعر البيع (ج.م) *</label>
+                <input type="number" id="icInlineNewPrice" placeholder="29" inputmode="numeric" style="margin-bottom:0;" />
+              </div>
+              <button type="button" class="btn btn-success btn-sm" style="height:40px;margin-top:18px;" onclick="addInternetCardDenomFromInline()">+ إضافة فئة</button>
+            </div>
+          </div>
+          <div class="row-2" style="margin-top:10px;align-items:end;border-top:1px dashed var(--border);padding-top:10px;">
+            <div>
+              <label>نسبة عمولة المحل على الكروت (%)</label>
+              <input type="number" id="icInlineCommPctInput" step="0.1" value="3" style="margin-bottom:0;" />
+            </div>
+            <div>
+              <button type="button" class="btn btn-primary btn-sm" style="width:100%;height:40px;" onclick="saveInternetCardsInlineConfig()">💾 حفظ الأسعار والعمولة</button>
+            </div>
+          </div>
+        </div>
+
         <div id="icInventoryGrid" class="contracts-grid"></div>
       </div>
 
@@ -4697,7 +4730,19 @@
           state.advances = pullData.advances;
         }
         if (!shouldPush && pullData.settings && Object.keys(pullData.settings).length > 0) {
+          const localCards = state.settings.internetCards;
+          const localCardLogs = state.settings.internetCardLogs;
+          const localCats = state.settings.productCategories;
           state.settings = Object.assign(state.settings, pullData.settings);
+          if ((!Array.isArray(state.settings.internetCards) || state.settings.internetCards.length === 0) && Array.isArray(localCards) && localCards.length > 0) {
+            state.settings.internetCards = localCards;
+          }
+          if ((!Array.isArray(state.settings.internetCardLogs) || state.settings.internetCardLogs.length === 0) && Array.isArray(localCardLogs) && localCardLogs.length > 0) {
+            state.settings.internetCardLogs = localCardLogs;
+          }
+          if ((!Array.isArray(state.settings.productCategories) || state.settings.productCategories.length === 0) && Array.isArray(localCats) && localCats.length > 0) {
+            state.settings.productCategories = localCats;
+          }
           state.settings.deletedContractIds = combinedDeleted;
           if (!state.settings.portalUrl || state.settings.portalUrl === 'https://ln.run/purestore') {
             state.settings.portalUrl = DEFAULT_PORTAL_URL;
@@ -5683,10 +5728,19 @@
     if (nameEl) nameEl.focus();
   }
 
+  function syncQtyInputs(val) {
+    const clean = Math.min(500, Math.max(1, parseInt(val || '1', 10) || 1));
+    const q1 = document.getElementById('pNewQty');
+    const q2 = document.getElementById('pNewBatchQty');
+    if (q1 && String(q1.value) !== String(clean)) q1.value = clean;
+    if (q2 && String(q2.value) !== String(clean)) q2.value = clean;
+    previewProductMargin();
+  }
+
   function previewProductMargin() {
     const cost = parseFloat(document.getElementById('pNewCost').value) || 0;
     const price = parseFloat(document.getElementById('pNewPrice').value) || 0;
-    const qtyEl = document.getElementById('pNewQty');
+    const qtyEl = document.getElementById('pNewBatchQty') || document.getElementById('pNewQty');
     const qty = Math.max(1, parseInt(qtyEl ? qtyEl.value : '1', 10) || 1);
     const margin = price - cost;
     const totalMargin = margin * qty;
@@ -5755,6 +5809,8 @@
 
     document.getElementById('pNewSerial').value = '';
     if (qtyEl) qtyEl.value = '1';
+    const batchQtyEl = document.getElementById('pNewBatchQty');
+    if (batchQtyEl) batchQtyEl.value = '1';
     document.getElementById('pNewCost').value = '';
     document.getElementById('pNewPrice').value = '';
     document.getElementById('pNewNote').value = '';
@@ -7076,7 +7132,58 @@
         `).join('');
       }
     }
+    renderInlineInternetCardsList();
     recalcInternetCardSalePreview();
+  }
+
+  function renderInlineInternetCardsList() {
+    const container = document.getElementById('icInlineDenomsList');
+    if (!container) return;
+    const { cards, commPct } = getInternetCardsState();
+    const commInp = document.getElementById('icInlineCommPctInput');
+    if (commInp) commInp.value = commPct;
+
+    container.innerHTML = cards.map((c, idx) => `
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;background:var(--card);padding:7px 10px;border-radius:10px;border:1px solid var(--border);flex-wrap:wrap;">
+        <input type="text" value="${(c.name || '').replace(/"/g, '&quot;')}" onchange="state.settings.internetCards[${idx}].name=this.value" style="flex:1;min-width:130px;margin-bottom:0;padding:6px 9px;font-weight:700;" />
+        <span style="font-size:12px;color:var(--muted);">السعر:</span>
+        <input type="number" value="${Number(c.price) || 0}" onchange="state.settings.internetCards[${idx}].price=Number(this.value)||0" style="width:80px;margin-bottom:0;padding:6px 8px;font-weight:700;" />
+        <span style="font-size:12px;color:var(--muted);">الدرج:</span>
+        <input type="number" value="${Number(c.qty) || 0}" onchange="state.settings.internetCards[${idx}].qty=Number(this.value)||0" style="width:70px;margin-bottom:0;padding:6px 8px;font-weight:700;" />
+        <button type="button" class="btn btn-danger btn-sm" style="padding:5px 8px;" onclick="deleteInternetCardDenom(${idx})" title="حذف هذه الفئة">🗑️</button>
+      </div>
+    `).join('');
+  }
+
+  function addInternetCardDenomFromInline() {
+    if (state.role !== 'admin') return showToast('⛔ إضافة الفئات متاحة للمدير فقط');
+    const nameEl = document.getElementById('icInlineNewName');
+    const priceEl = document.getElementById('icInlineNewPrice');
+    const name = (nameEl ? nameEl.value : '').trim();
+    const price = parseFloat(priceEl ? priceEl.value : '0') || 0;
+    if (!name || price <= 0) return showToast('⚠️ أدخل اسم الفئة وسعر البيع');
+    pushUndoSnapshot(`إضافة فئة كارت: ${name}`);
+    const { cards } = getInternetCardsState();
+    cards.push({ id: 'ic_' + Date.now(), name: name, price: price, qty: 0 });
+    if (nameEl) nameEl.value = '';
+    if (priceEl) priceEl.value = '';
+    recordAuditEvent('ic_denom_add', `إضافة فئة كارت إنترنت: ${name}`, '-', `${price} ج.م`);
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderAll();
+    showToast(`✅ تمت إضافة فئة "${name}" وحفظها`);
+  }
+
+  function saveInternetCardsInlineConfig() {
+    if (state.role !== 'admin') return;
+    pushUndoSnapshot('تعديل أسعار وعمولة كروت الإنترنت');
+    const commInp = document.getElementById('icInlineCommPctInput');
+    if (commInp) state.settings.internetCardCommissionPct = parseFloat(commInp.value) || 3;
+    recordAuditEvent('ic_config', 'تحديث أسعار فئات كروت الإنترنت ونسبة العمولة', '-', `نسبة العمولة: ${state.settings.internetCardCommissionPct}%`);
+    persistLocal(true);
+    syncWithCloud(true, true);
+    renderAll();
+    showToast('✅ تم حفظ أسعار كروت الإنترنت ونسبة العمولة');
   }
 
   function recalcInternetCardSalePreview() {
