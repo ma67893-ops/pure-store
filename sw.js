@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pure-store-fixed-pro-v28';
+const CACHE_NAME = 'pure-store-fixed-pro-v29';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
