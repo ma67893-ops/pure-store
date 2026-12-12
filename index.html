@@ -1217,10 +1217,18 @@
             <button type="button" class="btn btn-primary btn-sm" onclick="switchTab('new', document.querySelector('.nav-item[data-tab=\'new\']'))">+ الانتقال إلى بيع جديد</button>
           </div>
 
-          <label>📷 السيريال نمبر / QR Code (قف هنا واضرب الكود بالقارئ) *</label>
-          <div style="display:flex;gap:6px;">
-            <input type="text" id="pNewSerial" placeholder="امسح الكود بالقارئ أو اكتب السيريال" onkeydown="if(event.key==='Enter'){ event.preventDefault(); onProductSerialScanned(); }" style="font-family:monospace;font-weight:700;" />
-            <button type="button" class="btn btn-outline btn-sm" onclick="generateAutoSerial()" title="توليد كود تلقائي إذا كان المنتج بدون باركود">توليد كود</button>
+          <div class="row-2">
+            <div>
+              <label>📷 السيريال / QR (اختياري للكميات)</label>
+              <div style="display:flex;gap:6px;">
+                <input type="text" id="pNewSerial" placeholder="امسح الكود أو اتركه فارغاً للتوليد التلقائي" onkeydown="if(event.key==='Enter'){ event.preventDefault(); onProductSerialScanned(); }" style="font-family:monospace;font-weight:700;margin-bottom:0;" />
+                <button type="button" class="btn btn-outline btn-sm" onclick="generateAutoSerial()" title="توليد كود تلقائي">توليد</button>
+              </div>
+            </div>
+            <div>
+              <label>🔢 الكمية (العدد) *</label>
+              <input type="number" id="pNewQty" value="1" min="1" max="500" inputmode="numeric" oninput="previewProductMargin()" placeholder="1" style="font-weight:800;text-align:center;" />
+            </div>
           </div>
 
           <div class="row-2">
@@ -2194,13 +2202,18 @@
       <span class="nav-label-txt" style="display:inline-flex;align-items:center;gap:5px;">التحويلات <span id="navIncomingBadge" class="badge badge-late hidden pc-only-nav" style="padding:1px 7px;font-size:10px;">0</span></span>
     </button>
 
+    <!-- Mobile-only Internet Cards shortcut for internal employee -->
+    <button class="nav-item mobile-only-nav emp-cards-mobile-nav hidden" data-tab="cards" onclick="switchTab('cards', this)">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-cash"></use></svg></span><span class="nav-label-txt">الكروت</span>
+    </button>
+
     <!-- Mobile-only 4th button opening the Admin More Drawer -->
     <button class="nav-item admin-only mobile-only-nav" id="mobileMoreNavBtn" data-tab="more" onclick="openMobileMoreMenu()">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-grid"></use></svg></span><span class="nav-label-txt">المزيد</span>
     </button>
 
     <!-- PC Sidebar full tabs -->
-    <button class="nav-item perm-new-contract pc-only-nav" data-tab="products" onclick="switchTab('products', this)">
+    <button class="nav-item admin-only pc-only-nav" data-tab="products" onclick="switchTab('products', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-qr"></use></svg></span><span class="nav-label-txt">المنتجات والمخزن</span>
     </button>
     <button class="nav-item admin-only pc-only-nav" data-tab="partner" onclick="switchTab('partner', this)">
@@ -2643,10 +2656,11 @@
 
   function applyRolePermissions(initialTab = 'contracts') {
     document.getElementById('currentRoleBadge').textContent = getActorArabicLabel(state.role);
-    const canNew = hasPerm('newContract');
+    const isAdmin = state.role === 'admin';
+    const canNew = isAdmin && hasPerm('newContract');
 
     document.querySelectorAll('.admin-only').forEach(el => {
-      el.classList.toggle('hidden', state.role !== 'admin');
+      el.classList.toggle('hidden', !isAdmin);
     });
     const canCollect = hasPerm('collect');
     document.querySelectorAll('.perm-new-contract').forEach(el => {
@@ -2657,13 +2671,16 @@
     });
     document.getElementById('externalNoticeBanner').classList.toggle('hidden', state.role !== 'external');
 
-    const canCards = (state.role === 'admin' || state.role === 'internal');
+    const canCards = (isAdmin || state.role === 'internal');
     document.querySelectorAll('.perm-cards-tab').forEach(el => {
       el.classList.toggle('hidden', !canCards);
     });
-    const validTabs = state.role === 'admin'
+    document.querySelectorAll('.emp-cards-mobile-nav').forEach(el => {
+      el.classList.toggle('hidden', state.role !== 'internal');
+    });
+    const validTabs = isAdmin
       ? ['contracts', 'incoming', 'new', 'products', 'cards', 'partner', 'journal', 'assign', 'custody', 'audit', 'stats']
-      : ['contracts', ...(canCollect ? ['incoming'] : []), ...(canCards ? ['cards'] : []), ...(canNew ? ['new', 'products'] : [])];
+      : ['contracts', ...(canCollect ? ['incoming'] : []), ...(canCards ? ['cards'] : [])];
     const targetTab = validTabs.includes(initialTab) ? initialTab : 'contracts';
     switchTab(targetTab, document.querySelector(`.nav-item[data-tab="${targetTab}"]`));
   }
@@ -5669,46 +5686,75 @@
   function previewProductMargin() {
     const cost = parseFloat(document.getElementById('pNewCost').value) || 0;
     const price = parseFloat(document.getElementById('pNewPrice').value) || 0;
+    const qtyEl = document.getElementById('pNewQty');
+    const qty = Math.max(1, parseInt(qtyEl ? qtyEl.value : '1', 10) || 1);
     const margin = price - cost;
+    const totalMargin = margin * qty;
     const prevEl = document.getElementById('pNewMarginPreview');
     if (prevEl) {
       prevEl.style.color = margin >= 0 ? 'var(--accent)' : 'var(--danger)';
-      prevEl.textContent = `هامش ربح الكاش المتوقع: ${margin.toLocaleString()} ج.م`;
+      prevEl.textContent = qty > 1
+        ? `ربح القطعة: ${margin.toLocaleString()} ج.م | إجمالي ربح الكمية (${qty}): ${totalMargin.toLocaleString()} ج.م`
+        : `هامش ربح الكاش المتوقع: ${margin.toLocaleString()} ج.م`;
     }
   }
 
   function saveNewProductItem() {
-    const serial = (document.getElementById('pNewSerial').value || '').trim();
+    const rawSerial = (document.getElementById('pNewSerial').value || '').trim();
+    const qtyEl = document.getElementById('pNewQty');
+    const qty = Math.min(500, Math.max(1, parseInt(qtyEl ? qtyEl.value : '1', 10) || 1));
     const name = (document.getElementById('pNewName').value || '').trim();
     const category = (document.getElementById('pNewCategory') && document.getElementById('pNewCategory').value) || 'appliances';
     const costPrice = parseFloat(document.getElementById('pNewCost').value) || 0;
     const price = parseFloat(document.getElementById('pNewPrice').value) || 0;
     const note = (document.getElementById('pNewNote').value || '').trim();
 
-    if (!serial) return showToast('⚠️ يرجى مسح QR / السيريال نمبر أولاً');
     if (!name) return showToast('⚠️ يرجى إدخال اسم المنتج');
     if (!price || price <= 0) return showToast('⚠️ يرجى إدخال سعر البيع كاش');
 
-    const dup = (state.products || []).find(p => String(p.serial || '').toLowerCase() === serial.toLowerCase());
-    if (dup) return showToast('❌ هذا السيريال مسجل بالفعل في المخزن ولا يمكن تكراره');
-
     state.products = state.products || [];
-    state.products.unshift({
-      id: 'PRD_' + Date.now() + '_' + Math.floor(Math.random() * 100),
-      serial: serial,
-      name: name,
-      category: category,
-      costPrice: costPrice,
-      price: price,
-      note: note,
-      status: 'available',
-      addedDate: new Date().toISOString().split('T')[0],
-      soldDate: '',
-      soldTo: '',
-      contractId: ''
-    });
+    const existingSerials = new Set(state.products.map(p => String(p.serial || '').toLowerCase()));
+    const baseAutoPrefix = 'PS-' + String(Date.now()).slice(-6);
+    const serialsToAdd = [];
+
+    for (let i = 0; i < qty; i++) {
+      let candidate = '';
+      if (rawSerial) {
+        candidate = qty === 1 ? rawSerial : `${rawSerial}-${i + 1}`;
+      } else {
+        candidate = `${baseAutoPrefix}-${String(i + 1).padStart(2, '0')}`;
+      }
+      let suffix = 1;
+      let uniqueSerial = candidate;
+      while (existingSerials.has(uniqueSerial.toLowerCase())) {
+        uniqueSerial = `${candidate}_${suffix++}`;
+      }
+      existingSerials.add(uniqueSerial.toLowerCase());
+      serialsToAdd.push(uniqueSerial);
+    }
+
+    pushUndoSnapshot(`إضافة ${qty} قطعة: ${name}`);
+    const todayIso = new Date().toISOString().split('T')[0];
+
+    for (let i = serialsToAdd.length - 1; i >= 0; i--) {
+      state.products.unshift({
+        id: 'PRD_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 1000),
+        serial: serialsToAdd[i],
+        name: name,
+        category: category,
+        costPrice: costPrice,
+        price: price,
+        note: note,
+        status: 'available',
+        addedDate: todayIso,
+        soldDate: '',
+        soldTo: '',
+        contractId: ''
+      });
+    }
 
     document.getElementById('pNewSerial').value = '';
+    if (qtyEl) qtyEl.value = '1';
     document.getElementById('pNewCost').value = '';
     document.getElementById('pNewPrice').value = '';
     document.getElementById('pNewNote').value = '';
@@ -5719,7 +5765,9 @@
     syncWithCloud(false, true);
     renderProductsTab();
     refreshStockDropdowns();
-    showToast(`✅ تم إضافة "${name}" (${serial}) للمخزن`);
+    showToast(qty > 1
+      ? `✅ تم إضافة ${qty} قطع من "${name}" للمخزن بنجاح`
+      : `✅ تم إضافة "${name}" (${serialsToAdd[0]}) للمخزن`);
   }
 
   function setProductsFilter(f, btn) {
@@ -7133,28 +7181,50 @@
     if (commInp) commInp.value = commPct;
 
     container.innerHTML = cards.map((c, idx) => `
-      <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;background:var(--bg);padding:7px 10px;border-radius:10px;border:1px solid var(--border);">
-        <input type="text" value="${(c.name || '').replace(/"/g, '&quot;')}" onchange="state.settings.internetCards[${idx}].name=this.value" style="flex:1;margin-bottom:0;padding:6px 9px;font-weight:700;" />
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;background:var(--bg);padding:7px 10px;border-radius:10px;border:1px solid var(--border);flex-wrap:wrap;">
+        <input type="text" value="${(c.name || '').replace(/"/g, '&quot;')}" onchange="state.settings.internetCards[${idx}].name=this.value" style="flex:1;min-width:130px;margin-bottom:0;padding:6px 9px;font-weight:700;" />
         <span style="font-size:12px;color:var(--muted);">السعر:</span>
-        <input type="number" value="${Number(c.price) || 0}" onchange="state.settings.internetCards[${idx}].price=Number(this.value)||0" style="width:85px;margin-bottom:0;padding:6px 8px;font-weight:700;" />
+        <input type="number" value="${Number(c.price) || 0}" onchange="state.settings.internetCards[${idx}].price=Number(this.value)||0" style="width:80px;margin-bottom:0;padding:6px 8px;font-weight:700;" />
         <span style="font-size:12px;color:var(--muted);">الدرج:</span>
-        <input type="number" value="${Number(c.qty) || 0}" onchange="state.settings.internetCards[${idx}].qty=Number(this.value)||0" style="width:75px;margin-bottom:0;padding:6px 8px;font-weight:700;" />
+        <input type="number" value="${Number(c.qty) || 0}" onchange="state.settings.internetCards[${idx}].qty=Number(this.value)||0" style="width:70px;margin-bottom:0;padding:6px 8px;font-weight:700;" />
+        <button type="button" class="btn btn-danger btn-sm" style="padding:5px 8px;" onclick="deleteInternetCardDenom(${idx})" title="حذف هذه الفئة">🗑️</button>
       </div>
     `).join('');
   }
 
-  function addInternetCardDenom() {
+  function deleteInternetCardDenom(idx) {
     if (state.role !== 'admin') return;
-    const name = (document.getElementById('icNewDenomName').value || '').trim();
-    const price = Number(document.getElementById('icNewDenomPrice').value) || 0;
-    if (!name || price <= 0) return showToast('⚠️ أدخل اسم الفئة وسعر البيع');
     const { cards } = getInternetCardsState();
-    cards.push({ id: 'ic_' + Date.now(), name: name, price: price, qty: 0 });
-    document.getElementById('icNewDenomName').value = '';
-    document.getElementById('icNewDenomPrice').value = '';
+    if (!cards[idx]) return;
+    if (!confirm(`هل تريد حذف فئة "${cards[idx].name}"؟`)) return;
+    pushUndoSnapshot(`حذف فئة كارت: ${cards[idx].name}`);
+    const removed = cards.splice(idx, 1)[0];
+    recordAuditEvent('ic_denom_delete', `حذف فئة كارت إنترنت: ${removed.name}`, `${removed.price} ج.م`, 'محذوف');
+    persistLocal(true);
+    syncWithCloud(false, true);
     renderInternetCardsSettings();
     renderInternetCardsTab();
-    showToast('✅ تمت إضافة الفئة — اضغط حفظ لتأكيد المزامنة');
+    showToast('🗑️ تم حذف الفئة');
+  }
+
+  function addInternetCardDenom() {
+    if (state.role !== 'admin') return;
+    const nameEl = document.getElementById('icNewDenomName');
+    const priceEl = document.getElementById('icNewDenomPrice');
+    const name = (nameEl ? nameEl.value : '').trim();
+    const price = parseFloat(priceEl ? priceEl.value : '0') || 0;
+    if (!name || price <= 0) return showToast('⚠️ أدخل اسم الفئة وسعر البيع');
+    pushUndoSnapshot(`إضافة فئة كارت: ${name}`);
+    const { cards } = getInternetCardsState();
+    cards.push({ id: 'ic_' + Date.now(), name: name, price: price, qty: 0 });
+    if (nameEl) nameEl.value = '';
+    if (priceEl) priceEl.value = '';
+    recordAuditEvent('ic_denom_add', `إضافة فئة كارت إنترنت: ${name}`, '-', `${price} ج.م`);
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderInternetCardsSettings();
+    renderInternetCardsTab();
+    showToast(`✅ تمت إضافة فئة "${name}" وحفظها تلقائياً`);
   }
 
   function saveInternetCardsConfig() {
