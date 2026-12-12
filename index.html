@@ -891,6 +891,96 @@
   </div>
 </div>
 
+<!-- Return & Exchange Modal (Installment & Cash Sales) -->
+<div id="returnExchangeModal" class="modal-overlay hidden" onclick="if(event.target===this) closeReturnExchangeModal()">
+  <div class="modal-card" style="max-width:740px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:14px;">
+      <h3 style="margin:0;font-size:17px;font-weight:800;">
+        <span class="title-with-ic">
+          <span class="title-ic-badge amber"><svg class="svg-ic"><use href="#ic-refresh"></use></svg></span>
+          <span id="retExModalTitle">مرتجع أو استبدال بضاعة</span>
+        </span>
+      </h3>
+      <button class="icon-btn" onclick="closeReturnExchangeModal()">✕</button>
+    </div>
+
+    <!-- Sale Source Switcher (Installment Contract vs Cash Invoice) -->
+    <div id="retExSourceSwitcher" class="tab-pills" style="margin-bottom:12px;">
+      <button type="button" class="pill active" id="retExTabContract" onclick="switchReturnSourceType('contract')">📅 عقد تقسيط</button>
+      <button type="button" class="pill" id="retExTabCash" onclick="switchReturnSourceType('cash')">💵 فاتورة بيع كاش</button>
+    </div>
+
+    <!-- Selector when opened from main toolbar -->
+    <div id="retExSelectorWrap" class="card" style="background:var(--bg);padding:12px;margin-bottom:12px;">
+      <label id="retExSelectLabel">اختر العقد المطلوب عمل مرتجع أو استبدال له:</label>
+      <select id="retExRecordSelect" onchange="onReturnRecordSelected(this.value)" style="margin-bottom:0;"></select>
+    </div>
+
+    <div id="retExWorkspace" class="hidden">
+      <!-- Operation Mode: Return vs Exchange -->
+      <div class="row-2" style="margin-bottom:12px;">
+        <div>
+          <label>نوع العملية *</label>
+          <select id="retExActionType" onchange="recalcReturnExchangePreview()">
+            <option value="return">↩️ مرتجع (استرجاع بضاعة للمخزن بدون بديل)</option>
+            <option value="exchange">🔄 استبدال (إرجاع صنف واستلام صنف بديل من المخزن)</option>
+          </select>
+        </div>
+        <div>
+          <label>تاريخ المرتجع / الاستبدال *</label>
+          <input type="date" id="retExDate" />
+        </div>
+      </div>
+
+      <!-- Step 1: Select Returned Item(s) -->
+      <div class="card" style="background:var(--bg);padding:12px;margin-bottom:12px;border-right:3px solid var(--danger);">
+        <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;color:var(--danger);">1. حدد الأصناف المرتجعة من العميل:</div>
+        <div id="retExReturnedItemsList"></div>
+      </div>
+
+      <!-- Step 2: Replacement Item(s) (Shown only when mode === 'exchange') -->
+      <div id="retExReplacementBox" class="card hidden" style="background:var(--bg);padding:12px;margin-bottom:12px;border-right:3px solid var(--accent);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+          <span style="font-weight:800;font-size:13.5px;color:var(--accent);">2. اختر الصنف البديل من المخزن (أو امسح QR):</span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="addManualReplacementRow()">+ صنف بديل يدوي</button>
+        </div>
+        <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
+          <input type="text" id="retExQrScanInput" placeholder="📷 امسح QR / سيريال البديل هنا..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); scanReplacementIntoReturn(this.value); }" style="margin-bottom:0;flex:1;min-width:160px;font-family:monospace;font-weight:700;" />
+          <select id="retExStockSelect" onchange="if(this.value){ scanReplacementIntoReturn(this.value); this.value=''; }" style="margin-bottom:0;flex:1;min-width:180px;">
+            <option value="">-- اختر البديل من المخزن --</option>
+          </select>
+        </div>
+        <div id="retExReplacementItemsList"></div>
+      </div>
+
+      <!-- Step 3: Financial & Stock Settlement Summary -->
+      <div class="card" style="background:linear-gradient(135deg, rgba(14,165,233,0.08), rgba(16,185,129,0.08));border:1.5px solid var(--primary);padding:13px;margin-bottom:12px;">
+        <div style="font-weight:800;font-size:14px;margin-bottom:8px;">3. ملخص التسوية المالية والمخزنية:</div>
+        <div id="retExSettlementSummary" style="font-size:13px;line-height:1.9;"></div>
+
+        <div class="row-2" style="margin-top:10px;">
+          <div>
+            <label id="retExPayMethodLabel">وسيلة رد / تحصيل فرق المبلغ</label>
+            <select id="retExPayMethod">
+              <option value="cash">💵 نقدي (درج الكاش)</option>
+              <option value="instapay">📲 تحويل إنستاباي (InstaPay)</option>
+              <option value="wallet">📱 محفظة إلكترونية</option>
+            </select>
+          </div>
+          <div>
+            <label>سبب المرتجع / الاستبدال (اختياري)</label>
+            <input type="text" id="retExReason" placeholder="مثلاً: تغيير موديل / عيب صناعة / إلغاء" style="margin-bottom:0;" />
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-warning" style="padding:13px;font-size:15px;" onclick="confirmReturnExchange()">
+        <svg class="svg-ic"><use href="#ic-check"></use></svg><span>تأكيد تنفيذ المرتجع / الاستبدال وتحديث الحسابات</span>
+      </button>
+    </div>
+  </div>
+</div>
+
 <!-- Contract Details & Edit Modal -->
 <div id="contractModal" class="modal-overlay hidden" onclick="if(event.target===this) closeContractModal()">
   <div class="modal-card">
@@ -1048,6 +1138,9 @@
           <button type="button" class="btn btn-success btn-sm" onclick="openCashSaleModal()" style="white-space:nowrap;">
             <svg class="svg-ic svg-ic-sm"><use href="#ic-cash"></use></svg><span>بيع كاش</span>
           </button>
+          <button type="button" class="btn btn-warning btn-sm" onclick="openReturnExchangeModal()" style="white-space:nowrap;">
+            <svg class="svg-ic svg-ic-sm"><use href="#ic-refresh"></use></svg><span>مرتجع / استبدال</span>
+          </button>
           <button type="button" id="quickCollectToggleBtn" class="btn btn-outline btn-sm" onclick="toggleQuickCollectMode()" style="white-space:nowrap;">
             <svg class="svg-ic svg-ic-sm"><use href="#ic-bolt"></use></svg><span>تحصيل سريع: متوقف</span>
           </button>
@@ -1057,6 +1150,7 @@
           <button class="pill" onclick="setContractFilter('overdue', this)">المتأخرون فقط</button>
           <button class="pill" onclick="setContractFilter('active', this)">السارية</button>
           <button class="pill" onclick="setContractFilter('completed', this)">المكتملة</button>
+          <button class="pill" onclick="setContractFilter('returned', this)">المرتجعات</button>
         </div>
       </div>
 
@@ -1568,6 +1662,14 @@
         <div class="card-title">سجل التفاصيل والعمليات</div>
         <div id="dailyJournalListContainer"></div>
       </div>
+
+      <div class="card" style="border-top:3px solid var(--warning);">
+        <div class="card-title">
+          <span>↩️ سجل المرتجعات والاستبدالات (كاش وتقسيط)</span>
+          <span class="badge badge-info" id="returnsTotalCountBadge">0 عملية</span>
+        </div>
+        <div id="returnsHistoryListContainer"></div>
+      </div>
     </div>
 
     <!-- TAB 3: External Collector Assignment -->
@@ -2003,6 +2105,7 @@
     contracts: loadRecoveredLocalContracts(),
     products: JSON.parse(localStorage.getItem('ps_products') || '[]'),
     cashSales: JSON.parse(localStorage.getItem('ps_cash_sales') || '[]'),
+    returnLogs: JSON.parse(localStorage.getItem('ps_return_logs') || '[]'),
     advances: JSON.parse(localStorage.getItem('ps_advances') || '[]'),
     activityLog: JSON.parse(localStorage.getItem('ps_activity_log') || '[]'),
     incomingTransfers: JSON.parse(localStorage.getItem('ps_incoming_transfers') || '[]'),
@@ -2823,7 +2926,7 @@
   }
 
   function isContractOverdue(c) {
-    if (c.remainingAmount <= 0) return false;
+    if (c.status === 'returned' || c.remainingAmount <= 0) return false;
     if (!c.firstInstallmentDate) return false;
     const start = new Date(c.firstInstallmentDate);
     const now = new Date();
@@ -2867,8 +2970,9 @@
         if (!hay.includes(q)) return false;
       }
       if (contractFilter === 'overdue') return isContractOverdue(c);
-      if (contractFilter === 'active') return c.remainingAmount > 0;
-      if (contractFilter === 'completed') return c.remainingAmount <= 0;
+      if (contractFilter === 'active') return c.status !== 'returned' && c.remainingAmount > 0;
+      if (contractFilter === 'completed') return c.status !== 'returned' && c.remainingAmount <= 0;
+      if (contractFilter === 'returned') return c.status === 'returned' || (Array.isArray(c.returnHistory) && c.returnHistory.length > 0);
       return true;
     });
 
@@ -2895,8 +2999,8 @@
               <div style="font-size:13px;color:var(--muted);">📱 ${c.clientPhone1} ${c.clientPhone2 ? ' | ' + c.clientPhone2 : ''}</div>
               <div style="font-size:13px;color:var(--primary);margin-top:2px;">📦 ${prodNames}</div>
             </div>
-            <span class="badge ${c.remainingAmount <= 0 ? 'badge-ok' : (overdue ? 'badge-late' : 'badge-info')}">
-              ${c.remainingAmount <= 0 ? 'مكتمل' : (overdue ? 'متأخر' : 'منتظم')}
+            <span class="badge ${c.status === 'returned' ? 'badge-late' : (c.remainingAmount <= 0 ? 'badge-ok' : (overdue ? 'badge-late' : 'badge-info'))}">
+              ${c.status === 'returned' ? '↩️ مرتجع / ملغي' : (c.remainingAmount <= 0 ? 'مكتمل' : (overdue ? 'متأخر' : 'منتظم'))}
             </span>
           </div>
 
@@ -2909,7 +3013,7 @@
           </div>
 
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;">
-            ${(c.remainingAmount > 0 && hasPerm('collect')) ? (
+            ${(c.status !== 'returned' && c.remainingAmount > 0 && hasPerm('collect')) ? (
               state.quickCollectMode
                 ? `<button class="btn btn-success btn-sm" onclick="quickCollectOneClick('${c.id}', 'cash')">⚡ كاش (${st.remainingInCurrentInst.toLocaleString()})</button>
                    <button class="btn btn-primary btn-sm" style="background:#8b5cf6;" onclick="quickCollectOneClick('${c.id}', 'instapay')">⚡ إنستاباي</button>
@@ -3093,6 +3197,7 @@
 
     let contactHtml = `
       <button class="btn btn-primary btn-sm" onclick="openStatementModal('${c.id}')"><svg class="svg-ic svg-ic-sm"><use href="#ic-doc"></use></svg><span>إرسال كشف حساب</span></button>
+      ${hasPerm('editContract') && c.status !== 'returned' ? `<button class="btn btn-warning btn-sm" onclick="closeContractModal(); openReturnExchangeModal('contract', '${c.id}')"><svg class="svg-ic svg-ic-sm"><use href="#ic-refresh"></use></svg><span>مرتجع / استبدال</span></button>` : ''}
       <a class="btn btn-call btn-sm" href="tel:${c.clientPhone1}"><svg class="svg-ic svg-ic-sm"><use href="#ic-phone"></use></svg><span>اتصال</span> (${c.clientPhone1})</a>
       <button class="btn btn-whatsapp btn-sm" onclick="sendStatementWhatsApp('${c.id}')"><svg class="svg-ic svg-ic-sm"><use href="#ic-whatsapp"></use></svg><span>رسالة واتساب</span></button>
       <a class="btn btn-sms btn-sm" href="${buildSmsHref(c)}"><svg class="svg-ic svg-ic-sm"><use href="#ic-sms"></use></svg><span>SMS</span></a>
@@ -4094,7 +4199,8 @@
       payment: { text: '💵 تحصيل', cls: 'badge-ok' },
       contract_new: { text: '➕ عقد جديد', cls: 'badge-info' },
       contract_edit: { text: '✏️ تعديل/حذف', cls: 'badge-late' },
-      advance: { text: '💰 سُلفة', cls: 'badge-late' }
+      advance: { text: '💰 سُلفة', cls: 'badge-late' },
+      return_exchange: { text: '↩️ مرتجع/استبدال', cls: 'badge-late' }
     };
 
     container.innerHTML = entries.map(e => {
@@ -4115,6 +4221,33 @@
         </div>
       `;
     }).join('');
+    renderReturnsHistory();
+  }
+
+  function renderReturnsHistory() {
+    const el = document.getElementById('returnsHistoryListContainer');
+    const badge = document.getElementById('returnsTotalCountBadge');
+    if (!el) return;
+    const logs = state.returnLogs || [];
+    if (badge) badge.textContent = logs.length + ' عملية';
+    if (logs.length === 0) {
+      el.innerHTML = `<div style="text-align:center;color:var(--muted);padding:16px;font-size:12.5px;">لا توجد عمليات مرتجع أو استبدال مسجلة بعد.</div>`;
+      return;
+    }
+    el.innerHTML = logs.map(r => `
+      <div style="padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+          <div>
+            <span class="badge ${r.actionType === 'exchange' ? 'badge-info' : 'badge-late'}">${r.actionType === 'exchange' ? '🔄 استبدال' : '↩️ مرتجع'}</span>
+            <span class="badge badge-ok">${r.sourceType === 'contract' ? 'عقد تقسيط' : 'فاتورة كاش'}</span>
+            <b style="margin-right:4px;">${r.clientName || 'عميل نقدي'}</b>
+          </div>
+          <span style="font-size:11.5px;color:var(--muted);">📅 ${formatDateDMY(r.date)} • 👤 ${getActorArabicLabel(r.actor)}</span>
+        </div>
+        <div style="margin-top:4px;color:var(--text);">${r.summaryText || ''}</div>
+        ${r.reason ? `<div style="font-size:11.5px;color:var(--muted);margin-top:2px;">السبب: ${r.reason}</div>` : ''}
+      </div>
+    `).join('');
   }
 
   function exportDailyJournalWhatsApp() {
@@ -4177,6 +4310,7 @@
     } catch (e) {}
     try { localStorage.setItem('ps_products', JSON.stringify(state.products || [])); } catch (e) {}
     try { localStorage.setItem('ps_cash_sales', JSON.stringify(state.cashSales || [])); } catch (e) {}
+    try { localStorage.setItem('ps_return_logs', JSON.stringify(state.returnLogs || [])); } catch (e) {}
     localStorage.setItem('ps_advances', JSON.stringify(state.advances));
     try { localStorage.setItem('ps_activity_log', JSON.stringify(state.activityLog || [])); } catch (e) {}
     try { localStorage.setItem('ps_incoming_transfers', JSON.stringify(state.incomingTransfers || [])); } catch (e) {}
@@ -4313,6 +4447,12 @@
           (state.cashSales || []).forEach(cs => { if (cs && cs.id) csMap[cs.id] = cs; });
           state.cashSales = Object.values(csMap).sort((a, b) => String(b.date).localeCompare(String(a.date)));
         }
+        if (pullData.settings && Array.isArray(pullData.settings.returnLogs)) {
+          const rMap = {};
+          pullData.settings.returnLogs.forEach(r => { if (r && r.id) rMap[r.id] = r; });
+          (state.returnLogs || []).forEach(r => { if (r && r.id) rMap[r.id] = r; });
+          state.returnLogs = Object.values(rMap).sort((a, b) => String(b.createdAt || b.date).localeCompare(String(a.createdAt || a.date)));
+        }
         if (!shouldPush && Array.isArray(pullData.advances)) {
           state.advances = pullData.advances;
         }
@@ -4341,7 +4481,7 @@
           body: JSON.stringify({
             action: 'saveAll',
             contracts: state.contracts,
-            settings: state.settings,
+            settings: Object.assign({}, state.settings, { returnLogs: (state.returnLogs || []).slice(0, 500) }),
             advances: state.advances,
             activityLog: state.activityLog || [],
             incomingTransfers: state.incomingTransfers || [],
@@ -5695,8 +5835,9 @@
       monthlyStats[m] = { cashRev: 0, instRev: 0, instInterest: 0, cost: 0, profit: 0 };
     });
 
-    // 1. Aggregate Cash Sales
+    // 1. Aggregate Cash Sales (excluding fully returned invoices)
     (state.cashSales || []).forEach(cs => {
+      if (cs.status === 'returned') return;
       const d = String(cs.date || '');
       if (!d.startsWith(targetYear)) return;
       const m = d.slice(5, 7);
@@ -5708,8 +5849,9 @@
       monthlyStats[m].profit += (rev - cost);
     });
 
-    // 2. Aggregate Installment Contracts
+    // 2. Aggregate Installment Contracts (excluding returned contracts)
     (state.contracts || []).forEach(c => {
+      if (c.status === 'returned') return;
       const d = String(c.contractDate || '');
       if (!d.startsWith(targetYear)) return;
       const m = d.slice(5, 7);
@@ -5782,8 +5924,9 @@
     let totalPartnerShare = 0;
     let totalManagerShare = 0;
 
-    // 1. Cash sales containing cameras
+    // 1. Cash sales containing cameras (excluding returned invoices)
     (state.cashSales || []).forEach(cs => {
+      if (cs.status === 'returned') return;
       const d = String(cs.date || '');
       if (targetYear && !d.startsWith(targetYear)) return;
       if (targetMonth && targetMonth !== 'all' && d.slice(5, 7) !== targetMonth) return;
@@ -5813,9 +5956,10 @@
       });
     });
 
-    // 2. Installment contracts containing cameras
+    // 2. Installment contracts containing cameras (excluding returned contracts)
     // Rule: Goods profit (cash price - cost) is split 50/50; installment interest belongs 100% to manager.
     (state.contracts || []).forEach(c => {
+      if (c.status === 'returned') return;
       const d = String(c.contractDate || '');
       if (targetYear && !d.startsWith(targetYear)) return;
       if (targetMonth && targetMonth !== 'all' && d.slice(5, 7) !== targetMonth) return;
@@ -5988,6 +6132,484 @@
 
     const url = 'https://wa.me/?text=' + encodeURIComponent(lines);
     window.open(url, '_blank');
+  }
+
+
+  // ==========================================
+  // FULL / PARTIAL RETURN & EXCHANGE ENGINE (CASH & INSTALLMENTS)
+  // ==========================================
+  let retExState = {
+    sourceType: 'contract', // 'contract' or 'cash'
+    recordId: '',
+    replacementItems: []
+  };
+
+  function openReturnExchangeModal(sourceType = 'contract', recordId = '') {
+    if (!hasPerm('editContract') && state.role !== 'admin') {
+      return showToast('⛔ صلاحية عمل مرتجع أو استبدال متاحة للإدارة أو المصرح لهم بتعديل العقود');
+    }
+    retExState.sourceType = sourceType === 'cash' ? 'cash' : 'contract';
+    retExState.recordId = recordId || '';
+    retExState.replacementItems = [];
+
+    document.getElementById('retExDate').value = new Date().toISOString().split('T')[0];
+    document.getElementById('retExActionType').value = 'return';
+    document.getElementById('retExReason').value = '';
+    document.getElementById('retExQrScanInput').value = '';
+
+    refreshReturnStockDropdown();
+    switchReturnSourceType(retExState.sourceType, retExState.recordId);
+
+    document.getElementById('returnExchangeModal').classList.remove('hidden');
+    pushNavState('return_exchange');
+  }
+
+  function closeReturnExchangeModal() {
+    document.getElementById('returnExchangeModal').classList.add('hidden');
+  }
+
+  function refreshReturnStockDropdown() {
+    const sel = document.getElementById('retExStockSelect');
+    if (!sel) return;
+    const avail = (state.products || []).filter(p => p.status === 'available');
+    sel.innerHTML = `<option value="">-- اختر الصنف البديل من المخزن (${avail.length} متاح) --</option>` +
+      avail.map(p => `<option value="${p.serial}">${p.name} [${p.serial}] — ${(Number(p.price) || 0).toLocaleString()} ج.م</option>`).join('');
+  }
+
+  function switchReturnSourceType(type, preselectId = '') {
+    retExState.sourceType = type === 'cash' ? 'cash' : 'contract';
+    retExState.replacementItems = [];
+
+    document.getElementById('retExTabContract').classList.toggle('active', retExState.sourceType === 'contract');
+    document.getElementById('retExTabCash').classList.toggle('active', retExState.sourceType === 'cash');
+
+    const sel = document.getElementById('retExRecordSelect');
+    const lbl = document.getElementById('retExSelectLabel');
+
+    if (retExState.sourceType === 'contract') {
+      lbl.textContent = 'اختر عقد التقسيط المطلوب عمل مرتجع أو استبدال له:';
+      const activeContracts = (state.contracts || []).filter(c => c.status !== 'returned' && Array.isArray(c.products) && c.products.length > 0);
+      sel.innerHTML = `<option value="">-- اختر عقد العميل (${activeContracts.length} عقد) --</option>` +
+        activeContracts.map(c => {
+          const prods = (c.products || []).map(p => p.name).join(' + ');
+          return `<option value="${c.id}">${c.clientName} (${c.clientPhone1 || ''}) — ${prods} [إجمالي: ${(Number(c.totalAmount)||0).toLocaleString()} ج.م]</option>`;
+        }).join('');
+    } else {
+      lbl.textContent = 'اختر فاتورة البيع الكاش المطلوب عمل مرتجع أو استبدال لها:';
+      const activeCash = (state.cashSales || []).filter(cs => cs.status !== 'returned' && Array.isArray(cs.items) && cs.items.length > 0);
+      sel.innerHTML = `<option value="">-- اختر فاتورة الكاش (${activeCash.length} فاتورة) --</option>` +
+        activeCash.map(cs => {
+          const prods = (cs.items || []).map(p => p.name).join(' + ');
+          return `<option value="${cs.id}">${formatDateDMY(cs.date)} | ${cs.clientName || 'عميل نقدي'} — ${prods} [${(Number(cs.totalAmount)||0).toLocaleString()} ج.م]</option>`;
+        }).join('');
+    }
+
+    if (preselectId) {
+      sel.value = preselectId;
+      onReturnRecordSelected(preselectId);
+    } else {
+      document.getElementById('retExWorkspace').classList.add('hidden');
+    }
+  }
+
+  function onReturnRecordSelected(recId) {
+    retExState.recordId = recId;
+    retExState.replacementItems = [];
+    const ws = document.getElementById('retExWorkspace');
+    if (!recId) {
+      ws.classList.add('hidden');
+      return;
+    }
+
+    const itemsListEl = document.getElementById('retExReturnedItemsList');
+    let items = [];
+    if (retExState.sourceType === 'contract') {
+      const c = (state.contracts || []).find(x => x.id === recId);
+      if (!c) return ws.classList.add('hidden');
+      items = c.products || [];
+    } else {
+      const cs = (state.cashSales || []).find(x => x.id === recId);
+      if (!cs) return ws.classList.add('hidden');
+      items = cs.items || [];
+    }
+
+    itemsListEl.innerHTML = items.map((it, idx) => `
+      <label style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--card);border:1px solid var(--border);border-radius:10px;margin-bottom:6px;cursor:pointer;color:var(--text);">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <input type="checkbox" class="ret-item-chk" data-idx="${idx}" ${items.length === 1 ? 'checked' : ''} onchange="recalcReturnExchangePreview()" style="width:18px;height:18px;margin:0;" />
+          <div>
+            <div style="font-weight:800;font-size:13.5px;">${it.name} <span class="badge badge-info" style="font-size:10px;">${getProductCategoryLabel(it.category)}</span></div>
+            ${it.serial ? `<div style="font-size:11px;font-family:monospace;color:var(--primary);">S/N: ${it.serial}</div>` : ''}
+          </div>
+        </div>
+        <b style="color:var(--danger);">${(Number(it.price) || 0).toLocaleString()} ج.م</b>
+      </label>
+    `).join('');
+
+    ws.classList.remove('hidden');
+    recalcReturnExchangePreview();
+  }
+
+  function scanReplacementIntoReturn(rawSerial) {
+    const serial = (rawSerial || '').trim();
+    const inp = document.getElementById('retExQrScanInput');
+    if (inp) inp.value = '';
+    if (!serial) return;
+
+    const item = (state.products || []).find(p => String(p.serial || '').toLowerCase() === serial.toLowerCase());
+    if (!item) return showToast(`❌ السيريال (${serial}) غير مسجل في المخزن`);
+    if (item.status !== 'available') return showToast(`⚠️ هذا المنتج مباع مسبقاً`);
+    if (retExState.replacementItems.some(x => x.stockId === item.id)) {
+      return showToast('⚠️ هذا الصنف مضاف بالفعل في قائمة البدائل');
+    }
+
+    retExState.replacementItems.push({
+      stockId: item.id,
+      serial: item.serial,
+      name: item.name,
+      category: item.category || 'appliances',
+      price: Number(item.price) || 0,
+      costPrice: Number(item.costPrice) || 0
+    });
+    renderReplacementItemsList();
+    recalcReturnExchangePreview();
+    showToast(`✅ تم اختيار البديل: ${item.name}`);
+  }
+
+  function addManualReplacementRow() {
+    retExState.replacementItems.push({
+      stockId: '',
+      serial: '',
+      name: '',
+      category: 'appliances',
+      price: 0,
+      costPrice: 0
+    });
+    renderReplacementItemsList();
+    recalcReturnExchangePreview();
+  }
+
+  function renderReplacementItemsList() {
+    const container = document.getElementById('retExReplacementItemsList');
+    if (!container) return;
+    if (retExState.replacementItems.length === 0) {
+      container.innerHTML = `<div style="text-align:center;color:var(--muted);padding:10px;font-size:12px;border:1px dashed var(--border);border-radius:9px;">لم يتم اختيار صنف بديل بعد — اختر من المخزن أعلاه</div>`;
+      return;
+    }
+    container.innerHTML = retExState.replacementItems.map((it, idx) => `
+      <div style="background:var(--card);padding:8px;border-radius:10px;border:1px solid var(--border);margin-bottom:6px;">
+        <div class="row-2" style="margin-bottom:4px;">
+          <input type="text" value="${(it.name || '').replace(/"/g, '&quot;')}" placeholder="اسم الصنف البديل" oninput="retExState.replacementItems[${idx}].name=this.value" style="margin-bottom:0;" />
+          <div style="display:flex;gap:6px;">
+            <input type="number" value="${it.price || ''}" placeholder="سعر البيع كاش" oninput="retExState.replacementItems[${idx}].price=parseFloat(this.value)||0;recalcReturnExchangePreview();" style="margin-bottom:0;" />
+            <button type="button" class="btn btn-danger btn-sm" onclick="retExState.replacementItems.splice(${idx},1);renderReplacementItemsList();recalcReturnExchangePreview();">✕</button>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--muted);display:flex;justify-content:space-between;">
+          <span>${it.serial ? 'S/N: ' + it.serial : 'صنف يدوي بدون سيريال مخزن'}</span>
+          <span>${getProductCategoryLabel(it.category)}</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function getSelectedReturnedIndices() {
+    const indices = [];
+    document.querySelectorAll('.ret-item-chk:checked').forEach(chk => {
+      indices.push(parseInt(chk.dataset.idx, 10));
+    });
+    return indices;
+  }
+
+  function recalcReturnExchangePreview() {
+    const actionType = document.getElementById('retExActionType').value;
+    const isExchange = actionType === 'exchange';
+    document.getElementById('retExReplacementBox').classList.toggle('hidden', !isExchange);
+    if (isExchange) renderReplacementItemsList();
+
+    const summaryEl = document.getElementById('retExSettlementSummary');
+    const selectedIdxs = getSelectedReturnedIndices();
+    if (selectedIdxs.length === 0) {
+      summaryEl.innerHTML = `<div style="color:var(--danger);font-weight:700;">⚠️ حدد صنفاً واحداً على الأقل من قائمة الأصناف المرتجعة أعلاه.</div>`;
+      return null;
+    }
+
+    const repItems = isExchange ? retExState.replacementItems.filter(x => x.name && x.name.trim()) : [];
+    const repCashTotal = repItems.reduce((s, x) => s + (Number(x.price) || 0), 0);
+
+    if (retExState.sourceType === 'cash') {
+      const cs = (state.cashSales || []).find(x => x.id === retExState.recordId);
+      if (!cs) return null;
+      const allItems = cs.items || [];
+      const returnedCashVal = selectedIdxs.reduce((s, idx) => s + (Number(allItems[idx] && allItems[idx].price) || 0), 0);
+      const isFullReturn = !isExchange && selectedIdxs.length === allItems.length;
+      const netDiff = repCashTotal - returnedCashVal; // + means customer pays extra, - means store refunds customer
+
+      let diffLine = '';
+      if (netDiff > 0) {
+        diffLine = `<div style="color:var(--accent);font-weight:800;font-size:15px;">💵 فرق سعر لصالح المحل (يُحصّل من العميل): +${netDiff.toLocaleString()} ج.م</div>`;
+      } else if (netDiff < 0) {
+        diffLine = `<div style="color:var(--danger);font-weight:800;font-size:15px;">💸 مبلغ مستحق ردّه للعميل (مرتجع): ${Math.abs(netDiff).toLocaleString()} ج.م</div>`;
+      } else {
+        diffLine = `<div style="color:var(--primary);font-weight:800;">⚖️ استبدال متساوي القيمة (فرق السعر: 0 ج.م)</div>`;
+      }
+
+      summaryEl.innerHTML = `
+        <div>📦 <b>إجمالي فاتورة الكاش الأصلية:</b> ${(Number(cs.totalAmount) || 0).toLocaleString()} ج.م</div>
+        <div>↩️ <b>قيمة الأصناف المرتجعة (${selectedIdxs.length} صنف):</b> ${returnedCashVal.toLocaleString()} ج.م (ستعود للمخزن بحالة متاح)</div>
+        ${isExchange ? `<div>🔄 <b>قيمة الأصناف البديلة (${repItems.length} صنف):</b> ${repCashTotal.toLocaleString()} ج.م</div>` : ''}
+        <div style="border-top:1px dashed var(--border);margin-top:6px;padding-top:6px;">
+          ${diffLine}
+          ${isFullReturn ? `<div style="font-size:12px;color:var(--muted);">• سيتم وسم الفاتورة كـ "مرتجع كلي" واستبعادها من الأرباح.</div>` : ''}
+        </div>
+      `;
+      return { sourceType: 'cash', isFullReturn, returnedCashVal, repCashTotal, netDiff };
+    } else {
+      const c = (state.contracts || []).find(x => x.id === retExState.recordId);
+      if (!c) return null;
+      const allProds = c.products || [];
+      const returnedCashVal = selectedIdxs.reduce((s, idx) => s + (Number(allProds[idx] && allProds[idx].price) || 0), 0);
+      const isFullReturn = !isExchange && selectedIdxs.length === allProds.length;
+
+      const totalPaidByClient = (Number(c.downPayment) || 0) + (c.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+
+      if (isFullReturn) {
+        summaryEl.innerHTML = `
+          <div>👤 <b>العميل:</b> ${c.clientName} | <b>إجمالي العقد الأصلي:</b> ${(Number(c.totalAmount) || 0).toLocaleString()} ج.م</div>
+          <div>↩️ <b>نوع العملية:</b> مرتجع كلي لكافة أصناف العقد (${allProds.length} صنف ستعود للمخزن)</div>
+          <div style="border-top:1px dashed var(--border);margin-top:6px;padding-top:6px;">
+            <div style="color:var(--danger);font-weight:800;font-size:15px;">💸 إجمالي المبالغ المدفوعة من العميل (مقدم + أقساط) الواجب ردّها وتسويتها: ${totalPaidByClient.toLocaleString()} ج.م</div>
+            <div style="font-size:12px;color:var(--muted);">• سيتم إغلاق العقد بحالة "مرتجع / ملغي" وتصفير الرصيد المتبقي على العميل.</div>
+          </div>
+        `;
+        return { sourceType: 'contract', isFullReturn: true, returnedCashVal, repCashTotal: 0, refundToClient: totalPaidByClient };
+      } else {
+        // Partial return or exchange on an installment contract -> recalculate remaining contract
+        const origCashTotal = Number(c.cashTotal) || allProds.reduce((s, p) => s + (Number(p.price) || 0), 0);
+        const origTotalWithInt = Number(c.totalAmount) || origCashTotal;
+        const interestMultiplier = origCashTotal > 0 ? (origTotalWithInt / origCashTotal) : 1;
+
+        const newCashTotal = Math.max(0, origCashTotal - returnedCashVal + repCashTotal);
+        const newTotalWithInt = Math.round(newCashTotal * interestMultiplier);
+        const newRemaining = Math.max(0, newTotalWithInt - totalPaidByClient);
+        const overpaidRefund = Math.max(0, totalPaidByClient - newTotalWithInt);
+        const st = getInstallmentStats(c);
+        const remCount = Math.max(1, st.remainingCount || st.totalCount);
+        const newInstallmentAmt = newRemaining > 0 ? Math.ceil(newRemaining / remCount) : 0;
+
+        summaryEl.innerHTML = `
+          <div>💵 <b>سعر الكاش للعقد:</b> ${origCashTotal.toLocaleString()} ج.م ⬅️ يصبح <b>${newCashTotal.toLocaleString()} ج.م</b></div>
+          <div>📊 <b>إجمالي العقد بالتقسيط:</b> ${origTotalWithInt.toLocaleString()} ج.م ⬅️ يصبح <b>${newTotalWithInt.toLocaleString()} ج.م</b></div>
+          <div>✅ <b>إجمالي ما سدده العميل سابقاً (مقدم + أقساط):</b> ${totalPaidByClient.toLocaleString()} ج.م</div>
+          <div style="border-top:1px dashed var(--border);margin-top:6px;padding-top:6px;">
+            ${overpaidRefund > 0
+              ? `<div style="color:var(--danger);font-weight:800;font-size:15px;">💸 العميل مسدد أكثر من قيمة العقد الجديد — يُرد له: ${overpaidRefund.toLocaleString()} ج.م (ويصبح العقد خالصاً)</div>`
+              : `<div style="color:var(--primary);font-weight:800;font-size:14.5px;">💰 الرصيد المتبقي الجديد: ${newRemaining.toLocaleString()} ج.م • القسط الجديد: ${newInstallmentAmt.toLocaleString()} ج.م (على ${remCount} ${st.unitLabel})</div>`
+            }
+          </div>
+        `;
+        return {
+          sourceType: 'contract',
+          isFullReturn: false,
+          returnedCashVal,
+          repCashTotal,
+          newCashTotal,
+          newTotalWithInt,
+          newRemaining,
+          overpaidRefund,
+          newInstallmentAmt
+        };
+      }
+    }
+  }
+
+  function restoreReturnedStockItem(item) {
+    if (!item) return;
+    const stockMatch = (state.products || []).find(sp =>
+      (item.stockId && sp.id === item.stockId) ||
+      (item.serial && sp.serial && String(sp.serial).toLowerCase() === String(item.serial).toLowerCase())
+    );
+    if (stockMatch) {
+      stockMatch.status = 'available';
+      stockMatch.soldDate = '';
+      stockMatch.soldTo = '';
+      stockMatch.contractId = '';
+    }
+  }
+
+  function confirmReturnExchange() {
+    const calc = recalcReturnExchangePreview();
+    if (!calc) return;
+
+    const actionType = document.getElementById('retExActionType').value;
+    const isExchange = actionType === 'exchange';
+    const opDate = document.getElementById('retExDate').value || new Date().toISOString().split('T')[0];
+    const payMethod = document.getElementById('retExPayMethod').value || 'cash';
+    const reason = (document.getElementById('retExReason').value || '').trim();
+    const selectedIdxs = getSelectedReturnedIndices();
+
+    const repItems = isExchange ? retExState.replacementItems.filter(x => x.name && x.name.trim()) : [];
+    if (isExchange && repItems.length === 0) {
+      return showToast('⚠️ اختر صنفاً بديلاً واحداً على الأقل من المخزن لإتمام الاستبدال');
+    }
+
+    const now = new Date();
+    const nowTime = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true });
+    const methodLabel = getPayMethodLabel(payMethod);
+
+    if (calc.sourceType === 'cash') {
+      const cs = (state.cashSales || []).find(x => x.id === retExState.recordId);
+      if (!cs) return;
+
+      const returnedObjs = selectedIdxs.map(i => cs.items[i]).filter(Boolean);
+      returnedObjs.forEach(restoreReturnedStockItem);
+
+      repItems.forEach(rep => {
+        const sp = (state.products || []).find(p =>
+          (rep.stockId && p.id === rep.stockId) ||
+          (rep.serial && p.serial && String(p.serial).toLowerCase() === String(rep.serial).toLowerCase())
+        );
+        if (sp) {
+          sp.status = 'sold_cash';
+          sp.soldDate = opDate;
+          sp.soldTo = cs.clientName || 'عميل نقدي';
+        }
+      });
+
+      const remainingOldItems = (cs.items || []).filter((_, idx) => !selectedIdxs.includes(idx));
+      const updatedItems = [...remainingOldItems, ...repItems];
+
+      if (updatedItems.length === 0) {
+        cs.status = 'returned';
+        cs.totalAmount = 0;
+        cs.costTotal = 0;
+        cs.profit = 0;
+      } else {
+        cs.items = updatedItems;
+        cs.totalAmount = updatedItems.reduce((s, it) => s + (Number(it.price) || 0), 0);
+        cs.costTotal = updatedItems.reduce((s, it) => s + (Number(it.costPrice) || 0), 0);
+        cs.profit = cs.totalAmount - cs.costTotal;
+      }
+
+      const retNames = returnedObjs.map(x => x.name).join(' + ');
+      const repNames = repItems.map(x => x.name).join(' + ');
+      const summaryText = isExchange
+        ? `استبدال (${retNames}) بـ (${repNames}) — فرق السعر: ${calc.netDiff >= 0 ? '+' : ''}${calc.netDiff.toLocaleString()} ج.م (${methodLabel})`
+        : `مرتجع (${retNames}) بقيمة ${calc.returnedCashVal.toLocaleString()} ج.م (${methodLabel})`;
+
+      state.returnLogs = state.returnLogs || [];
+      state.returnLogs.unshift({
+        id: 'RET_' + now.getTime(),
+        sourceType: 'cash',
+        sourceId: cs.id,
+        actionType: actionType,
+        clientName: cs.clientName || 'عميل نقدي',
+        returnedItems: returnedObjs,
+        replacementItems: repItems,
+        netAmount: calc.netDiff,
+        payMethod: payMethod,
+        reason: reason,
+        summaryText: summaryText,
+        date: opDate,
+        time: nowTime,
+        actor: state.role,
+        createdAt: now.toISOString()
+      });
+
+      logActivity(
+        'return_exchange',
+        `${isExchange ? 'استبدال في فاتورة كاش' : 'مرتجع فاتورة كاش'}: ${cs.clientName || 'عميل نقدي'}`,
+        summaryText + (reason ? ` • السبب: ${reason}` : ''),
+        Math.abs(calc.netDiff),
+        cs.clientName || 'عميل نقدي',
+        ''
+      );
+    } else {
+      const c = (state.contracts || []).find(x => x.id === retExState.recordId);
+      if (!c) return;
+
+      const returnedObjs = selectedIdxs.map(i => c.products[i]).filter(Boolean);
+      returnedObjs.forEach(restoreReturnedStockItem);
+
+      repItems.forEach(rep => {
+        const sp = (state.products || []).find(p =>
+          (rep.stockId && p.id === rep.stockId) ||
+          (rep.serial && p.serial && String(p.serial).toLowerCase() === String(rep.serial).toLowerCase())
+        );
+        if (sp) {
+          sp.status = 'sold_installment';
+          sp.soldDate = opDate;
+          sp.soldTo = c.clientName;
+          sp.contractId = c.id;
+        }
+      });
+
+      const retNames = returnedObjs.map(x => x.name).join(' + ');
+      const repNames = repItems.map(x => x.name).join(' + ');
+      let summaryText = '';
+
+      if (calc.isFullReturn) {
+        c.status = 'returned';
+        c.remainingAmount = 0;
+        c.updatedAt = now.toISOString();
+        summaryText = `مرتجع كلي للعقد (${retNames}) — رد مبلغ ${calc.refundToClient.toLocaleString()} ج.م للعميل (${methodLabel})`;
+      } else {
+        const remainingOldProds = (c.products || []).filter((_, idx) => !selectedIdxs.includes(idx));
+        c.products = [...remainingOldProds, ...repItems];
+        c.cashTotal = calc.newCashTotal;
+        c.costTotal = c.products.reduce((s, p) => s + (Number(p.costPrice) || 0), 0);
+        c.totalAmount = calc.newTotalWithInt;
+        c.remainingAmount = calc.newRemaining;
+        if (calc.newInstallmentAmt > 0) c.installmentAmount = calc.newInstallmentAmt;
+        c.updatedAt = now.toISOString();
+
+        summaryText = isExchange
+          ? `استبدال في عقد التقسيط (${retNames}) بـ (${repNames}) — المتبقي الجديد: ${calc.newRemaining.toLocaleString()} ج.م`
+          : `مرتجع جزئي من العقد (${retNames}) — المتبقي الجديد: ${calc.newRemaining.toLocaleString()} ج.م`;
+      }
+
+      c.returnHistory = c.returnHistory || [];
+      c.returnHistory.push({
+        date: opDate,
+        actionType: actionType,
+        summary: summaryText,
+        reason: reason
+      });
+
+      state.returnLogs = state.returnLogs || [];
+      state.returnLogs.unshift({
+        id: 'RET_' + now.getTime(),
+        sourceType: 'contract',
+        sourceId: c.id,
+        actionType: actionType,
+        clientName: c.clientName,
+        returnedItems: returnedObjs,
+        replacementItems: repItems,
+        netAmount: calc.isFullReturn ? -calc.refundToClient : (calc.overpaidRefund ? -calc.overpaidRefund : 0),
+        payMethod: payMethod,
+        reason: reason,
+        summaryText: summaryText,
+        date: opDate,
+        time: nowTime,
+        actor: state.role,
+        createdAt: now.toISOString()
+      });
+
+      logActivity(
+        'return_exchange',
+        `${isExchange ? 'استبدال جهاز في عقد تقسيط' : 'مرتجع عقد تقسيط'}: ${c.clientName}`,
+        summaryText + (reason ? ` • السبب: ${reason}` : ''),
+        calc.isFullReturn ? calc.refundToClient : 0,
+        c.clientName,
+        c.id
+      );
+    }
+
+    persistLocal(true);
+    syncWithCloud(false, true);
+    closeReturnExchangeModal();
+    renderAll();
+    showToast('✅ تم تنفيذ المرتجع / الاستبدال وتحديث المخزن والحسابات');
   }
 
 </script>
