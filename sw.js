@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pure-store-v25-more-menu';
+const CACHE_NAME = 'pure-store-v26-login-fix';
 const ASSETS = [
   './',
   './index.html',
