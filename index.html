@@ -1553,9 +1553,12 @@
         <div class="card-title">
           <span class="title-with-ic">
             <span class="title-ic-badge"><svg class="svg-ic"><use href="#ic-shield"></use></svg></span>
-            <span>📹 حساب شراكة قسم كاميرات المراقبة (50% / 50%)</span>
+            <span>🤝 حساب الشراكة (الكاميرات وأدوات الكهرباء والدش 50/50)</span>
           </span>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select id="camPartnerCategorySelect" onchange="renderCameraPartnerReport()" style="margin-bottom:0;width:auto;padding:6px 12px;">
+              <option value="all">كل أقسام الشراكة (كاميرات + كهرباء + دش)</option>
+            </select>
             <select id="camPartnerYearSelect" onchange="renderCameraPartnerReport()" style="margin-bottom:0;width:auto;padding:6px 12px;"></select>
             <select id="camPartnerMonthSelect" onchange="renderCameraPartnerReport()" style="margin-bottom:0;width:auto;padding:6px 12px;">
               <option value="all">كل شهور السنة</option>
@@ -1577,11 +1580,11 @@
         </div>
 
         <div style="background:rgba(14,165,233,0.08);border:1px solid rgba(14,165,233,0.25);border-radius:10px;padding:9px 12px;font-size:12px;margin-bottom:12px;line-height:1.6;">
-          ⚖️ <b>قاعدة التوزيع المعتمدة:</b> ربح بضاعة الكاميرات (<b>سعر البيع كاش − سعر التكلفة</b>) يُقسّم <b>50% للمدير / 50% للشريك</b>، أما <b>فائدة التقسيط</b> فتُحتسب للمدير 100%، وأجرة التركيب يحصلها الشريك لنفسه خارج الحساب.
+          ⚖️ <b>قاعدة التوزيع المعتمدة:</b> ربح بضاعة أقسام الشراكة الثلاثة (<b>كاميرات المراقبة + أدوات الكهرباء + الدش والأقمار الصناعية</b>) = (<b>سعر البيع كاش − سعر التكلفة</b>) ويُقسّم <b>50% للمدير / 50% للشريك</b>، أما <b>فائدة التقسيط</b> فتُحتسب للمدير 100%، وأجرة التركيب يحصلها الشريك لنفسه خارج الحساب.
         </div>
 
         <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);">
-          <div class="stat-box" style="background:var(--bg);"><div class="val" id="camGoodsProfitVal" style="color:var(--primary);font-size:19px;">0</div><div class="lbl">صافي ربح بضاعة الكاميرات (ج.م)</div></div>
+          <div class="stat-box" style="background:var(--bg);"><div class="val" id="camGoodsProfitVal" style="color:var(--primary);font-size:19px;">0</div><div class="lbl">صافي ربح بضاعة الشراكة (ج.م)</div></div>
           <div class="stat-box" style="background:var(--bg);"><div class="val" id="camPartnerShareVal" style="color:var(--accent);font-size:20px;">0</div><div class="lbl">نصيب الشريك 50% (ج.م)</div></div>
           <div class="stat-box" style="background:var(--bg);"><div class="val" id="camManagerTotalVal" style="color:#8b5cf6;font-size:19px;">0</div><div class="lbl">نصيبك (50% + فوائد القسط)</div></div>
           <div class="stat-box" style="background:var(--bg);"><div class="val" id="camPartnerBalanceVal" style="color:var(--warning);font-size:20px;">0</div><div class="lbl">المتبقي للشريك (بعد المسحوبات)</div></div>
@@ -1598,7 +1601,7 @@
         </div>
 
         <!-- Detailed Camera Sales Transactions Table -->
-        <div style="font-weight:800;font-size:13px;margin-bottom:6px;">📋 سجل مبيعات كاميرات المراقبة وتوزيع ربح كل عملية:</div>
+        <div style="font-weight:800;font-size:13px;margin-bottom:6px;">📋 سجل مبيعات أقسام الشراكة (كاميرات + كهرباء + دش) وتوزيع ربح كل عملية:</div>
         <div style="overflow-x:auto;max-height:290px;overflow-y:auto;margin-bottom:12px;">
           <table class="summary-table" style="font-size:12.5px;">
             <thead>
@@ -2016,7 +2019,7 @@
           <input type="text" id="newCatNameInput" placeholder="اسم الفئة الجديدة (مثلاً: تكييفات / شاشات)" style="flex:1;min-width:180px;margin-bottom:0;" />
           <label style="display:flex;align-items:center;gap:5px;margin:0;font-size:12px;cursor:pointer;">
             <input type="checkbox" id="newCatIsCameraCheck" style="width:16px;height:16px;margin:0;" />
-            <span>ربط بشراكة الكاميرات 50/50</span>
+            <span>ربط بحساب الشريك 50/50</span>
           </label>
           <button type="button" class="btn btn-primary btn-sm" onclick="addNewProductCategory()">+ إضافة فئة</button>
         </div>
@@ -2181,7 +2184,7 @@
         </button>
         <button type="button" class="more-menu-btn" data-more-tab="partner" onclick="selectFromMobileMore('partner')">
           <span class="more-menu-ico" style="background:rgba(16,185,129,0.14);color:var(--accent);"><svg class="svg-ic"><use href="#ic-shield"></use></svg></span>
-          <span>حساب الشريك (الكاميرات)</span>
+          <span>حساب الشريك (50/50)</span>
         </button>
         <button type="button" class="more-menu-btn" data-more-tab="journal" onclick="selectFromMobileMore('journal')">
           <span class="more-menu-ico"><svg class="svg-ic"><use href="#ic-journal"></use></svg></span>
@@ -5844,19 +5847,28 @@
   }
 
   const DEFAULT_PRODUCT_CATEGORIES = [
-    { id: 'appliances', name: 'أجهزة كهربائية', icon: '🔌', isCamera: false },
-    { id: 'mobiles', name: 'موبايلات', icon: '📱', isCamera: false },
-    { id: 'electrical_tools', name: 'أدوات كهرباء', icon: '⚡', isCamera: false },
-    { id: 'satellite', name: 'دش وأقمار صناعية', icon: '📡', isCamera: false },
-    { id: 'network', name: 'شبكات (Network)', icon: '🌐', isCamera: false },
-    { id: 'cameras', name: 'كاميرات مراقبة (شراكة 50/50)', icon: '📹', isCamera: true },
-    { id: 'accessories', name: 'إكسسوارات', icon: '🎧', isCamera: false }
+    { id: 'appliances', name: 'أجهزة كهربائية', icon: '🔌', isCamera: false, isPartner: false },
+    { id: 'mobiles', name: 'موبايلات', icon: '📱', isCamera: false, isPartner: false },
+    { id: 'electrical_tools', name: 'أدوات كهرباء (شراكة 50/50)', icon: '⚡', isCamera: false, isPartner: true },
+    { id: 'satellite', name: 'دش وأقمار صناعية (شراكة 50/50)', icon: '📡', isCamera: false, isPartner: true },
+    { id: 'network', name: 'شبكات (Network)', icon: '🌐', isCamera: false, isPartner: false },
+    { id: 'cameras', name: 'كاميرات مراقبة (شراكة 50/50)', icon: '📹', isCamera: true, isPartner: true },
+    { id: 'accessories', name: 'إكسسوارات', icon: '🎧', isCamera: false, isPartner: false }
   ];
 
   function getProductCategories() {
     state.settings = state.settings || {};
     if (!Array.isArray(state.settings.productCategories) || state.settings.productCategories.length === 0) {
       state.settings.productCategories = JSON.parse(JSON.stringify(DEFAULT_PRODUCT_CATEGORIES));
+    } else if (!state.settings.partnerCatsMigratedV2) {
+      state.settings.productCategories.forEach(c => {
+        if (c.id === 'cameras' || c.id === 'electrical_tools' || c.id === 'satellite' || c.isCamera) {
+          c.isPartner = true;
+          if (c.id === 'electrical_tools' && c.name === 'أدوات كهرباء') c.name = 'أدوات كهرباء (شراكة 50/50)';
+          if (c.id === 'satellite' && c.name === 'دش وأقمار صناعية') c.name = 'دش وأقمار صناعية (شراكة 50/50)';
+        }
+      });
+      state.settings.partnerCatsMigratedV2 = true;
     }
     return state.settings.productCategories;
   }
@@ -5884,17 +5896,40 @@
     });
   }
 
+  function toggleCategoryPartner(idx) {
+    if (state.role !== 'admin') return;
+    const cats = getProductCategories();
+    if (!cats[idx]) return;
+    pushUndoSnapshot(`تعديل شراكة فئة: ${cats[idx].name}`);
+    const currentStatus = isCategoryPartner(cats[idx].id);
+    const nextStatus = !currentStatus;
+    cats[idx].isPartner = nextStatus;
+    if (cats[idx].id === 'cameras') cats[idx].isCamera = nextStatus;
+    recordAuditEvent('category_edit', `تغيير حالة الشراكة 50/50 للفئة (${cats[idx].name})`, currentStatus ? 'مشمولة بالشراكة' : 'غير مشمولة', nextStatus ? 'مشمولة بالشراكة 50/50' : 'غير مشمولة');
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderDynamicCategoriesSettings();
+    populateCategorySelects();
+    renderCameraPartnerReport();
+    showToast(nextStatus ? '✅ تم تفعيل شراكة 50/50 لهذه الفئة' : 'ℹ️ تم إلغاء ربط الفئة بالشراكة');
+  }
+
   function renderDynamicCategoriesSettings() {
     const container = document.getElementById('dynamicCategoriesList');
     if (!container) return;
     const cats = getProductCategories();
-    container.innerHTML = cats.map((c, idx) => `
-      <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;background:var(--bg);padding:7px 10px;border-radius:10px;border:1px solid var(--border);">
+    container.innerHTML = cats.map((c, idx) => {
+      const activePartner = isCategoryPartner(c.id);
+      return `
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;background:var(--bg);padding:7px 10px;border-radius:10px;border:1px solid var(--border);flex-wrap:wrap;">
         <input type="text" value="${(c.icon || '📦').replace(/"/g, '&quot;')}" onchange="updateCategoryField(${idx}, 'icon', this.value)" style="width:46px;text-align:center;margin-bottom:0;padding:5px;" />
-        <input type="text" value="${(c.name || '').replace(/"/g, '&quot;')}" onchange="updateCategoryField(${idx}, 'name', this.value)" style="flex:1;margin-bottom:0;padding:6px 10px;font-weight:700;" />
-        <span class="badge ${c.isCamera ? 'badge-ok' : 'badge-info'}" style="font-size:10.5px;">${c.isCamera ? '📹 شراكة 50/50' : 'ID: ' + c.id}</span>
+        <input type="text" value="${(c.name || '').replace(/"/g, '&quot;')}" onchange="updateCategoryField(${idx}, 'name', this.value)" style="flex:1;min-width:150px;margin-bottom:0;padding:6px 10px;font-weight:700;" />
+        <button type="button" class="btn btn-sm ${activePartner ? 'btn-success' : 'btn-outline'}" style="font-size:11px;padding:5px 9px;" onclick="toggleCategoryPartner(${idx})">
+          ${activePartner ? '🤝 شراكة 50/50 مُفعّلة' : '+ ربط بالشراكة'}
+        </button>
       </div>
-    `).join('');
+    `;
+    }).join('');
   }
 
   function updateCategoryField(idx, field, val) {
@@ -5918,13 +5953,13 @@
     if (state.role !== 'admin') return;
     const icon = (document.getElementById('newCatIconInput').value || '📦').trim();
     const name = (document.getElementById('newCatNameInput').value || '').trim();
-    const isCamera = !!document.getElementById('newCatIsCameraCheck').checked;
+    const isPartner = !!document.getElementById('newCatIsCameraCheck').checked;
     if (!name) return showToast('⚠️ اكتب اسم الفئة أولاً');
 
     pushUndoSnapshot(`إضافة فئة: ${name}`);
     const cats = getProductCategories();
     const newId = 'cat_' + Date.now();
-    cats.push({ id: newId, name: name, icon: icon, isCamera: isCamera });
+    cats.push({ id: newId, name: name, icon: icon, isCamera: isPartner, isPartner: isPartner });
     document.getElementById('newCatNameInput').value = '';
     document.getElementById('newCatIsCameraCheck').checked = false;
 
@@ -6314,43 +6349,65 @@
     return state.settings.cameraPartnerPayouts;
   }
 
-  function isCategoryCamera(catId) {
+  function isCategoryPartner(catId) {
     if (!catId) return false;
-    if (catId === 'cameras') return true;
     const found = getProductCategories().find(c => c.id === catId);
-    return !!(found && found.isCamera);
+    if (found) {
+      if (typeof found.isPartner === 'boolean') return found.isPartner;
+      if (typeof found.isCamera === 'boolean') return found.isCamera;
+    }
+    return catId === 'cameras' || catId === 'electrical_tools' || catId === 'satellite';
   }
 
-  function isCameraItem(item) {
-    if (!item) return false;
-    if (isCategoryCamera(item.category)) return true;
+  function isCategoryCamera(catId) {
+    return isCategoryPartner(catId);
+  }
+
+  function resolveItemCategory(item) {
+    if (!item) return '';
+    if (item.category) return item.category;
     const stockMatch = (state.products || []).find(p =>
       (item.stockId && p.id === item.stockId) ||
       (item.serial && p.serial && String(p.serial).toLowerCase() === String(item.serial).toLowerCase())
     );
-    if (stockMatch && isCategoryCamera(stockMatch.category)) return true;
-    return false;
+    return stockMatch ? (stockMatch.category || '') : '';
   }
 
-  function computeCameraPartnerData(targetYear, targetMonth) {
+  function isPartnerItem(item) {
+    const catId = resolveItemCategory(item);
+    return isCategoryPartner(catId);
+  }
+
+  function isCameraItem(item) {
+    return isPartnerItem(item);
+  }
+
+  function computeCameraPartnerData(targetYear, targetMonth, targetCategory = 'all') {
     const entries = [];
     let totalGoodsProfit = 0;
     let totalPartnerShare = 0;
     let totalManagerShare = 0;
 
-    // 1. Cash sales containing cameras (excluding returned invoices)
+    // 1. Cash sales containing partner-shared items (cameras, electrical tools, satellite)
     (state.cashSales || []).forEach(cs => {
       if (cs.status === 'returned') return;
       const d = String(cs.date || '');
       if (targetYear && !d.startsWith(targetYear)) return;
       if (targetMonth && targetMonth !== 'all' && d.slice(5, 7) !== targetMonth) return;
 
-      const camItems = (cs.items || []).filter(isCameraItem);
-      if (camItems.length === 0) return;
+      const sharedItems = (cs.items || []).filter(it => {
+        const cat = resolveItemCategory(it);
+        if (!isCategoryPartner(cat)) return false;
+        if (targetCategory && targetCategory !== 'all' && cat !== targetCategory) return false;
+        return true;
+      });
+      if (sharedItems.length === 0) return;
 
       let goodsProfit = 0;
-      camItems.forEach(it => {
+      const catNamesSet = new Set();
+      sharedItems.forEach(it => {
         goodsProfit += ((Number(it.price) || 0) - (Number(it.costPrice) || 0));
+        catNamesSet.add(getProductCategoryLabel(resolveItemCategory(it)));
       });
       const partnerHalf = goodsProfit * 0.5;
       const managerHalf = goodsProfit * 0.5;
@@ -6361,7 +6418,8 @@
 
       entries.push({
         date: d,
-        title: `${cs.clientName || 'عميل نقدي'} — ${camItems.map(x => x.name).join(' + ')}`,
+        title: `${cs.clientName || 'عميل نقدي'} — ${sharedItems.map(x => x.name).join(' + ')}`,
+        categoryLabel: Array.from(catNamesSet).join(' + '),
         type: 'كاش',
         goodsProfit: goodsProfit,
         partnerShare: partnerHalf,
@@ -6370,7 +6428,7 @@
       });
     });
 
-    // 2. Installment contracts containing cameras (excluding returned contracts)
+    // 2. Installment contracts containing partner-shared items
     // Rule: Goods profit (cash price - cost) is split 50/50; installment interest belongs 100% to manager.
     (state.contracts || []).forEach(c => {
       if (c.status === 'returned') return;
@@ -6379,25 +6437,32 @@
       if (targetMonth && targetMonth !== 'all' && d.slice(5, 7) !== targetMonth) return;
 
       const allProds = c.products || [];
-      const camItems = allProds.filter(isCameraItem);
-      if (camItems.length === 0) return;
+      const sharedItems = allProds.filter(it => {
+        const cat = resolveItemCategory(it);
+        if (!isCategoryPartner(cat)) return false;
+        if (targetCategory && targetCategory !== 'all' && cat !== targetCategory) return false;
+        return true;
+      });
+      if (sharedItems.length === 0) return;
 
-      let camCashTotal = 0;
-      let camCostTotal = 0;
-      camItems.forEach(it => {
-        camCashTotal += (Number(it.price) || 0);
-        camCostTotal += (Number(it.costPrice) || 0);
+      let sharedCashTotal = 0;
+      let sharedCostTotal = 0;
+      const catNamesSet = new Set();
+      sharedItems.forEach(it => {
+        sharedCashTotal += (Number(it.price) || 0);
+        sharedCostTotal += (Number(it.costPrice) || 0);
+        catNamesSet.add(getProductCategoryLabel(resolveItemCategory(it)));
       });
 
-      const contractCashTotal = Number(c.cashTotal) || allProds.reduce((s, p) => s + (Number(p.price) || 0), 0) || camCashTotal;
+      const contractCashTotal = Number(c.cashTotal) || allProds.reduce((s, p) => s + (Number(p.price) || 0), 0) || sharedCashTotal;
       const contractTotalWithInt = Number(c.totalAmount) || contractCashTotal;
       const totalContractInterest = Math.max(0, contractTotalWithInt - contractCashTotal);
-      const camRatio = contractCashTotal > 0 ? Math.min(1, camCashTotal / contractCashTotal) : 1;
-      const camInstInterest = Math.round(totalContractInterest * camRatio);
+      const sharedRatio = contractCashTotal > 0 ? Math.min(1, sharedCashTotal / contractCashTotal) : 1;
+      const sharedInstInterest = Math.round(totalContractInterest * sharedRatio);
 
-      const goodsProfit = camCashTotal - camCostTotal;
+      const goodsProfit = sharedCashTotal - sharedCostTotal;
       const partnerHalf = goodsProfit * 0.5;
-      const managerShare = (goodsProfit * 0.5) + camInstInterest;
+      const managerShare = (goodsProfit * 0.5) + sharedInstInterest;
 
       totalGoodsProfit += goodsProfit;
       totalPartnerShare += partnerHalf;
@@ -6405,12 +6470,13 @@
 
       entries.push({
         date: d,
-        title: `${c.clientName || ''} — ${camItems.map(x => x.name).join(' + ')}`,
+        title: `${c.clientName || ''} — ${sharedItems.map(x => x.name).join(' + ')}`,
+        categoryLabel: Array.from(catNamesSet).join(' + '),
         type: 'تقسيط',
         goodsProfit: goodsProfit,
         partnerShare: partnerHalf,
         managerShare: managerShare,
-        instInterest: camInstInterest
+        instInterest: sharedInstInterest
       });
     });
 
@@ -6421,6 +6487,7 @@
   function renderCameraPartnerReport() {
     const yearSel = document.getElementById('camPartnerYearSelect');
     const monthSel = document.getElementById('camPartnerMonthSelect');
+    const catSel = document.getElementById('camPartnerCategorySelect');
     if (!yearSel || !monthSel) return;
 
     const currentYear = String(new Date().getFullYear());
@@ -6433,11 +6500,20 @@
     yearSel.innerHTML = sortedYears.map(y => `<option value="${y}">${y}</option>`).join('');
     yearSel.value = sortedYears.includes(prevYear) ? prevYear : currentYear;
 
+    if (catSel) {
+      const prevCat = catSel.value || 'all';
+      const partnerCats = getProductCategories().filter(c => isCategoryPartner(c.id));
+      catSel.innerHTML = `<option value="all">كل أقسام الشراكة (كاميرات + كهرباء + دش)</option>` +
+        partnerCats.map(c => `<option value="${c.id}">${c.icon || '📦'} ${c.name}</option>`).join('');
+      catSel.value = (prevCat === 'all' || partnerCats.some(c => c.id === prevCat)) ? prevCat : 'all';
+    }
+
     const targetYear = yearSel.value;
     const targetMonth = monthSel.value;
+    const targetCat = catSel ? catSel.value : 'all';
 
-    const data = computeCameraPartnerData(targetYear, targetMonth);
-    const allTimeData = computeCameraPartnerData('', 'all');
+    const data = computeCameraPartnerData(targetYear, targetMonth, targetCat);
+    const allTimeData = computeCameraPartnerData('', 'all', 'all');
     const payouts = getCameraPartnerPayouts();
     const totalPaidOut = payouts.reduce((s, p) => s + (Number(p.amount) || 0), 0);
     const remainingBalance = allTimeData.totalPartnerShare - totalPaidOut;
@@ -6451,12 +6527,15 @@
 
     const tbody = document.getElementById('camPartnerSalesBody');
     if (data.entries.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px;">لا توجد مبيعات مسجلة في قسم كاميرات المراقبة خلال هذه الفترة.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px;">لا توجد مبيعات مسجلة في أقسام الشراكة خلال هذه الفترة.</td></tr>`;
     } else {
       tbody.innerHTML = data.entries.map(e => `
         <tr>
           <td style="white-space:nowrap;">${formatDateDMY(e.date)}</td>
-          <td style="font-weight:700;">${e.title}</td>
+          <td style="font-weight:700;">
+            <div>${e.title}</div>
+            <div style="font-size:10.5px;color:var(--primary);font-weight:600;">${e.categoryLabel || ''}</div>
+          </td>
           <td style="text-align:center;">
             <span class="badge ${e.type === 'كاش' ? 'badge-ok' : 'badge-info'}">${e.type}</span>
           </td>
@@ -6523,23 +6602,27 @@
   function shareCameraPartnerWhatsApp() {
     const yearSel = document.getElementById('camPartnerYearSelect');
     const monthSel = document.getElementById('camPartnerMonthSelect');
+    const catSel = document.getElementById('camPartnerCategorySelect');
     const targetYear = yearSel ? yearSel.value : String(new Date().getFullYear());
     const targetMonth = monthSel ? monthSel.value : 'all';
+    const targetCat = catSel ? catSel.value : 'all';
 
-    const data = computeCameraPartnerData(targetYear, targetMonth);
-    const allTimeData = computeCameraPartnerData('', 'all');
+    const data = computeCameraPartnerData(targetYear, targetMonth, targetCat);
+    const allTimeData = computeCameraPartnerData('', 'all', 'all');
     const totalPaidOut = getCameraPartnerPayouts().reduce((s, p) => s + (Number(p.amount) || 0), 0);
     const remainingBalance = allTimeData.totalPartnerShare - totalPaidOut;
 
     const periodLabel = targetMonth === 'all' ? `سنة ${targetYear}` : `شهر ${targetMonth}/${targetYear}`;
+    const scopeLabel = targetCat === 'all' ? 'كاميرات المراقبة + أدوات الكهرباء + الدش والأقمار الصناعية' : getProductCategoryLabel(targetCat);
     const lines = [
-      `كشف حساب شراكة قسم كاميرات المراقبة (50% / 50%) 📹`,
+      `كشف حساب الشراكة (50% / 50%) 🤝`,
       `*Pure Store* — الفترة: ${periodLabel}`,
+      `🗂️ الأقسام: ${scopeLabel}`,
       `━━━━━━━━━━━━━━`,
       `📊 إجمالي ربح البضاعة (الفترة): ${Math.round(data.totalGoodsProfit).toLocaleString()} ج.م`,
       `🤝 نصيبك (50% من ربح البضاعة): ${Math.round(data.totalPartnerShare).toLocaleString()} ج.م`,
       `━━━━━━━━━━━━━━`,
-      `💰 إجمالي أرباحك الكلية: ${Math.round(allTimeData.totalPartnerShare).toLocaleString()} ج.م`,
+      `💰 إجمالي أرباحك الكلية (كل الأقسام): ${Math.round(allTimeData.totalPartnerShare).toLocaleString()} ج.م`,
       `💸 إجمالي المبالغ المستلمة: ${Math.round(totalPaidOut).toLocaleString()} ج.م`,
       `✅ المتبقي المستحق لك: ${Math.round(remainingBalance).toLocaleString()} ج.م`
     ].join('\n');
