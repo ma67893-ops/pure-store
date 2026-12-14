@@ -11,6 +11,7 @@
   <title>Pure Store | نظام إدارة الأقساط والمبيعات</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -728,6 +729,35 @@
 
 <div id="toast" class="toast hidden"></div>
 
+<!-- Mobile Camera QR / Barcode Scanner Modal -->
+<div id="qrCameraModal" class="modal-overlay hidden" onclick="if(event.target===this) closeQrCameraScanner()">
+  <div class="modal-card" style="max-width:460px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;">
+      <h3 style="margin:0;font-size:17px;font-weight:800;">
+        <span class="title-with-ic">
+          <span class="title-ic-badge"><svg class="svg-ic"><use href="#ic-camera"></use></svg></span>
+          <span>ماسح QR والباركود بالكاميرا</span>
+        </span>
+      </h3>
+      <button type="button" class="icon-btn" onclick="closeQrCameraScanner()">✕ إغلاق</button>
+    </div>
+
+    <div id="qrScannerReaderWrap" style="position:relative;background:#0f172a;border-radius:14px;overflow:hidden;min-height:260px;display:flex;align-items:center;justify-content:center;">
+      <div id="qr-reader" style="width:100%;"></div>
+      <video id="qrNativeVideo" class="hidden" playsinline muted style="width:100%;max-height:320px;object-fit:cover;"></video>
+    </div>
+
+    <div id="qrScannerStatus" style="text-align:center;font-size:12.5px;color:var(--muted);margin-top:10px;font-weight:700;">
+      📷 وجّه كاميرا الموبايل نحو رمز QR أو الباركود...
+    </div>
+
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap;">
+      <button type="button" id="qrTorchBtn" class="btn btn-outline btn-sm hidden" onclick="toggleQrTorch()">🔦 تشغيل الفلاش</button>
+      <button type="button" class="btn btn-danger btn-sm" onclick="closeQrCameraScanner()">إيقاف الكاميرا</button>
+    </div>
+  </div>
+</div>
+
 
 <!-- Manual Incoming Transfer / SMS Paste Modal -->
 <div id="manualIncomingModal" class="modal-overlay hidden" onclick="if(event.target===this) closeManualIncomingModal()">
@@ -772,6 +802,7 @@
       <label style="color:var(--accent);font-weight:800;">📷 امسح QR / سيريال المنتج بالقارئ لإضافته فوراً للفاتورة:</label>
       <div style="display:flex;gap:6px;">
         <input type="text" id="cashSaleQrInput" placeholder="قف هنا واضرب الباركود بالقارئ أو اكتب السيريال..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); scanProductForCashSale(this.value); }" style="margin-bottom:0;font-family:monospace;font-weight:700;" />
+        <button type="button" class="btn btn-primary btn-sm" onclick="openQrCameraScanner('cashSaleQrInput')" title="مسح بكاميرا الموبايل">📷 كاميرا</button>
         <button type="button" class="btn btn-success btn-sm" onclick="scanProductForCashSale(document.getElementById('cashSaleQrInput').value)">+ إضافة</button>
       </div>
     </div>
@@ -945,7 +976,8 @@
           <button type="button" class="btn btn-outline btn-sm" onclick="addManualReplacementRow()">+ صنف بديل يدوي</button>
         </div>
         <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
-          <input type="text" id="retExQrScanInput" placeholder="📷 امسح QR / سيريال البديل هنا..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); scanReplacementIntoReturn(this.value); }" style="margin-bottom:0;flex:1;min-width:160px;font-family:monospace;font-weight:700;" />
+          <input type="text" id="retExQrScanInput" placeholder="📷 امسح QR / سيريال البديل هنا..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); scanReplacementIntoReturn(this.value); }" style="margin-bottom:0;flex:1;min-width:140px;font-family:monospace;font-weight:700;" />
+          <button type="button" class="btn btn-primary btn-sm" onclick="openQrCameraScanner('retExQrScanInput')" title="مسح بكاميرا الموبايل">📷 كاميرا</button>
           <select id="retExStockSelect" onchange="if(this.value){ scanReplacementIntoReturn(this.value); this.value=''; }" style="margin-bottom:0;flex:1;min-width:180px;">
             <option value="">-- اختر البديل من المخزن --</option>
           </select>
@@ -1138,7 +1170,7 @@
       <div class="card">
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
           <input type="text" id="searchInput" placeholder="🔍 بحث بالاسم، رقم الهاتف، أو الرقم القومي..." oninput="renderContracts()" style="margin-bottom:0;flex:1;min-width:220px;" />
-          <button type="button" class="btn btn-success btn-sm" onclick="openCashSaleModal()" style="white-space:nowrap;">
+          <button type="button" class="btn btn-success btn-sm perm-cash-sale" onclick="openCashSaleModal()" style="white-space:nowrap;">
             <svg class="svg-ic svg-ic-sm"><use href="#ic-cash"></use></svg><span>بيع كاش</span>
           </button>
           <button type="button" class="btn btn-warning btn-sm" onclick="openReturnExchangeModal()" style="white-space:nowrap;">
@@ -1222,6 +1254,7 @@
               <label>📷 السيريال / QR (اختياري للكميات)</label>
               <div style="display:flex;gap:6px;">
                 <input type="text" id="pNewSerial" placeholder="امسح الكود أو اتركه فارغاً للتوليد التلقائي" onkeydown="if(event.key==='Enter'){ event.preventDefault(); onProductSerialScanned(); }" style="font-family:monospace;font-weight:700;margin-bottom:0;" />
+                <button type="button" class="btn btn-primary btn-sm" onclick="openQrCameraScanner('pNewSerial')" title="مسح بكاميرا الموبايل">📷</button>
                 <button type="button" class="btn btn-outline btn-sm" onclick="generateAutoSerial()" title="توليد كود تلقائي">توليد</button>
               </div>
             </div>
@@ -1445,7 +1478,8 @@
             <div style="background:rgba(14,165,233,0.08);border:1.5px dashed var(--primary);border-radius:12px;padding:9px 11px;margin-bottom:10px;">
               <label style="color:var(--primary);font-weight:800;margin-bottom:4px;">📷 مسح QR / سيريال من المخزن أو الاختيار السريع:</label>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <input type="text" id="contractQrScanInput" placeholder="قف هنا واضرب QR بالقارئ..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); scanProductIntoContract(this.value); }" style="margin-bottom:0;flex:1;min-width:150px;font-family:monospace;font-weight:700;" />
+                <input type="text" id="contractQrScanInput" placeholder="قف هنا واضرب QR بالقارئ..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); scanProductIntoContract(this.value); }" style="margin-bottom:0;flex:1;min-width:130px;font-family:monospace;font-weight:700;" />
+                <button type="button" class="btn btn-primary btn-sm" onclick="openQrCameraScanner('contractQrScanInput')" title="مسح بكاميرا الموبايل">📷 كاميرا</button>
                 <select id="contractStockDropdown" onchange="if(this.value){ scanProductIntoContract(this.value); this.value=''; }" style="margin-bottom:0;flex:1;min-width:160px;">
                   <option value="">-- اختر من المخزن --</option>
                 </select>
@@ -1591,7 +1625,7 @@
         </div>
 
         <!-- Record Partner Payout / Withdrawal -->
-        <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;">
+        <div class="admin-only" style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;">
           <div style="font-weight:800;font-size:13px;margin-bottom:8px;">💸 تسجيل دفعة مسحوبة / تسوية أرباح للشريك:</div>
           <div class="row-3">
             <input type="number" id="camPayoutAmount" placeholder="المبلغ المسلم للشريك (ج.م)" style="margin-bottom:0;" />
@@ -1700,6 +1734,12 @@
         <p style="font-size:13px;color:var(--muted);margin-top:0;">
           العملاء المحددون هنا فقط هم من يراهم <b>الموظف الخارجي</b> في حسابه. أي عميل غير محدد يكون مخفياً عنه تماماً.
         </p>
+        <div id="assignTargetEmployeeWrap" style="margin-bottom:10px;">
+          <label>اختر الموظف الخارجي لتحديد عملائه:</label>
+          <select id="assignTargetEmployeeSelect" onchange="renderAssignList()" style="margin-bottom:0;">
+            <option value="external">الموظف الخارجي (الافتراضي)</option>
+          </select>
+        </div>
         <input type="text" id="assignSearchInput" placeholder="🔍 ابحث عن عميل لإضافته أو إزالته..." oninput="renderAssignList()" />
         <div class="tab-pills">
           <button class="pill active" onclick="setAssignFilter('all', this)">جميع العملاء</button>
@@ -2080,9 +2120,13 @@
               <input type="checkbox" id="perm_int_editContract" style="width:18px;height:18px;margin:0;" />
               <span>✏️ تعديل بيانات العقد والعميل والضامن</span>
             </label>
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13px;margin-bottom:0;">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13px;margin-bottom:8px;">
               <input type="checkbox" id="perm_int_viewPhotos" style="width:18px;height:18px;margin:0;" />
               <span>🪪 الاطلاع على صور البطاقات والرقم القومي</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13px;margin-bottom:0;">
+              <input type="checkbox" id="perm_int_viewClients" checked style="width:18px;height:18px;margin:0;" />
+              <span>👥 عرض قائمة عملاء التقسيط</span>
             </label>
           </div>
 
@@ -2101,14 +2145,94 @@
               <input type="checkbox" id="perm_ext_editContract" style="width:18px;height:18px;margin:0;" />
               <span>✏️ تعديل بيانات العقد والعميل والضامن</span>
             </label>
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13px;margin-bottom:0;">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13px;margin-bottom:8px;">
               <input type="checkbox" id="perm_ext_viewPhotos" style="width:18px;height:18px;margin:0;" />
               <span>🪪 الاطلاع على صور البطاقات والرقم القومي</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13px;margin-bottom:0;">
+              <input type="checkbox" id="perm_ext_viewClients" checked style="width:18px;height:18px;margin:0;" />
+              <span>👥 عرض قائمة عملاء التقسيط</span>
             </label>
           </div>
         </div>
 
         <button class="btn btn-success" style="margin-top:12px;" onclick="savePermissionsSettings()"><svg class="svg-ic"><use href="#ic-save"></use></svg><span>حفظ الصلاحيات وتطبيقها فوراً</span></button>
+
+        <!-- Dynamic Employees Management Section -->
+        <div style="border-top:2px dashed var(--border);margin-top:18px;padding-top:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+            <span style="font-weight:800;font-size:15px;color:var(--primary);">👥 إضافة موظف جديد وتحديد صلاحياته</span>
+            <span class="badge badge-info" id="customEmployeesCountBadge">0 موظف مضاف</span>
+          </div>
+          <p style="font-size:12px;color:var(--muted);margin-top:0;">
+            يمكنك إضافة أي موظف جديد في أي وقت برقم سري خاص به وتحديد الصلاحيات المسموح له بها، وتعديلها أو إيقافها لاحقاً.
+          </p>
+
+          <div style="background:var(--bg);padding:12px;border-radius:12px;border:1.5px dashed var(--primary);margin-bottom:14px;">
+            <div class="row-2">
+              <div>
+                <label>اسم الموظف *</label>
+                <input type="text" id="newEmpName" placeholder="مثلاً: محمد أحمد" />
+              </div>
+              <div>
+                <label>طبيعة العمل</label>
+                <select id="newEmpType" onchange="onNewEmpTypeChange(this.value)">
+                  <option value="internal">🏪 موظف داخل المحل (يرى كل العملاء)</option>
+                  <option value="external">🛵 موظف خارجي (يرى عملاءه المُعيّنين فقط)</option>
+                  <option value="partner">🤝 شريك (كاميرات وأدوات كهرباء ودش 50/50)</option>
+                </select>
+              </div>
+            </div>
+            <label>الرقم السري للدخول (PIN) *</label>
+            <input type="text" id="newEmpPin" inputmode="numeric" placeholder="مثلاً: 2025" />
+
+            <div style="font-weight:700;font-size:12.5px;color:var(--muted);margin:6px 0 8px;">الصلاحيات الممنوحة لهذا الموظف:</div>
+            <div class="row-2" style="gap:6px;">
+              <label style="display:flex;align-items:center;gap:7px;cursor:pointer;color:var(--text);font-size:12.5px;margin-bottom:4px;">
+                <input type="checkbox" id="newEmp_perm_collect" checked style="width:17px;height:17px;margin:0;" />
+                <span>💵 تحصيل الأقساط والتحويلات</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:7px;cursor:pointer;color:var(--text);font-size:12.5px;margin-bottom:4px;">
+                <input type="checkbox" id="newEmp_perm_newContract" style="width:17px;height:17px;margin:0;" />
+                <span>➕ إضافة بيع / عقد جديد</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:7px;cursor:pointer;color:var(--text);font-size:12.5px;margin-bottom:4px;">
+                <input type="checkbox" id="newEmp_perm_editContract" style="width:17px;height:17px;margin:0;" />
+                <span>✏️ تعديل العقود والمرتجع</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:7px;cursor:pointer;color:var(--text);font-size:12.5px;margin-bottom:4px;">
+                <input type="checkbox" id="newEmp_perm_viewPhotos" style="width:17px;height:17px;margin:0;" />
+                <span>🪪 صور البطاقات والرقم القومي</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:7px;cursor:pointer;color:var(--text);font-size:12.5px;margin-bottom:4px;">
+                <input type="checkbox" id="newEmp_perm_products" style="width:17px;height:17px;margin:0;" />
+                <span>📦 إدارة المنتجات والمخزن</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:7px;cursor:pointer;color:var(--text);font-size:12.5px;margin-bottom:4px;">
+                <input type="checkbox" id="newEmp_perm_cards" style="width:17px;height:17px;margin:0;" />
+                <span>📶 بيع كروت الإنترنت والدرج</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:7px;cursor:pointer;color:var(--text);font-size:12.5px;margin-bottom:4px;">
+                <input type="checkbox" id="newEmp_perm_cashSale" checked style="width:17px;height:17px;margin:0;" />
+                <span>💵 البيع النقدي (كاش)</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:7px;cursor:pointer;color:var(--text);font-size:12.5px;margin-bottom:4px;">
+                <input type="checkbox" id="newEmp_perm_partnerLedger" style="width:17px;height:17px;margin:0;" />
+                <span>🤝 عرض حساب الشراكة (50/50)</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:7px;cursor:pointer;color:var(--text);font-size:12.5px;margin-bottom:4px;">
+                <input type="checkbox" id="newEmp_perm_viewClients" checked style="width:17px;height:17px;margin:0;" />
+                <span>👥 عرض قائمة عملاء التقسيط</span>
+              </label>
+            </div>
+
+            <button type="button" class="btn btn-primary" style="margin-top:10px;" onclick="addCustomEmployee()">
+              <svg class="svg-ic"><use href="#ic-plus-circle"></use></svg><span>إضافة الموظف وتفعيل حسابه</span>
+            </button>
+          </div>
+
+          <div id="customEmployeesList"></div>
+        </div>
       </div>
 
       <div class="card">
@@ -2224,7 +2348,7 @@
       </div>
     </div>
 
-    <button class="nav-item active" data-tab="contracts" onclick="switchTab('contracts', this)">
+    <button class="nav-item perm-clients-tab active" data-tab="contracts" onclick="switchTab('contracts', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-users"></use></svg></span><span class="nav-label-txt">العملاء</span>
     </button>
     <button class="nav-item perm-new-contract" data-tab="new" onclick="switchTab('new', this)">
@@ -2238,9 +2362,15 @@
       <span class="nav-label-txt" style="display:inline-flex;align-items:center;gap:5px;">التحويلات <span id="navIncomingBadge" class="badge badge-late hidden pc-only-nav" style="padding:1px 7px;font-size:10px;">0</span></span>
     </button>
 
-    <!-- Mobile-only Internet Cards shortcut for internal employee -->
+    <!-- Mobile-only shortcuts for employees with cards/products permissions -->
     <button class="nav-item mobile-only-nav emp-cards-mobile-nav hidden" data-tab="cards" onclick="switchTab('cards', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-cash"></use></svg></span><span class="nav-label-txt">الكروت</span>
+    </button>
+    <button class="nav-item mobile-only-nav emp-products-mobile-nav hidden" data-tab="products" onclick="switchTab('products', this)">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-qr"></use></svg></span><span class="nav-label-txt">المخزن</span>
+    </button>
+    <button class="nav-item mobile-only-nav emp-partner-mobile-nav hidden" data-tab="partner" onclick="switchTab('partner', this)">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-shield"></use></svg></span><span class="nav-label-txt">الشراكة</span>
     </button>
 
     <!-- Mobile-only 4th button opening the Admin More Drawer -->
@@ -2249,10 +2379,10 @@
     </button>
 
     <!-- PC Sidebar full tabs -->
-    <button class="nav-item admin-only pc-only-nav" data-tab="products" onclick="switchTab('products', this)">
+    <button class="nav-item perm-products-tab pc-only-nav" data-tab="products" onclick="switchTab('products', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-qr"></use></svg></span><span class="nav-label-txt">المنتجات والمخزن</span>
     </button>
-    <button class="nav-item admin-only pc-only-nav" data-tab="partner" onclick="switchTab('partner', this)">
+    <button class="nav-item perm-partner-tab pc-only-nav" data-tab="partner" onclick="switchTab('partner', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-shield"></use></svg></span><span class="nav-label-txt">حساب الشريك (الكاميرات)</span>
     </button>
     <button class="nav-item admin-only pc-only-nav" data-tab="journal" onclick="switchTab('journal', this)">
@@ -2380,12 +2510,42 @@
     }, loadRecoveredSettings())
   };
 
+  function getCustomEmployees() {
+    state.settings = state.settings || {};
+    if (!Array.isArray(state.settings.employees)) {
+      state.settings.employees = [];
+    }
+    return state.settings.employees;
+  }
+
+  function findEmployeeById(roleId) {
+    return getCustomEmployees().find(e => e && e.id === roleId) || null;
+  }
+
+  function isExternalRole(roleName) {
+    if (roleName === 'external') return true;
+    const emp = findEmployeeById(roleName);
+    return !!(emp && emp.type === 'external');
+  }
+
   function getRolePermissions(roleName) {
     if (roleName === 'admin') {
-      return { collect: true, newContract: true, editContract: true, viewPhotos: true };
+      return { collect: true, newContract: true, editContract: true, viewPhotos: true, products: true, cards: true, cashSale: true, partnerLedger: true, viewClients: true };
+    }
+    const emp = findEmployeeById(roleName);
+    if (emp) {
+      const base = emp.type === 'partner'
+        ? { collect: false, newContract: false, editContract: false, viewPhotos: false, products: true, cards: false, cashSale: true, partnerLedger: true, viewClients: false }
+        : (emp.type === 'external'
+            ? Object.assign({ products: false, cards: false, cashSale: false, partnerLedger: false, viewClients: true }, DEFAULT_PERMISSIONS.external)
+            : Object.assign({ products: false, cards: true, cashSale: true, partnerLedger: false, viewClients: true }, DEFAULT_PERMISSIONS.internal));
+      return Object.assign({}, base, emp.permissions || {});
     }
     const savedPerms = (state.settings && state.settings.permissions) || {};
-    const base = DEFAULT_PERMISSIONS[roleName] || DEFAULT_PERMISSIONS.external;
+    const extraDefaults = roleName === 'internal'
+      ? { products: false, cards: true, cashSale: true, partnerLedger: false, viewClients: true }
+      : { products: false, cards: false, cashSale: false, partnerLedger: false, viewClients: true };
+    const base = Object.assign({}, extraDefaults, DEFAULT_PERMISSIONS[roleName] || DEFAULT_PERMISSIONS.external);
     return Object.assign({}, base, savedPerms[roleName] || {});
   }
 
@@ -2398,6 +2558,8 @@
     if (roleName === 'admin') return 'المدير';
     if (roleName === 'internal') return 'موظف داخل المحل';
     if (roleName === 'external') return 'موظف خارجي';
+    const emp = findEmployeeById(roleName);
+    if (emp) return emp.name;
     return roleName || 'غير محدد';
   }
 
@@ -2541,13 +2703,15 @@
     addProductRow();
     updateNetworkBadges();
 
+    populateLoginAccountsSelect();
     if (isDedicatedCustomerPortalUrl()) {
       enterDedicatedPortalMode();
     } else {
       // استعادة جلسة الدخول النشطة عند عمل Refresh بدون طلب الباسورد مرة أخرى
       const savedRole = localStorage.getItem('ps_active_role');
       const savedTab = localStorage.getItem('ps_active_tab') || 'contracts';
-      if (savedRole && ['admin', 'internal', 'external'].includes(savedRole)) {
+      const savedEmp = savedRole ? findEmployeeById(savedRole) : null;
+      if (savedRole && (['admin', 'internal', 'external'].includes(savedRole) || (savedEmp && savedEmp.active !== false))) {
         state.role = savedRole;
         document.getElementById('loginScreen').classList.add('hidden');
         document.getElementById('mainApp').classList.remove('hidden');
@@ -2638,10 +2802,32 @@
     return s;
   }
 
+  function populateLoginAccountsSelect() {
+    const sel = document.getElementById('loginAccountSelect');
+    if (!sel) return;
+    const prev = sel.value;
+    const customEmps = getCustomEmployees().filter(e => e && e.active !== false);
+    let html = `
+      <option value="admin">المدير (الإدارة الكاملة)</option>
+      <option value="internal">موظف داخل المحل</option>
+      <option value="external">موظف خارجي</option>
+    `;
+    customEmps.forEach(emp => {
+      const typeLbl = emp.type === 'partner' ? 'شريك 50/50' : (emp.type === 'external' ? 'خارجي' : 'داخل المحل');
+      html += `<option value="${emp.id}">${emp.name} (${typeLbl})</option>`;
+    });
+    sel.innerHTML = html;
+    if (prev && Array.from(sel.options).some(o => o.value === prev)) {
+      sel.value = prev;
+    }
+  }
+
   function getExpectedPinForAccount(acc) {
     if (acc === 'admin') return normalizeAdminPin(state.settings.adminPin);
     if (acc === 'internal') return String(state.settings.internalPin || '1234').trim();
     if (acc === 'external') return String(state.settings.externalPin || '1234').trim();
+    const emp = findEmployeeById(acc);
+    if (emp && emp.active !== false) return String(emp.pin || '').trim();
     return '';
   }
 
@@ -2665,6 +2851,10 @@
       if (pin !== String(state.settings.internalPin || '1234').trim()) return showToast('❌ الرقم السري لموظف المحل غير صحيح');
     } else if (acc === 'external') {
       if (pin !== String(state.settings.externalPin || '1234').trim()) return showToast('❌ الرقم السري للموظف الخارجي غير صحيح');
+    } else {
+      const emp = findEmployeeById(acc);
+      if (!emp || emp.active === false) return showToast('⛔ هذا الحساب موقوف أو غير موجود');
+      if (!pin || pin !== String(emp.pin || '').trim()) return showToast('❌ الرقم السري للموظف غير صحيح');
     }
 
     state.role = acc;
@@ -2686,6 +2876,7 @@
     localStorage.removeItem('ps_active_role');
     localStorage.removeItem('ps_active_tab');
     document.getElementById('loginPinInput').value = '';
+    populateLoginAccountsSelect();
     document.getElementById('mainApp').classList.add('hidden');
     document.getElementById('loginScreen').classList.remove('hidden');
   }
@@ -2693,31 +2884,74 @@
   function applyRolePermissions(initialTab = 'contracts') {
     document.getElementById('currentRoleBadge').textContent = getActorArabicLabel(state.role);
     const isAdmin = state.role === 'admin';
-    const canNew = isAdmin && hasPerm('newContract');
+    const canNewInst = hasPerm('newContract');
+    const canCashSale = isAdmin || hasPerm('cashSale');
+    const canNewTab = canNewInst || canCashSale;
+    const canCollect = hasPerm('collect');
+    const canProducts = isAdmin || hasPerm('products');
+    const canCards = isAdmin || hasPerm('cards');
+    const canPartner = isAdmin || hasPerm('partnerLedger');
+    const canViewClients = isAdmin || hasPerm('viewClients');
 
     document.querySelectorAll('.admin-only').forEach(el => {
       el.classList.toggle('hidden', !isAdmin);
     });
-    const canCollect = hasPerm('collect');
+    document.querySelectorAll('.perm-clients-tab').forEach(el => {
+      el.classList.toggle('hidden', !canViewClients);
+    });
     document.querySelectorAll('.perm-new-contract').forEach(el => {
-      el.classList.toggle('hidden', !canNew);
+      el.classList.toggle('hidden', !canNewTab);
+    });
+    document.querySelectorAll('.perm-cash-sale').forEach(el => {
+      el.classList.toggle('hidden', !canCashSale);
     });
     document.querySelectorAll('.perm-collect-tab').forEach(el => {
       el.classList.toggle('hidden', !canCollect);
     });
-    document.getElementById('externalNoticeBanner').classList.toggle('hidden', state.role !== 'external');
+    document.querySelectorAll('.perm-products-tab').forEach(el => {
+      el.classList.toggle('hidden', !canProducts);
+    });
+    document.querySelectorAll('.perm-partner-tab').forEach(el => {
+      el.classList.toggle('hidden', !canPartner);
+    });
+    document.getElementById('externalNoticeBanner').classList.toggle('hidden', !isExternalRole(state.role));
 
-    const canCards = (isAdmin || state.role === 'internal');
     document.querySelectorAll('.perm-cards-tab').forEach(el => {
       el.classList.toggle('hidden', !canCards);
     });
     document.querySelectorAll('.emp-cards-mobile-nav').forEach(el => {
-      el.classList.toggle('hidden', state.role !== 'internal');
+      el.classList.toggle('hidden', isAdmin || !canCards);
     });
+    document.querySelectorAll('.emp-products-mobile-nav').forEach(el => {
+      el.classList.toggle('hidden', isAdmin || !canProducts);
+    });
+    document.querySelectorAll('.emp-partner-mobile-nav').forEach(el => {
+      el.classList.toggle('hidden', isAdmin || !canPartner);
+    });
+
+    // Lock unified sale mode if user only has cashSale OR only has newContract
+    const instModeBtn = document.getElementById('saleModeInstallmentBtn');
+    const cashModeBtn = document.getElementById('saleModeCashBtn');
+    if (instModeBtn) instModeBtn.classList.toggle('hidden', !canNewInst);
+    if (cashModeBtn) cashModeBtn.classList.toggle('hidden', !canCashSale);
+    if (!canNewInst && canCashSale) {
+      setNewSaleMode('cash');
+    } else if (canNewInst && !canCashSale) {
+      setNewSaleMode('installment');
+    }
+
     const validTabs = isAdmin
       ? ['contracts', 'incoming', 'new', 'products', 'cards', 'partner', 'journal', 'assign', 'custody', 'audit', 'stats']
-      : ['contracts', ...(canCollect ? ['incoming'] : []), ...(canCards ? ['cards'] : [])];
-    const targetTab = validTabs.includes(initialTab) ? initialTab : 'contracts';
+      : [
+          ...(canViewClients ? ['contracts'] : []),
+          ...(canNewTab ? ['new'] : []),
+          ...(canCollect ? ['incoming'] : []),
+          ...(canProducts ? ['products'] : []),
+          ...(canCards ? ['cards'] : []),
+          ...(canPartner ? ['partner'] : [])
+        ];
+    const fallbackTab = validTabs[0] || 'new';
+    const targetTab = validTabs.includes(initialTab) ? initialTab : fallbackTab;
     switchTab(targetTab, document.querySelector(`.nav-item[data-tab="${targetTab}"]`));
   }
 
@@ -3210,11 +3444,18 @@
 
   function renderContracts() {
     const container = document.getElementById('contractsListContainer');
+    if (state.role && state.role !== 'admin' && !hasPerm('viewClients')) {
+      container.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);padding:28px;grid-column:1/-1;">🔒 عرض قائمة عملاء التقسيط غير مفعّل لهذا الحساب من الإدارة.</div>`;
+      return;
+    }
     const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
-    const assignedIds = state.settings.assignedClientIds || [];
+    const curEmp = findEmployeeById(state.role);
+    const assignedIds = (curEmp && curEmp.type === 'external')
+      ? (curEmp.assignedClientIds || [])
+      : (state.settings.assignedClientIds || []);
 
     const visibleBase = state.contracts.filter(c => {
-      if (state.role === 'external' && !assignedIds.includes(c.id)) return false;
+      if (isExternalRole(state.role) && !assignedIds.includes(c.id)) return false;
       return true;
     });
     document.getElementById('countAllSpan').textContent = visibleBase.length;
@@ -3706,8 +3947,36 @@
     renderAssignList();
   }
 
+  function refreshAssignTargetSelect() {
+    const sel = document.getElementById('assignTargetEmployeeSelect');
+    if (!sel) return;
+    const prev = sel.value || 'external';
+    const extEmps = getCustomEmployees().filter(e => e && e.type === 'external' && e.active !== false);
+    let opts = `<option value="external">الموظف الخارجي (الافتراضي)</option>`;
+    extEmps.forEach(e => {
+      opts += `<option value="${e.id}">${e.name} (خارجي)</option>`;
+    });
+    sel.innerHTML = opts;
+    if (Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
+  }
+
+  function getSelectedAssignTargetList() {
+    const sel = document.getElementById('assignTargetEmployeeSelect');
+    const targetId = sel ? sel.value : 'external';
+    if (targetId === 'external') {
+      state.settings.assignedClientIds = state.settings.assignedClientIds || [];
+      return state.settings.assignedClientIds;
+    }
+    const emp = findEmployeeById(targetId);
+    if (emp) {
+      emp.assignedClientIds = emp.assignedClientIds || [];
+      return emp.assignedClientIds;
+    }
+    return state.settings.assignedClientIds || [];
+  }
+
   function toggleAssignClient(contractId) {
-    const list = state.settings.assignedClientIds || [];
+    const list = getSelectedAssignTargetList();
     const idx = list.indexOf(contractId);
     if (idx === -1) {
       list.push(contractId);
@@ -3716,16 +3985,16 @@
       list.splice(idx, 1);
       showToast('🗑️ تم إخفاء العميل من قائمة الموظف الخارجي');
     }
-    state.settings.assignedClientIds = list;
     persistLocal(true);
     syncWithCloud(false, true);
     renderAssignList();
   }
 
   function renderAssignList() {
+    refreshAssignTargetSelect();
     const container = document.getElementById('assignListContainer');
     const q = (document.getElementById('assignSearchInput').value || '').trim().toLowerCase();
-    const assigned = state.settings.assignedClientIds || [];
+    const assigned = getSelectedAssignTargetList();
     document.getElementById('assignedCountBadge').textContent = assigned.length + ' عميل مُعيّن';
 
     const filtered = state.contracts.filter(c => {
@@ -3864,7 +4133,7 @@
       histEl.innerHTML = activeAdvances.map(a => `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px;">
           <div>
-            <b>${a.employee === 'internal' ? 'موظف داخل المحل' : 'موظف خارجي'}</b>
+            <b>${getActorArabicLabel(a.employee)}</b>
             <div style="font-size:12px;color:var(--muted);">${formatDateDMY(a.date)} ${a.note ? '• ' + a.note : ''}</div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
@@ -3937,11 +4206,13 @@
     document.getElementById('perm_int_newContract').checked = !!intP.newContract;
     document.getElementById('perm_int_editContract').checked = !!intP.editContract;
     document.getElementById('perm_int_viewPhotos').checked = !!intP.viewPhotos;
+    if (document.getElementById('perm_int_viewClients')) document.getElementById('perm_int_viewClients').checked = intP.viewClients !== false;
 
     document.getElementById('perm_ext_collect').checked = !!extP.collect;
     document.getElementById('perm_ext_newContract').checked = !!extP.newContract;
     document.getElementById('perm_ext_editContract').checked = !!extP.editContract;
     document.getElementById('perm_ext_viewPhotos').checked = !!extP.viewPhotos;
+    if (document.getElementById('perm_ext_viewClients')) document.getElementById('perm_ext_viewClients').checked = extP.viewClients !== false;
   }
 
   function savePermissionsSettings() {
@@ -3950,13 +4221,15 @@
         collect: document.getElementById('perm_int_collect').checked,
         newContract: document.getElementById('perm_int_newContract').checked,
         editContract: document.getElementById('perm_int_editContract').checked,
-        viewPhotos: document.getElementById('perm_int_viewPhotos').checked
+        viewPhotos: document.getElementById('perm_int_viewPhotos').checked,
+        viewClients: document.getElementById('perm_int_viewClients') ? document.getElementById('perm_int_viewClients').checked : true
       },
       external: {
         collect: document.getElementById('perm_ext_collect').checked,
         newContract: document.getElementById('perm_ext_newContract').checked,
         editContract: document.getElementById('perm_ext_editContract').checked,
-        viewPhotos: document.getElementById('perm_ext_viewPhotos').checked
+        viewPhotos: document.getElementById('perm_ext_viewPhotos').checked,
+        viewClients: document.getElementById('perm_ext_viewClients') ? document.getElementById('perm_ext_viewClients').checked : true
       }
     };
     persistLocal(true);
@@ -4566,17 +4839,21 @@
     refreshStockDropdowns();
     renderInternetCardsTab();
     updateUndoButtonUI();
+    if (hasPerm('partnerLedger')) {
+      renderCameraPartnerReport();
+    }
     if (state.role === 'admin') {
       renderDailyJournal();
       renderAssignList();
       renderCustody();
       renderStatsAndSettings();
+      renderCustomEmployeesList();
+      refreshDynamicEmployeeDropdowns();
       renderDynamicCategoriesSettings();
       renderInternetCardsSettings();
       renderAdminCashSalesManage();
       renderTrashAndAudit();
       renderProfitReport();
-      renderCameraPartnerReport();
     }
   }
 
@@ -4753,9 +5030,17 @@
           if (state.settings.darkMode) document.body.classList.add('dark');
         }
         // Always refresh role UI permissions after pulling latest settings from cloud
+        populateLoginAccountsSelect();
         if (state.role) {
+          const isAdmin = state.role === 'admin';
           const canNew = hasPerm('newContract');
+          const canCollect = hasPerm('collect');
+          const canProducts = isAdmin || hasPerm('products');
+          const canCards = isAdmin || hasPerm('cards');
           document.querySelectorAll('.perm-new-contract').forEach(el => el.classList.toggle('hidden', !canNew));
+          document.querySelectorAll('.perm-collect-tab').forEach(el => el.classList.toggle('hidden', !canCollect));
+          document.querySelectorAll('.perm-products-tab').forEach(el => el.classList.toggle('hidden', !canProducts));
+          document.querySelectorAll('.perm-cards-tab').forEach(el => el.classList.toggle('hidden', !canCards));
         }
       }
 
@@ -6559,7 +6844,7 @@
             <b>${(Number(p.amount) || 0).toLocaleString()} ج.م</b> — <span>${p.note || 'دفعة أرباح'}</span>
             <span style="color:var(--muted);font-size:11px;margin-right:6px;">(${formatDateDMY(p.date)})</span>
           </div>
-          <button type="button" class="btn btn-outline btn-sm" style="padding:3px 7px;font-size:11px;" onclick="deleteCameraPartnerPayout(${idx})">🗑️</button>
+          ${state.role === 'admin' ? `<button type="button" class="btn btn-outline btn-sm" style="padding:3px 7px;font-size:11px;" onclick="deleteCameraPartnerPayout(${idx})">🗑️</button>` : ''}
         </div>
       `).join('');
     }
@@ -7765,6 +8050,413 @@
         `).join('');
       }
     }
+  }
+
+
+  // =========================================================================
+  // 4. MOBILE CAMERA QR / BARCODE SCANNER (Html5Qrcode + Native BarcodeDetector)
+  // =========================================================================
+  let qrScannerInstance = null;
+  let qrNativeStream = null;
+  let qrNativeRaf = null;
+  let qrActiveTargetInputId = null;
+  let qrTorchEnabled = false;
+
+  function playScannerBeep() {
+    try {
+      if (navigator.vibrate) navigator.vibrate(80);
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 1050;
+      gain.gain.setValueAtTime(0.15, ctx.currentTime);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.12);
+    } catch (e) {}
+  }
+
+  function onQrCodeDecodedSuccess(decodedText) {
+    const cleanCode = String(decodedText || '').trim();
+    if (!cleanCode) return;
+    const targetId = qrActiveTargetInputId;
+    playScannerBeep();
+    closeQrCameraScanner();
+
+    if (targetId === 'pNewSerial') {
+      const inp = document.getElementById('pNewSerial');
+      if (inp) inp.value = cleanCode;
+      onProductSerialScanned();
+      showToast(`✅ تم مسح الكود: ${cleanCode}`);
+    } else if (targetId === 'contractQrScanInput') {
+      scanProductIntoContract(cleanCode);
+    } else if (targetId === 'cashSaleQrInput') {
+      scanProductForCashSale(cleanCode);
+    } else if (targetId === 'retExQrScanInput') {
+      scanReplacementIntoReturn(cleanCode);
+    } else if (targetId) {
+      const inp = document.getElementById(targetId);
+      if (inp) inp.value = cleanCode;
+      showToast(`✅ تم مسح الكود: ${cleanCode}`);
+    }
+  }
+
+  async function openQrCameraScanner(targetInputId) {
+    qrActiveTargetInputId = targetInputId;
+    qrTorchEnabled = false;
+    const modal = document.getElementById('qrCameraModal');
+    const statusEl = document.getElementById('qrScannerStatus');
+    const torchBtn = document.getElementById('qrTorchBtn');
+    const qrReaderEl = document.getElementById('qr-reader');
+    const nativeVideoEl = document.getElementById('qrNativeVideo');
+
+    if (torchBtn) torchBtn.classList.add('hidden');
+    if (qrReaderEl) qrReaderEl.innerHTML = '';
+    if (nativeVideoEl) nativeVideoEl.classList.add('hidden');
+    if (statusEl) statusEl.textContent = '⏳ جاري تشغيل كاميرا الموبايل...';
+    modal.classList.remove('hidden');
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (statusEl) statusEl.innerHTML = '❌ الكاميرا غير مدعومة أو الموقع لا يعمل عبر رابط آمن (HTTPS).';
+      return;
+    }
+
+    // Prefer Html5Qrcode library if loaded
+    if (typeof Html5Qrcode !== 'undefined') {
+      try {
+        qrScannerInstance = new Html5Qrcode('qr-reader');
+        const config = { fps: 12, qrbox: { width: 240, height: 240 }, aspectRatio: 1.0 };
+        await qrScannerInstance.start(
+          { facingMode: 'environment' },
+          config,
+          (decodedText) => onQrCodeDecodedSuccess(decodedText),
+          () => {}
+        );
+        if (statusEl) statusEl.textContent = '📷 وجّه الكاميرا نحو رمز QR أو الباركود...';
+        try {
+          const caps = qrScannerInstance.getRunningTrackCameraCapabilities();
+          if (caps && caps.torchFeature && caps.torchFeature().isSupported() && torchBtn) {
+            torchBtn.classList.remove('hidden');
+          }
+        } catch (e) {}
+        return;
+      } catch (err) {
+        qrScannerInstance = null;
+        // Fall through to native BarcodeDetector if available
+      }
+    }
+
+    // Offline / Fallback: Native BarcodeDetector API
+    if ('BarcodeDetector' in window) {
+      try {
+        qrNativeStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        nativeVideoEl.srcObject = qrNativeStream;
+        nativeVideoEl.classList.remove('hidden');
+        await nativeVideoEl.play();
+        if (statusEl) statusEl.textContent = '📷 وجّه الكاميرا نحو رمز QR أو الباركود...';
+
+        const detector = new BarcodeDetector({
+          formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'upc_e']
+        });
+        const scanFrame = async () => {
+          if (!qrNativeStream) return;
+          try {
+            if (nativeVideoEl.readyState >= 2) {
+              const codes = await detector.detect(nativeVideoEl);
+              if (codes && codes.length > 0 && codes[0].rawValue) {
+                onQrCodeDecodedSuccess(codes[0].rawValue);
+                return;
+              }
+            }
+          } catch (e) {}
+          qrNativeRaf = requestAnimationFrame(scanFrame);
+        };
+        qrNativeRaf = requestAnimationFrame(scanFrame);
+        return;
+      } catch (err) {
+        if (statusEl) statusEl.textContent = '❌ تعذر فتح الكاميرا — تأكد من منح صلاحية الكاميرا للمتصفح.';
+        return;
+      }
+    }
+
+    if (statusEl) {
+      statusEl.innerHTML = '❌ تعذر تشغيل ماسح الكاميرا. تأكد من منح صلاحية الكاميرا والاتصال بالإنترنت.';
+    }
+  }
+
+  async function toggleQrTorch() {
+    if (!qrScannerInstance) return;
+    try {
+      qrTorchEnabled = !qrTorchEnabled;
+      await qrScannerInstance.applyVideoConstraints({
+        advanced: [{ torch: qrTorchEnabled }]
+      });
+      const btn = document.getElementById('qrTorchBtn');
+      if (btn) btn.textContent = qrTorchEnabled ? '🔦 إطفاء الفلاش' : '🔦 تشغيل الفلاش';
+    } catch (e) {
+      showToast('⚠️ الفلاش غير مدعوم على هذه الكاميرا');
+    }
+  }
+
+  async function closeQrCameraScanner() {
+    const modal = document.getElementById('qrCameraModal');
+    if (modal) modal.classList.add('hidden');
+    if (qrNativeRaf) {
+      cancelAnimationFrame(qrNativeRaf);
+      qrNativeRaf = null;
+    }
+    if (qrNativeStream) {
+      try { qrNativeStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+      qrNativeStream = null;
+    }
+    if (qrScannerInstance) {
+      const inst = qrScannerInstance;
+      qrScannerInstance = null;
+      try {
+        await inst.stop();
+        inst.clear();
+      } catch (e) {}
+    }
+  }
+
+  // =========================================================================
+  // 5. DYNAMIC EMPLOYEES & PERMISSIONS MANAGEMENT (ADMIN SETTINGS)
+  // =========================================================================
+  function onNewEmpTypeChange(val) {
+    if (val === 'partner') {
+      document.getElementById('newEmp_perm_collect').checked = false;
+      document.getElementById('newEmp_perm_newContract').checked = false;
+      document.getElementById('newEmp_perm_editContract').checked = false;
+      document.getElementById('newEmp_perm_viewPhotos').checked = false;
+      document.getElementById('newEmp_perm_products').checked = true;
+      document.getElementById('newEmp_perm_cards').checked = false;
+      document.getElementById('newEmp_perm_cashSale').checked = true;
+      document.getElementById('newEmp_perm_partnerLedger').checked = true;
+      document.getElementById('newEmp_perm_viewClients').checked = false;
+    } else if (val === 'external') {
+      document.getElementById('newEmp_perm_collect').checked = true;
+      document.getElementById('newEmp_perm_newContract').checked = false;
+      document.getElementById('newEmp_perm_editContract').checked = false;
+      document.getElementById('newEmp_perm_viewPhotos').checked = false;
+      document.getElementById('newEmp_perm_products').checked = false;
+      document.getElementById('newEmp_perm_cards').checked = false;
+      document.getElementById('newEmp_perm_cashSale').checked = false;
+      document.getElementById('newEmp_perm_partnerLedger').checked = false;
+      document.getElementById('newEmp_perm_viewClients').checked = true;
+    } else {
+      document.getElementById('newEmp_perm_collect').checked = true;
+      document.getElementById('newEmp_perm_newContract').checked = false;
+      document.getElementById('newEmp_perm_editContract').checked = false;
+      document.getElementById('newEmp_perm_viewPhotos').checked = false;
+      document.getElementById('newEmp_perm_products').checked = false;
+      document.getElementById('newEmp_perm_cards').checked = true;
+      document.getElementById('newEmp_perm_cashSale').checked = true;
+      document.getElementById('newEmp_perm_partnerLedger').checked = false;
+      document.getElementById('newEmp_perm_viewClients').checked = true;
+    }
+  }
+
+  function addCustomEmployee() {
+    if (state.role !== 'admin') return showToast('⛔ هذه الميزة متاحة للمدير فقط');
+    const name = (document.getElementById('newEmpName').value || '').trim();
+    const type = document.getElementById('newEmpType').value || 'internal';
+    const pin = (document.getElementById('newEmpPin').value || '').trim();
+
+    if (!name) return showToast('⚠️ يرجى كتابة اسم الموظف أو الشريك');
+    if (!pin) return showToast('⚠️ يرجى تحديد الرقم السري (PIN)');
+
+    const newEmp = {
+      id: 'EMP_' + Date.now(),
+      name: name,
+      type: type,
+      pin: pin,
+      active: true,
+      assignedClientIds: [],
+      permissions: {
+        collect: !!document.getElementById('newEmp_perm_collect').checked,
+        newContract: !!document.getElementById('newEmp_perm_newContract').checked,
+        editContract: !!document.getElementById('newEmp_perm_editContract').checked,
+        viewPhotos: !!document.getElementById('newEmp_perm_viewPhotos').checked,
+        products: !!document.getElementById('newEmp_perm_products').checked,
+        cards: !!document.getElementById('newEmp_perm_cards').checked,
+        cashSale: !!document.getElementById('newEmp_perm_cashSale').checked,
+        partnerLedger: !!document.getElementById('newEmp_perm_partnerLedger').checked,
+        viewClients: !!document.getElementById('newEmp_perm_viewClients').checked
+      },
+      createdAt: new Date().toISOString()
+    };
+
+    const list = getCustomEmployees();
+    list.push(newEmp);
+
+    document.getElementById('newEmpName').value = '';
+    document.getElementById('newEmpPin').value = '';
+    document.getElementById('newEmpType').value = 'internal';
+    onNewEmpTypeChange('internal');
+
+    const typeAr = type === 'partner' ? 'شريك 50/50' : (type === 'external' ? 'خارجي' : 'داخل المحل');
+    recordAuditEvent('employee_add', `إضافة حساب جديد: ${name}`, '-', `${typeAr} (PIN: ${pin})`);
+    persistLocal(true);
+    syncWithCloud(false, true);
+    populateLoginAccountsSelect();
+    renderCustomEmployeesList();
+    refreshDynamicEmployeeDropdowns();
+    renderAssignList();
+    showToast(`✅ تم إضافة الموظف "${name}" وتفعيل حسابه بنجاح`);
+  }
+
+  function toggleCustomEmpPerm(empId, permKey, checked) {
+    if (state.role !== 'admin') return;
+    const emp = findEmployeeById(empId);
+    if (!emp) return;
+    emp.permissions = emp.permissions || {};
+    emp.permissions[permKey] = !!checked;
+    persistLocal(true);
+    syncWithCloud(false, true);
+    showToast(`✅ تم تحديث صلاحية الموظف "${emp.name}"`);
+  }
+
+  function toggleCustomEmpActive(empId) {
+    if (state.role !== 'admin') return;
+    const emp = findEmployeeById(empId);
+    if (!emp) return;
+    emp.active = emp.active === false ? true : false;
+    recordAuditEvent('employee_toggle', `${emp.active ? 'تفعيل' : 'إيقاف'} حساب الموظف: ${emp.name}`, emp.active ? 'موقوف' : 'نشط', emp.active ? 'نشط' : 'موقوف');
+    persistLocal(true);
+    syncWithCloud(false, true);
+    populateLoginAccountsSelect();
+    renderCustomEmployeesList();
+    showToast(emp.active ? `✅ تم تفعيل حساب "${emp.name}"` : `⏸️ تم إيقاف حساب "${emp.name}"`);
+  }
+
+  function editCustomEmpPinOrName(empId) {
+    if (state.role !== 'admin') return;
+    const emp = findEmployeeById(empId);
+    if (!emp) return;
+    const newName = prompt('تعديل اسم الموظف:', emp.name);
+    if (newName === null) return;
+    const newPin = prompt(`تعديل الرقم السري (PIN) للموظف (${newName.trim() || emp.name}):`, emp.pin);
+    if (newPin === null) return;
+
+    if (newName.trim()) emp.name = newName.trim();
+    if (newPin.trim()) emp.pin = newPin.trim();
+    persistLocal(true);
+    syncWithCloud(false, true);
+    populateLoginAccountsSelect();
+    renderCustomEmployeesList();
+    refreshDynamicEmployeeDropdowns();
+    showToast(`✅ تم تحديث بيانات "${emp.name}"`);
+  }
+
+  function deleteCustomEmployee(empId) {
+    if (state.role !== 'admin') return;
+    const emp = findEmployeeById(empId);
+    if (!emp) return;
+    if (!confirm(`هل تريد حذف حساب الموظف "${emp.name}" نهائياً؟`)) return;
+    state.settings.employees = getCustomEmployees().filter(e => e.id !== empId);
+    recordAuditEvent('employee_delete', `حذف حساب موظف: ${emp.name}`, 'نشط', 'محذوف');
+    persistLocal(true);
+    syncWithCloud(false, true);
+    populateLoginAccountsSelect();
+    renderCustomEmployeesList();
+    refreshDynamicEmployeeDropdowns();
+    renderAssignList();
+    showToast(`🗑️ تم حذف الموظف "${emp.name}"`);
+  }
+
+  function refreshDynamicEmployeeDropdowns() {
+    const customEmps = getCustomEmployees();
+    const advSel = document.getElementById('advEmployee');
+    if (advSel) {
+      const prev = advSel.value;
+      let opts = `<option value="internal">موظف داخل المحل</option><option value="external">موظف خارجي</option>`;
+      customEmps.forEach(e => {
+        opts += `<option value="${e.id}">${e.name} (${e.type === 'partner' ? 'شريك 50/50' : (e.type === 'external' ? 'خارجي' : 'داخل المحل')})</option>`;
+      });
+      advSel.innerHTML = opts;
+      if (prev && Array.from(advSel.options).some(o => o.value === prev)) advSel.value = prev;
+    }
+
+    const jSel = document.getElementById('journalActorFilter');
+    if (jSel) {
+      const prev = jSel.value;
+      let opts = `
+        <option value="all">جميع الموظفين والإدارة</option>
+        <option value="internal">موظف داخل المحل فقط</option>
+        <option value="external">موظف خارجي فقط</option>
+        <option value="admin">المدير فقط</option>
+      `;
+      customEmps.forEach(e => {
+        opts += `<option value="${e.id}">${e.name}</option>`;
+      });
+      jSel.innerHTML = opts;
+      if (prev && Array.from(jSel.options).some(o => o.value === prev)) jSel.value = prev;
+    }
+  }
+
+  function renderCustomEmployeesList() {
+    const container = document.getElementById('customEmployeesList');
+    const badge = document.getElementById('customEmployeesCountBadge');
+    if (!container) return;
+    const list = getCustomEmployees();
+    if (badge) badge.textContent = `${list.length} موظف مضاف`;
+
+    if (list.length === 0) {
+      container.innerHTML = `<div style="text-align:center;color:var(--muted);padding:12px;font-size:12.5px;">لم يتم إضافة موظفين إضافيين بعد — يمكنك إضافة موظف جديد من النموذج أعلاه.</div>`;
+      return;
+    }
+
+    const permLabels = [
+      { key: 'collect', label: '💵 التحصيل والتحويلات' },
+      { key: 'newContract', label: '➕ عقد تقسيط جديد' },
+      { key: 'cashSale', label: '💵 البيع النقدي (كاش)' },
+      { key: 'editContract', label: '✏️ تعديل العقود والمرتجع' },
+      { key: 'viewPhotos', label: '🪪 صور البطاقات' },
+      { key: 'products', label: '📦 المنتجات والمخزن' },
+      { key: 'cards', label: '📶 كروت الإنترنت' },
+      { key: 'partnerLedger', label: '🤝 حساب الشراكة (50/50)' },
+      { key: 'viewClients', label: '👥 عرض عملاء التقسيط' }
+    ];
+
+    container.innerHTML = list.map(emp => {
+      const isAct = emp.active !== false;
+      const perms = emp.permissions || {};
+      const typeBadgeCls = emp.type === 'partner' ? 'badge-info' : (emp.type === 'external' ? 'badge-ok' : 'badge-info');
+      const typeBadgeTxt = emp.type === 'partner' ? '🤝 شريك 50/50' : (emp.type === 'external' ? '🛵 خارجي' : '🏪 داخل المحل');
+      return `
+        <div style="background:var(--bg);padding:12px;border-radius:12px;border:1px solid ${isAct ? 'var(--border)' : 'var(--danger)'};margin-bottom:10px;opacity:${isAct ? '1' : '0.75'};">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <div>
+              <span style="font-weight:800;font-size:14.5px;">👤 ${emp.name}</span>
+              <span class="badge ${typeBadgeCls}" style="margin-right:4px;">${typeBadgeTxt}</span>
+              <span class="badge ${isAct ? 'badge-ok' : 'badge-late'}">${isAct ? 'نشط' : 'موقوف'}</span>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;">🔑 الرقم السري (PIN): <b style="font-family:monospace;color:var(--text);">${emp.pin}</b></div>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" style="padding:4px 8px;font-size:11px;" onclick="editCustomEmpPinOrName('${emp.id}')">✏️ الاسم / PIN</button>
+              <button type="button" class="btn ${isAct ? 'btn-warning' : 'btn-success'} btn-sm" style="padding:4px 8px;font-size:11px;" onclick="toggleCustomEmpActive('${emp.id}')">${isAct ? '⏸️ إيقاف' : '▶️ تفعيل'}</button>
+              <button type="button" class="btn btn-danger btn-sm" style="padding:4px 8px;font-size:11px;" onclick="deleteCustomEmployee('${emp.id}')">🗑️</button>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;border-top:1px dashed var(--border);padding-top:8px;">
+            ${permLabels.map(pl => `
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--text);font-size:12px;margin:0;">
+                <input type="checkbox" ${perms[pl.key] ? 'checked' : ''} onchange="toggleCustomEmpPerm('${emp.id}', '${pl.key}', this.checked)" style="width:16px;height:16px;margin:0;" />
+                <span>${pl.label}</span>
+              </label>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }).join('');
   }
 
 </script>
