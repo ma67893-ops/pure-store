@@ -184,6 +184,8 @@
       box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12);
     }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 640px) { .row-3 { grid-template-columns: 1fr; } }
     .new-contract-grid { display: block; }
     .new-contract-col { display: flex; flex-direction: column; gap: 14px; }
     .new-contract-col .card { margin-bottom: 0; }
@@ -755,6 +757,17 @@
       <button type="button" id="qrTorchBtn" class="btn btn-outline btn-sm hidden" onclick="toggleQrTorch()">🔦 تشغيل الفلاش</button>
       <button type="button" class="btn btn-danger btn-sm" onclick="closeQrCameraScanner()">إيقاف الكاميرا</button>
     </div>
+  </div>
+</div>
+
+<!-- Machine Balance Photo Viewer Modal -->
+<div id="cmPhotoViewerModal" class="modal-overlay hidden" onclick="if(event.target===this) this.classList.add('hidden')">
+  <div class="modal-card" style="max-width:520px;text-align:center;">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;">
+      <h3 id="cmPhotoViewerTitle" style="margin:0;font-size:16px;font-weight:800;">📸 صورة رصيد الماكينة</h3>
+      <button type="button" class="icon-btn" onclick="document.getElementById('cmPhotoViewerModal').classList.add('hidden')">✕ إغلاق</button>
+    </div>
+    <img id="cmPhotoViewerImg" src="" alt="صورة الرصيد" style="max-width:100%;max-height:70vh;border-radius:12px;border:1px solid var(--border);" />
   </div>
 </div>
 
@@ -1957,6 +1970,206 @@
       </div>
     </div>
 
+    <!-- TAB: Charging Machine (Fawry / Masary / Aman / Etc.) -->
+    <div id="tab-machine" class="tab-view hidden">
+      <div class="card" style="border-top:3px solid #f59e0b;">
+        <div class="card-title">
+          <span class="title-with-ic">
+            <span class="title-ic-badge amber"><svg class="svg-ic"><use href="#ic-bolt"></use></svg></span>
+            <span>⚡ إدارة ماكينة الشحن والإيراد اليومي (فوري / مصاري / أمان / غيرها)</span>
+          </span>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <input type="date" id="cmDateFilter" onchange="renderChargingMachineTab()" style="margin-bottom:0;width:auto;padding:5px 10px;font-size:12.5px;" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="shareChargingMachineDailyWhatsApp()">📲 ملخص اليوم واتساب</button>
+          </div>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-top:0;">
+          نظّم شغل ماكينة الشحن بسهولة: سجّل العمليات الفورية أو استخدم <b>التقفيل اليومي بالرصيد</b> آخر اليوم لمعرفة إجمالي المسحوب من الماكينة وصافي الربح اليومي بدقة وبدون أي عجز.
+        </p>
+
+        <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);">
+          <div class="stat-box"><div class="val" id="cmStatTotalBalance" style="color:var(--primary);">0</div><div class="lbl">إجمالي رصيد الماكينات (ج.م)</div></div>
+          <div class="stat-box"><div class="val" id="cmStatWithdrawnToday" style="color:var(--warning);">0</div><div class="lbl">المسحوب من الرصيد اليوم (ج.م)</div></div>
+          <div class="stat-box"><div class="val" id="cmStatCashToday" style="color:var(--accent);">0</div><div class="lbl">النقدي المحصّل اليوم (ج.م)</div></div>
+          <div class="stat-box"><div class="val" id="cmStatProfitToday" style="color:#8b5cf6;">0</div><div class="lbl">صافي ربح / عمولة اليوم (ج.م)</div></div>
+        </div>
+      </div>
+
+      <!-- Machines List + Admin Add Machine -->
+      <div class="card">
+        <div class="card-title">
+          <span>📟 الماكينات وشركات الشحن المسجلة</span>
+          <button type="button" class="btn btn-primary btn-sm admin-only" onclick="document.getElementById('cmAddMachineBox').classList.toggle('hidden')">+ إضافة ماكينة / شركة شحن</button>
+        </div>
+
+        <div id="cmAddMachineBox" class="admin-only hidden" style="background:var(--bg);padding:12px;border-radius:12px;border:1.5px dashed var(--primary);margin-bottom:12px;">
+          <div class="row-2" style="margin-bottom:8px;">
+            <div>
+              <label>اسم الماكينة / الشركة *</label>
+              <input type="text" id="cmNewName" placeholder="مثلاً: فوري / مصاري / أمان" style="margin-bottom:0;" />
+            </div>
+            <div>
+              <label>الرصيد الافتتاحي الحالي (ج.م)</label>
+              <input type="number" id="cmNewBalance" value="0" inputmode="numeric" style="margin-bottom:0;" />
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;margin-top:8px;">
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('inp_cmAddOpen_cam').click()"><svg class="svg-ic svg-ic-sm"><use href="#ic-camera"></use></svg><span>تصوير الرصيد الافتتاحي</span></button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('inp_cmAddOpen_gal').click()"><svg class="svg-ic svg-ic-sm"><use href="#ic-image"></use></svg><span>المعرض</span></button>
+              <input type="file" id="inp_cmAddOpen_cam" accept="image/*" capture="environment" class="hidden" onchange="handleMachinePhotoSelected('addOpen', this)" />
+              <input type="file" id="inp_cmAddOpen_gal" accept="image/*" class="hidden" onchange="handleMachinePhotoSelected('addOpen', this)" />
+              <img id="prev_cm_addOpen" alt="معاينة" style="height:40px;border-radius:7px;border:1px solid var(--border);display:none;" />
+            </div>
+            <button type="button" class="btn btn-success btn-sm" style="padding:9px 18px;" onclick="addChargingMachine()">✅ حفظ الماكينة</button>
+          </div>
+        </div>
+
+        <div id="cmMachinesGrid" class="contracts-grid"></div>
+      </div>
+
+      <!-- Daily Opening Balance + Photo Card -->
+      <div class="card" style="border-top:3px solid #10b981;">
+        <div class="card-title">
+          <span>🌅 تسجيل الرصيد الافتتاحي لبداية اليوم (مع صورة الماكينة)</span>
+          <span class="badge badge-ok">بداية الوردية</span>
+        </div>
+        <div class="row-3">
+          <div>
+            <label>اختر الماكينة *</label>
+            <select id="cmOpenMachineSelect" style="margin-bottom:0;"></select>
+          </div>
+          <div>
+            <label>الرصيد الافتتاحي الظاهر على الشاشة (ج.م) *</label>
+            <input type="number" id="cmOpenBalanceInput" inputmode="numeric" placeholder="أدخل الرصيد الافتتاحي" style="margin-bottom:0;" />
+          </div>
+          <div>
+            <label>ملاحظة (اختياري)</label>
+            <input type="text" id="cmOpenNoteInput" placeholder="مثلاً: بداية الوردية الصباحية" style="margin-bottom:0;" />
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:10px;">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('inp_cmDayOpen_cam').click()"><svg class="svg-ic svg-ic-sm"><use href="#ic-camera"></use></svg><span>تصوير الرصيد الافتتاحي بالكاميرا</span></button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('inp_cmDayOpen_gal').click()"><svg class="svg-ic svg-ic-sm"><use href="#ic-image"></use></svg><span>المعرض</span></button>
+            <input type="file" id="inp_cmDayOpen_cam" accept="image/*" capture="environment" class="hidden" onchange="handleMachinePhotoSelected('dayOpen', this)" />
+            <input type="file" id="inp_cmDayOpen_gal" accept="image/*" class="hidden" onchange="handleMachinePhotoSelected('dayOpen', this)" />
+            <img id="prev_cm_dayOpen" alt="معاينة" style="height:44px;border-radius:8px;border:1px solid var(--border);display:none;cursor:pointer;" onclick="viewMachinePhoto(this.src, 'معاينة الرصيد الافتتاحي')" />
+          </div>
+          <button type="button" class="btn btn-success btn-sm" style="padding:9px 18px;" onclick="submitMachineDayOpening()">✅ اعتماد الرصيد الافتتاحي</button>
+        </div>
+      </div>
+
+      <!-- Operations + End-of-Day Closing Grid -->
+      <div class="new-contract-grid">
+        <!-- Quick Operation / Top-up -->
+        <div class="card" style="border-top:3px solid var(--accent);">
+          <div class="card-title">
+            <span>⚡ تسجيل عملية شحن / تغذية رصيد</span>
+          </div>
+          <div class="row-2">
+            <div>
+              <label>اختر الماكينة *</label>
+              <select id="cmOpMachineSelect" onchange="recalcMachineOpPreview()"></select>
+            </div>
+            <div>
+              <label>نوع الحركة *</label>
+              <select id="cmOpTypeSelect" onchange="onMachineOpTypeChange()">
+                <option value="sale">⚡ عملية شحن / دفع فاتورة</option>
+                <option value="topup" class="admin-only">📥 تغذية / إيداع رصيد للماكينة</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div>
+              <label id="cmOpCostLabel">المبلغ المخصوم من الماكينة (ج.م) *</label>
+              <input type="number" id="cmOpDeductedInput" inputmode="numeric" placeholder="مثلاً: 100" oninput="onMachineDeductedInput(this.value)" />
+            </div>
+            <div id="cmOpCollectedWrap">
+              <label>المبلغ المحصّل من العميل (ج.م) *</label>
+              <input type="number" id="cmOpCollectedInput" inputmode="numeric" placeholder="مثلاً: 105" oninput="recalcMachineOpPreview()" />
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div>
+              <label>وسيلة التحصيل</label>
+              <select id="cmOpPayMethod">
+                <option value="cash">💵 نقدي (في الدرج)</option>
+                <option value="instapay">📲 إنستاباي (InstaPay)</option>
+                <option value="wallet">📱 محفظة إلكترونية</option>
+              </select>
+            </div>
+            <div>
+              <label>بيان / ملاحظة (اختياري)</label>
+              <input type="text" id="cmOpNoteInput" placeholder="مثلاً: فاتورة كهرباء / كارت فكة" />
+            </div>
+          </div>
+
+          <div id="cmOpPreviewBox" style="background:var(--bg);padding:9px 12px;border-radius:10px;font-size:12.5px;font-weight:700;color:var(--accent);margin-bottom:10px;">
+            الربح / العمولة من العملية: 0 ج.م
+          </div>
+
+          <button type="button" class="btn btn-success" onclick="recordMachineOperation()">
+            <svg class="svg-ic"><use href="#ic-check"></use></svg><span>تأكيد تسجيل الحركة</span>
+          </button>
+        </div>
+
+        <!-- End-of-Day Smart Balance Closing -->
+        <div class="card" style="border-top:3px solid var(--primary);">
+          <div class="card-title">
+            <span>📊 التقفيل اليومي بالرصيد (جرد سريع)</span>
+            <span class="badge badge-info">الأدق يومياً</span>
+          </div>
+          <label>اختر الماكينة المطلوب تقفيلها *</label>
+          <select id="cmCloseMachineSelect" onchange="recalcMachineClosingPreview()"></select>
+
+          <div class="row-2">
+            <div>
+              <label>الرصيد الفعلي بالماكينة الآن (ج.م) *</label>
+              <input type="number" id="cmCloseActualBalInput" inputmode="numeric" placeholder="الرقم الظاهر على الماكينة" oninput="recalcMachineClosingPreview()" />
+            </div>
+            <div>
+              <label>النقدي المحصّل بالدرج للماكينة (ج.م) *</label>
+              <input type="number" id="cmCloseCashInput" inputmode="numeric" placeholder="إجمالي الكاش المحصل" oninput="recalcMachineClosingPreview()" />
+            </div>
+          </div>
+
+          <label>ملاحظة التقفيل (اختياري)</label>
+          <input type="text" id="cmCloseNoteInput" placeholder="مثلاً: تقفيل نهاية الوردية المسائية" />
+
+          <div style="background:var(--bg);padding:9px 10px;border-radius:10px;border:1px dashed var(--border);margin-bottom:10px;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;">
+            <div style="font-size:12px;font-weight:700;">📸 صورة الرصيد الختامي (شاشة الماكينة):</div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('inp_cmDayClose_cam').click()"><svg class="svg-ic svg-ic-sm"><use href="#ic-camera"></use></svg><span>كاميرا</span></button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('inp_cmDayClose_gal').click()"><svg class="svg-ic svg-ic-sm"><use href="#ic-image"></use></svg><span>المعرض</span></button>
+              <input type="file" id="inp_cmDayClose_cam" accept="image/*" capture="environment" class="hidden" onchange="handleMachinePhotoSelected('dayClose', this)" />
+              <input type="file" id="inp_cmDayClose_gal" accept="image/*" class="hidden" onchange="handleMachinePhotoSelected('dayClose', this)" />
+              <img id="prev_cm_dayClose" alt="معاينة" style="height:40px;border-radius:7px;border:1px solid var(--border);display:none;cursor:pointer;" onclick="viewMachinePhoto(this.src, 'معاينة الرصيد الختامي')" />
+            </div>
+          </div>
+
+          <div id="cmClosePreviewBox" style="background:var(--bg);padding:10px 12px;border-radius:10px;font-size:12.5px;line-height:1.7;margin-bottom:10px;border:1px solid var(--border);">
+            أدخل الرصيد الحالي على الماكينة والنقدي بالدرج لحساب المسحوب والربح اليومي تلقائياً.
+          </div>
+
+          <button type="button" class="btn btn-primary" onclick="submitMachineDayClosing()">
+            <svg class="svg-ic"><use href="#ic-save"></use></svg><span>اعتماد التقفيل اليومي وتحديث الرصيد</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Daily Machine Logs -->
+      <div class="card" style="margin-top:16px;">
+        <div class="card-title">
+          <span>🧾 سجل حركات وتقفيل ماكينات الشحن</span>
+          <span class="badge badge-info" id="cmLogsCountBadge">0 حركة</span>
+        </div>
+        <div id="cmLogsListContainer" style="max-height:340px;overflow-y:auto;"></div>
+      </div>
+    </div>
+
     <!-- TAB: Trash Bin & Manager Audit Log (Admin Only) -->
     <div id="tab-audit" class="tab-view hidden">
       <div class="card" style="border-top:3px solid var(--danger);">
@@ -2124,9 +2337,13 @@
               <input type="checkbox" id="perm_int_viewPhotos" style="width:18px;height:18px;margin:0;" />
               <span>🪪 الاطلاع على صور البطاقات والرقم القومي</span>
             </label>
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13px;margin-bottom:0;">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13px;margin-bottom:8px;">
               <input type="checkbox" id="perm_int_viewClients" checked style="width:18px;height:18px;margin:0;" />
               <span>👥 عرض قائمة عملاء التقسيط</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13px;margin-bottom:0;">
+              <input type="checkbox" id="perm_int_chargingMachine" checked style="width:18px;height:18px;margin:0;" />
+              <span>⚡ ماكينة الشحن (فوري / مصاري)</span>
             </label>
           </div>
 
@@ -2149,9 +2366,13 @@
               <input type="checkbox" id="perm_ext_viewPhotos" style="width:18px;height:18px;margin:0;" />
               <span>🪪 الاطلاع على صور البطاقات والرقم القومي</span>
             </label>
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13px;margin-bottom:0;">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13px;margin-bottom:8px;">
               <input type="checkbox" id="perm_ext_viewClients" checked style="width:18px;height:18px;margin:0;" />
               <span>👥 عرض قائمة عملاء التقسيط</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13px;margin-bottom:0;">
+              <input type="checkbox" id="perm_ext_chargingMachine" style="width:18px;height:18px;margin:0;" />
+              <span>⚡ ماكينة الشحن (فوري / مصاري)</span>
             </label>
           </div>
         </div>
@@ -2223,6 +2444,10 @@
               <label style="display:flex;align-items:center;gap:7px;cursor:pointer;color:var(--text);font-size:12.5px;margin-bottom:4px;">
                 <input type="checkbox" id="newEmp_perm_viewClients" checked style="width:17px;height:17px;margin:0;" />
                 <span>👥 عرض قائمة عملاء التقسيط</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:7px;cursor:pointer;color:var(--text);font-size:12.5px;margin-bottom:4px;">
+                <input type="checkbox" id="newEmp_perm_chargingMachine" checked style="width:17px;height:17px;margin:0;" />
+                <span>⚡ ماكينة الشحن (فوري / مصاري)</span>
               </label>
             </div>
 
@@ -2326,6 +2551,10 @@
           <span class="more-menu-ico" style="background:rgba(14,165,233,0.14);color:#0ea5e9;"><svg class="svg-ic"><use href="#ic-cash"></use></svg></span>
           <span>كروت الإنترنت والدرج</span>
         </button>
+        <button type="button" class="more-menu-btn" data-more-tab="machine" onclick="selectFromMobileMore('machine')">
+          <span class="more-menu-ico" style="background:rgba(245,158,11,0.14);color:var(--warning);"><svg class="svg-ic"><use href="#ic-bolt"></use></svg></span>
+          <span>ماكينة الشحن (فوري/مصاري)</span>
+        </button>
         <button type="button" class="more-menu-btn" data-more-tab="audit" onclick="selectFromMobileMore('audit')">
           <span class="more-menu-ico" style="background:rgba(239,68,68,0.14);color:var(--danger);"><svg class="svg-ic"><use href="#ic-trash"></use></svg></span>
           <span>السلة وسجل الرقابة</span>
@@ -2372,6 +2601,9 @@
     <button class="nav-item mobile-only-nav emp-partner-mobile-nav hidden" data-tab="partner" onclick="switchTab('partner', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-shield"></use></svg></span><span class="nav-label-txt">الشراكة</span>
     </button>
+    <button class="nav-item mobile-only-nav emp-machine-mobile-nav hidden" data-tab="machine" onclick="switchTab('machine', this)">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-bolt"></use></svg></span><span class="nav-label-txt">الماكينة</span>
+    </button>
 
     <!-- Mobile-only 4th button opening the Admin More Drawer -->
     <button class="nav-item admin-only mobile-only-nav" id="mobileMoreNavBtn" data-tab="more" onclick="openMobileMoreMenu()">
@@ -2396,6 +2628,9 @@
     </button>
     <button class="nav-item perm-cards-tab pc-only-nav" data-tab="cards" onclick="switchTab('cards', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-cash"></use></svg></span><span class="nav-label-txt">كروت الإنترنت والدرج</span>
+    </button>
+    <button class="nav-item perm-machine-tab pc-only-nav" data-tab="machine" onclick="switchTab('machine', this)">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-bolt"></use></svg></span><span class="nav-label-txt">ماكينة الشحن</span>
     </button>
     <button class="nav-item admin-only pc-only-nav" data-tab="audit" onclick="switchTab('audit', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-trash"></use></svg></span><span class="nav-label-txt">السلة وسجل الرقابة</span>
@@ -2530,21 +2765,21 @@
 
   function getRolePermissions(roleName) {
     if (roleName === 'admin') {
-      return { collect: true, newContract: true, editContract: true, viewPhotos: true, products: true, cards: true, cashSale: true, partnerLedger: true, viewClients: true };
+      return { collect: true, newContract: true, editContract: true, viewPhotos: true, products: true, cards: true, cashSale: true, partnerLedger: true, viewClients: true, chargingMachine: true };
     }
     const emp = findEmployeeById(roleName);
     if (emp) {
       const base = emp.type === 'partner'
-        ? { collect: false, newContract: false, editContract: false, viewPhotos: false, products: true, cards: false, cashSale: true, partnerLedger: true, viewClients: false }
+        ? { collect: false, newContract: false, editContract: false, viewPhotos: false, products: true, cards: false, cashSale: true, partnerLedger: true, viewClients: false, chargingMachine: false }
         : (emp.type === 'external'
-            ? Object.assign({ products: false, cards: false, cashSale: false, partnerLedger: false, viewClients: true }, DEFAULT_PERMISSIONS.external)
-            : Object.assign({ products: false, cards: true, cashSale: true, partnerLedger: false, viewClients: true }, DEFAULT_PERMISSIONS.internal));
+            ? Object.assign({ products: false, cards: false, cashSale: false, partnerLedger: false, viewClients: true, chargingMachine: false }, DEFAULT_PERMISSIONS.external)
+            : Object.assign({ products: false, cards: true, cashSale: true, partnerLedger: false, viewClients: true, chargingMachine: true }, DEFAULT_PERMISSIONS.internal));
       return Object.assign({}, base, emp.permissions || {});
     }
     const savedPerms = (state.settings && state.settings.permissions) || {};
     const extraDefaults = roleName === 'internal'
-      ? { products: false, cards: true, cashSale: true, partnerLedger: false, viewClients: true }
-      : { products: false, cards: false, cashSale: false, partnerLedger: false, viewClients: true };
+      ? { products: false, cards: true, cashSale: true, partnerLedger: false, viewClients: true, chargingMachine: true }
+      : { products: false, cards: false, cashSale: false, partnerLedger: false, viewClients: true, chargingMachine: false };
     const base = Object.assign({}, extraDefaults, DEFAULT_PERMISSIONS[roleName] || DEFAULT_PERMISSIONS.external);
     return Object.assign({}, base, savedPerms[roleName] || {});
   }
@@ -2892,6 +3127,7 @@
     const canCards = isAdmin || hasPerm('cards');
     const canPartner = isAdmin || hasPerm('partnerLedger');
     const canViewClients = isAdmin || hasPerm('viewClients');
+    const canMachine = isAdmin || hasPerm('chargingMachine');
 
     document.querySelectorAll('.admin-only').forEach(el => {
       el.classList.toggle('hidden', !isAdmin);
@@ -2928,6 +3164,12 @@
     document.querySelectorAll('.emp-partner-mobile-nav').forEach(el => {
       el.classList.toggle('hidden', isAdmin || !canPartner);
     });
+    document.querySelectorAll('.perm-machine-tab').forEach(el => {
+      el.classList.toggle('hidden', !canMachine);
+    });
+    document.querySelectorAll('.emp-machine-mobile-nav').forEach(el => {
+      el.classList.toggle('hidden', isAdmin || !canMachine);
+    });
 
     // Lock unified sale mode if user only has cashSale OR only has newContract
     const instModeBtn = document.getElementById('saleModeInstallmentBtn');
@@ -2941,13 +3183,14 @@
     }
 
     const validTabs = isAdmin
-      ? ['contracts', 'incoming', 'new', 'products', 'cards', 'partner', 'journal', 'assign', 'custody', 'audit', 'stats']
+      ? ['contracts', 'incoming', 'new', 'products', 'cards', 'machine', 'partner', 'journal', 'assign', 'custody', 'audit', 'stats']
       : [
           ...(canViewClients ? ['contracts'] : []),
           ...(canNewTab ? ['new'] : []),
           ...(canCollect ? ['incoming'] : []),
           ...(canProducts ? ['products'] : []),
           ...(canCards ? ['cards'] : []),
+          ...(canMachine ? ['machine'] : []),
           ...(canPartner ? ['partner'] : [])
         ];
     const fallbackTab = validTabs[0] || 'new';
@@ -2988,7 +3231,7 @@
       const matchedBtn = document.querySelector(`.nav-item[data-tab="${tabName}"]`);
       if (matchedBtn) matchedBtn.classList.add('active');
     }
-    if (['products', 'partner', 'journal', 'assign', 'custody', 'stats'].includes(tabName)) {
+    if (['products', 'machine', 'partner', 'journal', 'assign', 'custody', 'audit', 'stats'].includes(tabName)) {
       const moreBtn = document.getElementById('mobileMoreNavBtn');
       if (moreBtn) moreBtn.classList.add('active');
     }
@@ -4207,12 +4450,14 @@
     document.getElementById('perm_int_editContract').checked = !!intP.editContract;
     document.getElementById('perm_int_viewPhotos').checked = !!intP.viewPhotos;
     if (document.getElementById('perm_int_viewClients')) document.getElementById('perm_int_viewClients').checked = intP.viewClients !== false;
+    if (document.getElementById('perm_int_chargingMachine')) document.getElementById('perm_int_chargingMachine').checked = intP.chargingMachine !== false;
 
     document.getElementById('perm_ext_collect').checked = !!extP.collect;
     document.getElementById('perm_ext_newContract').checked = !!extP.newContract;
     document.getElementById('perm_ext_editContract').checked = !!extP.editContract;
     document.getElementById('perm_ext_viewPhotos').checked = !!extP.viewPhotos;
     if (document.getElementById('perm_ext_viewClients')) document.getElementById('perm_ext_viewClients').checked = extP.viewClients !== false;
+    if (document.getElementById('perm_ext_chargingMachine')) document.getElementById('perm_ext_chargingMachine').checked = !!extP.chargingMachine;
   }
 
   function savePermissionsSettings() {
@@ -4222,14 +4467,16 @@
         newContract: document.getElementById('perm_int_newContract').checked,
         editContract: document.getElementById('perm_int_editContract').checked,
         viewPhotos: document.getElementById('perm_int_viewPhotos').checked,
-        viewClients: document.getElementById('perm_int_viewClients') ? document.getElementById('perm_int_viewClients').checked : true
+        viewClients: document.getElementById('perm_int_viewClients') ? document.getElementById('perm_int_viewClients').checked : true,
+        chargingMachine: document.getElementById('perm_int_chargingMachine') ? document.getElementById('perm_int_chargingMachine').checked : true
       },
       external: {
         collect: document.getElementById('perm_ext_collect').checked,
         newContract: document.getElementById('perm_ext_newContract').checked,
         editContract: document.getElementById('perm_ext_editContract').checked,
         viewPhotos: document.getElementById('perm_ext_viewPhotos').checked,
-        viewClients: document.getElementById('perm_ext_viewClients') ? document.getElementById('perm_ext_viewClients').checked : true
+        viewClients: document.getElementById('perm_ext_viewClients') ? document.getElementById('perm_ext_viewClients').checked : true,
+        chargingMachine: document.getElementById('perm_ext_chargingMachine') ? document.getElementById('perm_ext_chargingMachine').checked : false
       }
     };
     persistLocal(true);
@@ -4839,6 +5086,9 @@
     refreshStockDropdowns();
     renderInternetCardsTab();
     updateUndoButtonUI();
+    if (hasPerm('chargingMachine')) {
+      renderChargingMachineTab();
+    }
     if (hasPerm('partnerLedger')) {
       renderCameraPartnerReport();
     }
@@ -4931,7 +5181,10 @@
   }
 
   async function syncWithCloud(manual = false, push = false) {
-    if (state.isSyncing) return;
+    if (state.isSyncing) {
+      if (push) state.syncQueued = true;
+      return;
+    }
     const url = state.settings.scriptUrl;
     const statusEl = document.getElementById('syncStatusText');
     const shouldPush = push || state.pendingSync;
@@ -5013,6 +5266,9 @@
           const localCards = state.settings.internetCards;
           const localCardLogs = state.settings.internetCardLogs;
           const localCats = state.settings.productCategories;
+          const localMachines = state.settings.chargingMachines;
+          const localMachineLogs = state.settings.chargingMachineLogs;
+          const localEmps = state.settings.employees;
           state.settings = Object.assign(state.settings, pullData.settings);
           if ((!Array.isArray(state.settings.internetCards) || state.settings.internetCards.length === 0) && Array.isArray(localCards) && localCards.length > 0) {
             state.settings.internetCards = localCards;
@@ -5022,6 +5278,15 @@
           }
           if ((!Array.isArray(state.settings.productCategories) || state.settings.productCategories.length === 0) && Array.isArray(localCats) && localCats.length > 0) {
             state.settings.productCategories = localCats;
+          }
+          if ((!Array.isArray(state.settings.chargingMachines) || state.settings.chargingMachines.length === 0) && Array.isArray(localMachines) && localMachines.length > 0) {
+            state.settings.chargingMachines = localMachines;
+          }
+          if ((!Array.isArray(state.settings.chargingMachineLogs) || state.settings.chargingMachineLogs.length === 0) && Array.isArray(localMachineLogs) && localMachineLogs.length > 0) {
+            state.settings.chargingMachineLogs = localMachineLogs;
+          }
+          if ((!Array.isArray(state.settings.employees) || state.settings.employees.length === 0) && Array.isArray(localEmps) && localEmps.length > 0) {
+            state.settings.employees = localEmps;
           }
           state.settings.deletedContractIds = combinedDeleted;
           if (!state.settings.portalUrl || state.settings.portalUrl === 'https://ln.run/purestore') {
@@ -5040,7 +5305,9 @@
           document.querySelectorAll('.perm-new-contract').forEach(el => el.classList.toggle('hidden', !canNew));
           document.querySelectorAll('.perm-collect-tab').forEach(el => el.classList.toggle('hidden', !canCollect));
           document.querySelectorAll('.perm-products-tab').forEach(el => el.classList.toggle('hidden', !canProducts));
+          const canMachine = isAdmin || hasPerm('chargingMachine');
           document.querySelectorAll('.perm-cards-tab').forEach(el => el.classList.toggle('hidden', !canCards));
+          document.querySelectorAll('.perm-machine-tab').forEach(el => el.classList.toggle('hidden', !canMachine));
         }
       }
 
@@ -5088,6 +5355,10 @@
       if (manual) showToast('⚠️ تعذرت المزامنة: ' + (e.message || 'تأكد من رابط السكربت'));
     } finally {
       state.isSyncing = false;
+      if (state.syncQueued) {
+        state.syncQueued = false;
+        setTimeout(() => syncWithCloud(false, true), 250);
+      }
     }
   }
 
@@ -8240,6 +8511,7 @@
       document.getElementById('newEmp_perm_cashSale').checked = true;
       document.getElementById('newEmp_perm_partnerLedger').checked = true;
       document.getElementById('newEmp_perm_viewClients').checked = false;
+      document.getElementById('newEmp_perm_chargingMachine').checked = false;
     } else if (val === 'external') {
       document.getElementById('newEmp_perm_collect').checked = true;
       document.getElementById('newEmp_perm_newContract').checked = false;
@@ -8250,6 +8522,7 @@
       document.getElementById('newEmp_perm_cashSale').checked = false;
       document.getElementById('newEmp_perm_partnerLedger').checked = false;
       document.getElementById('newEmp_perm_viewClients').checked = true;
+      document.getElementById('newEmp_perm_chargingMachine').checked = false;
     } else {
       document.getElementById('newEmp_perm_collect').checked = true;
       document.getElementById('newEmp_perm_newContract').checked = false;
@@ -8260,6 +8533,7 @@
       document.getElementById('newEmp_perm_cashSale').checked = true;
       document.getElementById('newEmp_perm_partnerLedger').checked = false;
       document.getElementById('newEmp_perm_viewClients').checked = true;
+      document.getElementById('newEmp_perm_chargingMachine').checked = true;
     }
   }
 
@@ -8288,7 +8562,8 @@
         cards: !!document.getElementById('newEmp_perm_cards').checked,
         cashSale: !!document.getElementById('newEmp_perm_cashSale').checked,
         partnerLedger: !!document.getElementById('newEmp_perm_partnerLedger').checked,
-        viewClients: !!document.getElementById('newEmp_perm_viewClients').checked
+        viewClients: !!document.getElementById('newEmp_perm_viewClients').checked,
+        chargingMachine: !!document.getElementById('newEmp_perm_chargingMachine').checked
       },
       createdAt: new Date().toISOString()
     };
@@ -8422,7 +8697,8 @@
       { key: 'products', label: '📦 المنتجات والمخزن' },
       { key: 'cards', label: '📶 كروت الإنترنت' },
       { key: 'partnerLedger', label: '🤝 حساب الشراكة (50/50)' },
-      { key: 'viewClients', label: '👥 عرض عملاء التقسيط' }
+      { key: 'viewClients', label: '👥 عرض عملاء التقسيط' },
+      { key: 'chargingMachine', label: '⚡ ماكينة الشحن' }
     ];
 
     container.innerHTML = list.map(emp => {
@@ -8457,6 +8733,529 @@
         </div>
       `;
     }).join('');
+  }
+
+
+  // =========================================================================
+  // 6. CHARGING MACHINES (FAWRY / MASARY / AMAN) & DAILY REVENUE CLOSING
+  // =========================================================================
+  const DEFAULT_CHARGING_MACHINES = [
+    { id: 'CM_FAWRY', name: 'ماكينة فوري (Fawry)', balance: 0 },
+    { id: 'CM_MASARY', name: 'ماكينة مصاري (Masary)', balance: 0 }
+  ];
+
+  function getChargingMachinesState() {
+    state.settings = state.settings || {};
+    if (!Array.isArray(state.settings.chargingMachines) || state.settings.chargingMachines.length === 0) {
+      state.settings.chargingMachines = JSON.parse(JSON.stringify(DEFAULT_CHARGING_MACHINES));
+    }
+    if (!Array.isArray(state.settings.chargingMachineLogs)) {
+      state.settings.chargingMachineLogs = [];
+    }
+    return {
+      machines: state.settings.chargingMachines,
+      logs: state.settings.chargingMachineLogs
+    };
+  }
+
+  let cmPendingPhotos = { addOpen: '', dayOpen: '', dayClose: '' };
+
+  function handleMachinePhotoSelected(slotKey, fileInput) {
+    const file = fileInput && fileInput.files && fileInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const maxDim = 800;
+        let w = img.width, h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else { w = Math.round(w * maxDim / h); h = maxDim; }
+        }
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const compressed = canvas.toDataURL('image/jpeg', 0.65);
+        cmPendingPhotos[slotKey] = compressed;
+        const prev = document.getElementById(`prev_cm_${slotKey}`);
+        if (prev) {
+          prev.src = compressed;
+          prev.style.display = 'inline-block';
+        }
+        showToast('✅ تم التقاط صورة الرصيد بنجاح');
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function resetMachinePhotoSlot(slotKey) {
+    cmPendingPhotos[slotKey] = '';
+    const prev = document.getElementById(`prev_cm_${slotKey}`);
+    if (prev) { prev.src = ''; prev.style.display = 'none'; }
+  }
+
+  function viewMachinePhoto(src, title = 'صورة رصيد الماكينة') {
+    if (!src) return;
+    const modal = document.getElementById('cmPhotoViewerModal');
+    const img = document.getElementById('cmPhotoViewerImg');
+    const titleEl = document.getElementById('cmPhotoViewerTitle');
+    if (titleEl) titleEl.textContent = '📸 ' + title;
+    if (img) img.src = src;
+    if (modal) modal.classList.remove('hidden');
+  }
+
+  function renderChargingMachineTab() {
+    const grid = document.getElementById('cmMachinesGrid');
+    if (!grid) return;
+    const { machines, logs } = getChargingMachinesState();
+
+    const dateInp = document.getElementById('cmDateFilter');
+    const todayIso = new Date().toISOString().split('T')[0];
+    if (dateInp && !dateInp.value) dateInp.value = todayIso;
+    const selectedDate = (dateInp && dateInp.value) || todayIso;
+
+    const opts = machines.map(m => `<option value="${m.id}">${m.name} (الرصيد: ${(Number(m.balance)||0).toLocaleString()} ج.م)</option>`).join('');
+    ['cmOpMachineSelect', 'cmCloseMachineSelect', 'cmOpenMachineSelect'].forEach(selId => {
+      const sel = document.getElementById(selId);
+      if (sel) {
+        const prev = sel.value;
+        sel.innerHTML = opts;
+        if (prev && machines.some(m => m.id === prev)) sel.value = prev;
+      }
+    });
+
+    const totalBalance = machines.reduce((s, m) => s + (Number(m.balance) || 0), 0);
+    const dayLogs = logs.filter(l => l.date === selectedDate);
+    let withdrawnToday = 0, cashToday = 0, profitToday = 0;
+
+    dayLogs.forEach(l => {
+      if (l.type === 'sale' || l.type === 'closing') {
+        withdrawnToday += (Number(l.deducted) || 0);
+        cashToday += (Number(l.collected) || 0);
+        profitToday += (Number(l.profit) || 0);
+      }
+    });
+
+    if (document.getElementById('cmStatTotalBalance')) document.getElementById('cmStatTotalBalance').textContent = totalBalance.toLocaleString();
+    if (document.getElementById('cmStatWithdrawnToday')) document.getElementById('cmStatWithdrawnToday').textContent = withdrawnToday.toLocaleString();
+    if (document.getElementById('cmStatCashToday')) document.getElementById('cmStatCashToday').textContent = cashToday.toLocaleString();
+    if (document.getElementById('cmStatProfitToday')) document.getElementById('cmStatProfitToday').textContent = profitToday.toLocaleString();
+
+    const isAdmin = state.role === 'admin';
+    grid.innerHTML = machines.map(m => {
+      const bal = Number(m.balance) || 0;
+      return `
+        <div class="card" style="margin-bottom:0;border-right:4px solid ${bal <= 500 ? 'var(--warning)' : 'var(--primary)'};">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <div style="font-weight:800;font-size:15px;">⚡ ${m.name}</div>
+            ${isAdmin ? `
+              <div style="display:flex;gap:4px;">
+                <button type="button" class="btn btn-outline btn-sm" style="padding:3px 7px;font-size:11px;" onclick="editChargingMachine('${m.id}')" title="تعديل الاسم أو الرصيد">✏️</button>
+                <button type="button" class="btn btn-outline btn-sm" style="padding:3px 7px;font-size:11px;" onclick="deleteChargingMachine('${m.id}')" title="حذف الماكينة">🗑️</button>
+              </div>
+            ` : ''}
+          </div>
+          <div style="margin-top:8px;font-size:14px;">
+            الرصيد المتاح بالماكينة: <b style="color:${bal <= 500 ? 'var(--danger)' : 'var(--accent)'};font-size:17px;">${bal.toLocaleString()} ج.م</b>
+          </div>
+          ${m.openingPhoto ? `<div style="margin-top:6px;"><button type="button" class="btn btn-outline btn-sm" style="padding:3px 8px;font-size:11px;" onclick="viewMachinePhoto('${m.openingPhoto}', 'صورة الرصيد الافتتاحي - ${m.name.replace(/'/g, '')}')">🖼️ صورة الافتتاحي</button></div>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    const logsEl = document.getElementById('cmLogsListContainer');
+    const countBadge = document.getElementById('cmLogsCountBadge');
+    if (countBadge) countBadge.textContent = `${dayLogs.length} حركة`;
+    if (logsEl) {
+      if (dayLogs.length === 0) {
+        logsEl.innerHTML = `<div style="text-align:center;color:var(--muted);padding:18px;font-size:12.5px;">لا توجد حركات مسجلة لماكينات الشحن في تاريخ ${formatDateDMY(selectedDate)}.</div>`;
+      } else {
+        logsEl.innerHTML = dayLogs.map(l => {
+          let badge = '<span class="badge badge-ok">⚡ عملية شحن</span>';
+          if (l.type === 'topup') badge = '<span class="badge badge-info">📥 تغذية رصيد</span>';
+          else if (l.type === 'closing') badge = '<span class="badge" style="background:rgba(139,92,246,0.15);color:#8b5cf6;">📊 تقفيل ختامي</span>';
+          else if (l.type === 'opening') badge = '<span class="badge badge-ok">🌅 رصيد افتتاحي</span>';
+
+          const prof = Number(l.profit) || 0;
+          const photoBtn = l.photo
+            ? `<button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="viewMachinePhoto('${l.photo}', '${(l.type === 'opening' ? 'صورة الرصيد الافتتاحي' : 'صورة الرصيد الختامي') + ' - ' + (l.machineName || '').replace(/'/g, '')}')">🖼️ عرض الصورة</button>`
+            : '';
+
+          return `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--border);font-size:12.5px;flex-wrap:wrap;">
+              <div>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  ${badge}
+                  <b>${l.machineName}</b>
+                  <span style="color:var(--muted);font-size:11px;">(${getActorArabicLabel(l.actor)} • ⏰ ${l.time || ''})</span>
+                  ${photoBtn}
+                </div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
+                  ${l.type === 'topup'
+                    ? `تم شحن الماكينة بمبلغ <b>${(Number(l.deducted)||0).toLocaleString()} ج.م</b>`
+                    : (l.type === 'opening'
+                        ? `تم اعتماد الرصيد الافتتاحي: <b style="color:var(--primary);">${(Number(l.balanceAfter)||0).toLocaleString()} ج.م</b>`
+                        : `مسحوب من الماكينة: <b>${(Number(l.deducted)||0).toLocaleString()} ج.م</b> • محصّل من العميل: <b style="color:var(--accent);">${(Number(l.collected)||0).toLocaleString()} ج.م</b>`)}
+                  ${l.note ? ' • ' + l.note : ''}
+                </div>
+              </div>
+              ${(l.type === 'sale' || l.type === 'closing') ? `<b style="color:${prof >= 0 ? 'var(--accent)' : 'var(--danger)'};">الربح: ${prof >= 0 ? '+' : ''}${prof.toLocaleString()} ج.م</b>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    onMachineOpTypeChange();
+    recalcMachineClosingPreview();
+  }
+
+  function addChargingMachine() {
+    if (state.role !== 'admin') return showToast('⛔ إضافة الماكينات متاحة للمدير فقط');
+    const nameEl = document.getElementById('cmNewName');
+    const balEl = document.getElementById('cmNewBalance');
+    const name = (nameEl && nameEl.value || '').trim();
+    const bal = parseFloat(balEl && balEl.value) || 0;
+    if (!name) return showToast('⚠️ يرجى كتابة اسم الماكينة أو الشركة');
+
+    const { machines, logs } = getChargingMachinesState();
+    const newId = 'CM_' + Date.now();
+    const openPhoto = cmPendingPhotos.addOpen || '';
+    machines.push({
+      id: newId,
+      name: name,
+      balance: bal,
+      openingPhoto: openPhoto
+    });
+
+    if (bal > 0 || openPhoto) {
+      const now = new Date();
+      logs.unshift({
+        id: 'CMO_' + now.getTime(),
+        type: 'opening',
+        machineId: newId,
+        machineName: name,
+        balanceAfter: bal,
+        deducted: 0,
+        collected: 0,
+        profit: 0,
+        photo: openPhoto,
+        note: 'رصيد افتتاحي عند إضافة الماكينة',
+        actor: state.role || 'admin',
+        date: now.toISOString().split('T')[0],
+        time: now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true })
+      });
+    }
+
+    if (nameEl) nameEl.value = '';
+    if (balEl) balEl.value = '0';
+    resetMachinePhotoSlot('addOpen');
+    document.getElementById('cmAddMachineBox').classList.add('hidden');
+
+    recordAuditEvent('cm_add', `إضافة ماكينة شحن: ${name}`, '-', `رصيد: ${bal} ج.م`);
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderChargingMachineTab();
+    showToast(`✅ تمت إضافة "${name}" وحفظها بنجاح`);
+  }
+
+  function editChargingMachine(machineId) {
+    if (state.role !== 'admin') return;
+    const { machines } = getChargingMachinesState();
+    const m = machines.find(x => x.id === machineId);
+    if (!m) return;
+    const newName = prompt('تعديل اسم الماكينة / الشركة:', m.name);
+    if (newName === null) return;
+    const newBalStr = prompt(`تعديل الرصيد الحالي لـ (${newName.trim() || m.name}):`, String(m.balance || 0));
+    if (newBalStr === null) return;
+    const newBal = parseFloat(newBalStr);
+
+    if (newName.trim()) m.name = newName.trim();
+    if (!isNaN(newBal)) m.balance = newBal;
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderChargingMachineTab();
+    showToast(`✅ تم تحديث بيانات "${m.name}"`);
+  }
+
+  function submitMachineDayOpening() {
+    if (!hasPerm('chargingMachine')) return showToast('⛔ صلاحية ماكينة الشحن غير مفعلة');
+    const machineId = document.getElementById('cmOpenMachineSelect').value;
+    const openBal = parseFloat(document.getElementById('cmOpenBalanceInput').value);
+    const note = (document.getElementById('cmOpenNoteInput').value || '').trim();
+    if (isNaN(openBal) || openBal < 0) return showToast('⚠️ أدخل الرصيد الافتتاحي الصحيح');
+
+    const { machines, logs } = getChargingMachinesState();
+    const m = machines.find(x => x.id === machineId);
+    if (!m) return showToast('⚠️ اختر الماكينة أولاً');
+
+    const photo = cmPendingPhotos.dayOpen || '';
+    m.balance = openBal;
+    if (photo) m.openingPhoto = photo;
+
+    const now = new Date();
+    logs.unshift({
+      id: 'CMO_' + now.getTime(),
+      type: 'opening',
+      machineId: m.id,
+      machineName: m.name,
+      balanceAfter: openBal,
+      deducted: 0,
+      collected: 0,
+      profit: 0,
+      photo: photo,
+      note: note || 'تسجيل الرصيد الافتتاحي لبداية اليوم',
+      actor: state.role || 'internal',
+      date: now.toISOString().split('T')[0],
+      time: now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true })
+    });
+
+    document.getElementById('cmOpenBalanceInput').value = '';
+    document.getElementById('cmOpenNoteInput').value = '';
+    resetMachinePhotoSlot('dayOpen');
+
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderChargingMachineTab();
+    showToast(`✅ تم اعتماد الرصيد الافتتاحي لـ "${m.name}" (${openBal.toLocaleString()} ج.م)`);
+  }
+
+  function deleteChargingMachine(machineId) {
+    if (state.role !== 'admin') return;
+    const { machines } = getChargingMachinesState();
+    const m = machines.find(x => x.id === machineId);
+    if (!m) return;
+    if (!confirm(`هل تريد حذف "${m.name}"؟`)) return;
+    state.settings.chargingMachines = machines.filter(x => x.id !== machineId);
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderChargingMachineTab();
+    showToast('🗑️ تم حذف الماكينة');
+  }
+
+  function onMachineOpTypeChange() {
+    const t = (document.getElementById('cmOpTypeSelect') && document.getElementById('cmOpTypeSelect').value) || 'sale';
+    const isTopup = t === 'topup';
+    const costLbl = document.getElementById('cmOpCostLabel');
+    const colWrap = document.getElementById('cmOpCollectedWrap');
+    if (costLbl) costLbl.textContent = isTopup ? 'مبلغ التغذية المضاف للماكينة (ج.م) *' : 'المبلغ المخصوم من الماكينة (ج.م) *';
+    if (colWrap) colWrap.classList.toggle('hidden', isTopup);
+    recalcMachineOpPreview();
+  }
+
+  function onMachineDeductedInput(val) {
+    const colEl = document.getElementById('cmOpCollectedInput');
+    if (colEl && (!colEl.value || colEl.dataset.autoSynced === '1')) {
+      colEl.value = val;
+      colEl.dataset.autoSynced = '1';
+    }
+    recalcMachineOpPreview();
+  }
+
+  function recalcMachineOpPreview() {
+    const t = (document.getElementById('cmOpTypeSelect') && document.getElementById('cmOpTypeSelect').value) || 'sale';
+    const deducted = parseFloat(document.getElementById('cmOpDeductedInput').value) || 0;
+    const collected = parseFloat(document.getElementById('cmOpCollectedInput').value) || 0;
+    const box = document.getElementById('cmOpPreviewBox');
+    if (!box) return;
+    if (t === 'topup') {
+      box.style.color = 'var(--primary)';
+      box.textContent = `سيتم إضافة +${deducted.toLocaleString()} ج.م إلى رصيد الماكينة`;
+    } else {
+      const prof = collected - deducted;
+      box.style.color = prof >= 0 ? 'var(--accent)' : 'var(--danger)';
+      box.textContent = `صافي العمولة / الربح من العملية: ${prof >= 0 ? '+' : ''}${prof.toLocaleString()} ج.م`;
+    }
+  }
+
+  function recordMachineOperation() {
+    if (!hasPerm('chargingMachine')) return showToast('⛔ صلاحية ماكينة الشحن غير مفعلة');
+    const machineId = document.getElementById('cmOpMachineSelect').value;
+    const opType = document.getElementById('cmOpTypeSelect').value || 'sale';
+    const deducted = parseFloat(document.getElementById('cmOpDeductedInput').value) || 0;
+    const collected = opType === 'topup' ? 0 : (parseFloat(document.getElementById('cmOpCollectedInput').value) || 0);
+    const payMethod = document.getElementById('cmOpPayMethod').value || 'cash';
+    const note = (document.getElementById('cmOpNoteInput').value || '').trim();
+
+    const { machines, logs } = getChargingMachinesState();
+    const m = machines.find(x => x.id === machineId);
+    if (!m) return showToast('⚠️ اختر الماكينة أولاً');
+    if (deducted <= 0) return showToast('⚠️ أدخل مبلغاً صحيحاً أكبر من صفر');
+    if (opType === 'topup' && state.role !== 'admin') return showToast('⛔ تغذية رصيد الماكينة متاحة للمدير فقط');
+
+    if (opType === 'sale' && (Number(m.balance) || 0) < deducted) {
+      if (!confirm(`تنبيه: الرصيد المسجل بالماكينة (${m.balance} ج.م) أقل من المبلغ (${deducted} ج.م). هل تريد المتابعة؟`)) return;
+    }
+
+    const now = new Date();
+    const dateStr = now.toISOString().split('T')[0];
+    const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true });
+    const profit = opType === 'topup' ? 0 : (collected - deducted);
+
+    if (opType === 'topup') {
+      m.balance = (Number(m.balance) || 0) + deducted;
+    } else {
+      m.balance = (Number(m.balance) || 0) - deducted;
+    }
+
+    logs.unshift({
+      id: 'CML_' + now.getTime(),
+      type: opType,
+      machineId: m.id,
+      machineName: m.name,
+      deducted: deducted,
+      collected: collected,
+      profit: profit,
+      payMethod: payMethod,
+      note: note,
+      actor: state.role || 'internal',
+      date: dateStr,
+      time: timeStr
+    });
+
+    if (opType === 'sale') {
+      logActivity(
+        'payment',
+        `عملية ماكينة شحن (${m.name})`,
+        `مسحوب: ${deducted.toLocaleString()} ج.م • محصّل: ${collected.toLocaleString()} ج.م • ربح: ${profit.toLocaleString()} ج.م${note ? ' • ' + note : ''}`,
+        collected,
+        m.name,
+        ''
+      );
+      if (state.activityLog && state.activityLog[0]) state.activityLog[0].payMethod = payMethod;
+    }
+
+    document.getElementById('cmOpDeductedInput').value = '';
+    document.getElementById('cmOpCollectedInput').value = '';
+    document.getElementById('cmOpCollectedInput').dataset.autoSynced = '';
+    document.getElementById('cmOpNoteInput').value = '';
+
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderChargingMachineTab();
+    showToast(opType === 'topup' ? `✅ تم تغذية ${m.name} بـ ${deducted.toLocaleString()} ج.م` : `✅ تم تسجيل عملية الشحن (${collected.toLocaleString()} ج.م)`);
+  }
+
+  function recalcMachineClosingPreview() {
+    const sel = document.getElementById('cmCloseMachineSelect');
+    const actualInp = document.getElementById('cmCloseActualBalInput');
+    const cashInp = document.getElementById('cmCloseCashInput');
+    const box = document.getElementById('cmClosePreviewBox');
+    if (!sel || !box) return;
+
+    const { machines } = getChargingMachinesState();
+    const m = machines.find(x => x.id === sel.value);
+    if (!m) return;
+
+    const sysBal = Number(m.balance) || 0;
+    const actualBal = parseFloat(actualInp.value);
+    const cashCol = parseFloat(cashInp.value);
+
+    if (isNaN(actualBal)) {
+      box.innerHTML = `الرصيد المسجل حالياً بالنظام لـ <b>${m.name}</b>: <b style="color:var(--primary);">${sysBal.toLocaleString()} ج.م</b>`;
+      return;
+    }
+
+    const withdrawn = sysBal - actualBal;
+    const hasCash = !isNaN(cashCol);
+    const diffProfit = hasCash ? (cashCol - withdrawn) : 0;
+
+    box.innerHTML = `
+      <div>📌 الرصيد قبل التقفيل: <b>${sysBal.toLocaleString()} ج.م</b> ⬅️ الرصيد الجديد: <b>${actualBal.toLocaleString()} ج.م</b></div>
+      <div>📉 إجمالي المسحوب من الماكينة: <b style="color:var(--warning);">${withdrawn.toLocaleString()} ج.م</b></div>
+      ${hasCash ? `<div>💰 النقدي بالدرج: <b style="color:var(--accent);">${cashCol.toLocaleString()} ج.م</b> • صافي الربح / الفرق: <b style="color:${diffProfit >= 0 ? 'var(--accent)' : 'var(--danger)'};">${diffProfit >= 0 ? '+' : ''}${diffProfit.toLocaleString()} ج.م</b></div>` : ''}
+    `;
+  }
+
+  function submitMachineDayClosing() {
+    if (!hasPerm('chargingMachine')) return showToast('⛔ صلاحية ماكينة الشحن غير مفعلة');
+    const machineId = document.getElementById('cmCloseMachineSelect').value;
+    const actualBal = parseFloat(document.getElementById('cmCloseActualBalInput').value);
+    const cashCol = parseFloat(document.getElementById('cmCloseCashInput').value);
+    const note = (document.getElementById('cmCloseNoteInput').value || '').trim();
+
+    if (isNaN(actualBal) || actualBal < 0) return showToast('⚠️ أدخل الرصيد الفعلي الموجود بالماكينة الآن');
+    if (isNaN(cashCol) || cashCol < 0) return showToast('⚠️ أدخل إجمالي النقدي المحصّل بالدرج');
+
+    const { machines, logs } = getChargingMachinesState();
+    const m = machines.find(x => x.id === machineId);
+    if (!m) return;
+
+    const sysBal = Number(m.balance) || 0;
+    const withdrawn = sysBal - actualBal;
+    const profit = cashCol - withdrawn;
+
+    const closingPhoto = cmPendingPhotos.dayClose || '';
+    m.balance = actualBal;
+    const now = new Date();
+    const dateStr = now.toISOString().split('T')[0];
+    const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true });
+
+    logs.unshift({
+      id: 'CMC_' + now.getTime(),
+      type: 'closing',
+      machineId: m.id,
+      machineName: m.name,
+      deducted: withdrawn,
+      collected: cashCol,
+      profit: profit,
+      photo: closingPhoto,
+      payMethod: 'cash',
+      note: note || `تقفيل يومي (من ${sysBal.toLocaleString()} إلى ${actualBal.toLocaleString()})`,
+      actor: state.role || 'internal',
+      date: dateStr,
+      time: timeStr
+    });
+
+    logActivity(
+      'payment',
+      `تقفيل يومي لماكينة الشحن (${m.name})`,
+      `مسحوب: ${withdrawn.toLocaleString()} ج.م • نقدي بالدرج: ${cashCol.toLocaleString()} ج.م • صافي الربح: ${profit.toLocaleString()} ج.م`,
+      cashCol,
+      m.name,
+      ''
+    );
+
+    document.getElementById('cmCloseActualBalInput').value = '';
+    document.getElementById('cmCloseCashInput').value = '';
+    document.getElementById('cmCloseNoteInput').value = '';
+    resetMachinePhotoSlot('dayClose');
+
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderChargingMachineTab();
+    showToast(`✅ تم تقفيل "${m.name}" بنجاح (صافي الربح: ${profit.toLocaleString()} ج.م)`);
+  }
+
+  function shareChargingMachineDailyWhatsApp() {
+    const { machines, logs } = getChargingMachinesState();
+    const selectedDate = (document.getElementById('cmDateFilter') && document.getElementById('cmDateFilter').value) || new Date().toISOString().split('T')[0];
+    const dayLogs = logs.filter(l => l.date === selectedDate);
+    let withdrawn = 0, cash = 0, profit = 0;
+    dayLogs.forEach(l => {
+      if (l.type === 'sale' || l.type === 'closing') {
+        withdrawn += (Number(l.deducted) || 0);
+        cash += (Number(l.collected) || 0);
+        profit += (Number(l.profit) || 0);
+      }
+    });
+    const balLines = machines.map(m => `• ${m.name}: ${(Number(m.balance)||0).toLocaleString()} ج.م`).join('\n');
+    const msg = [
+      `⚡ *تقرير ماكينة الشحن اليومي - Pure Store*`,
+      `📅 التاريخ: ${formatDateDMY(selectedDate)}`,
+      `━━━━━━━━━━━━━━`,
+      `📉 المسحوب من الماكينات: ${withdrawn.toLocaleString()} ج.م`,
+      `💵 النقدي المحصّل: ${cash.toLocaleString()} ج.م`,
+      `💰 صافي الربح / العمولة: ${profit.toLocaleString()} ج.م`,
+      `━━━━━━━━━━━━━━`,
+      `📟 الأرصدة المتبقية حالياً:`,
+      balLines
+    ].join('\n');
+    openWhatsApp(state.settings.storePhone || '01064343259', msg);
   }
 
 </script>
