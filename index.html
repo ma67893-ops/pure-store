@@ -2926,41 +2926,7 @@
     }
   });
 
-  (function init() {
-    if (state.settings.darkMode) document.body.classList.add('dark');
-    const today = new Date().toISOString().split('T')[0];
-    document.getElementById('contractDate').value = today;
-    if (document.getElementById('unifiedCashDate')) document.getElementById('unifiedCashDate').value = today;
-    document.getElementById('advDate').value = today;
-    const jDateEl = document.getElementById('journalDateFilter');
-    if (jDateEl) jDateEl.value = today;
-    onContractDateChange();
-    addProductRow();
-    updateNetworkBadges();
 
-    populateLoginAccountsSelect();
-    if (isDedicatedCustomerPortalUrl()) {
-      enterDedicatedPortalMode();
-    } else {
-      // استعادة جلسة الدخول النشطة عند عمل Refresh بدون طلب الباسورد مرة أخرى
-      const savedRole = localStorage.getItem('ps_active_role');
-      const savedTab = localStorage.getItem('ps_active_tab') || 'contracts';
-      const savedEmp = savedRole ? findEmployeeById(savedRole) : null;
-      if (savedRole && (['admin', 'internal', 'external'].includes(savedRole) || (savedEmp && savedEmp.active !== false))) {
-        state.role = savedRole;
-        document.getElementById('loginScreen').classList.add('hidden');
-        document.getElementById('mainApp').classList.remove('hidden');
-        applyRolePermissions(savedTab);
-        renderAll();
-        try {
-          history.replaceState({ psView: 'home' }, '', window.location.href);
-          pushNavState('home');
-        } catch (e) {}
-      }
-    }
-
-    syncWithCloud(false, state.pendingSync);
-  })();
 
   function getInstallmentStats(c) {
     const totalCount = Math.max(1, Number(c.installmentsCount) || 12);
@@ -9258,6 +9224,42 @@
     openWhatsApp(state.settings.storePhone || '01064343259', msg);
   }
 
+
+  (function init() {
+    if (state.settings.darkMode) document.body.classList.add('dark');
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('contractDate').value = today;
+    if (document.getElementById('unifiedCashDate')) document.getElementById('unifiedCashDate').value = today;
+    document.getElementById('advDate').value = today;
+    const jDateEl = document.getElementById('journalDateFilter');
+    if (jDateEl) jDateEl.value = today;
+    onContractDateChange();
+    addProductRow();
+    updateNetworkBadges();
+
+    populateLoginAccountsSelect();
+    if (isDedicatedCustomerPortalUrl()) {
+      enterDedicatedPortalMode();
+    } else {
+      // استعادة جلسة الدخول النشطة عند عمل Refresh بدون طلب الباسورد مرة أخرى
+      const savedRole = localStorage.getItem('ps_active_role');
+      const savedTab = localStorage.getItem('ps_active_tab') || 'contracts';
+      const savedEmp = savedRole ? findEmployeeById(savedRole) : null;
+      if (savedRole && (['admin', 'internal', 'external'].includes(savedRole) || (savedEmp && savedEmp.active !== false))) {
+        state.role = savedRole;
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('mainApp').classList.remove('hidden');
+        applyRolePermissions(savedTab);
+        renderAll();
+        try {
+          history.replaceState({ psView: 'home' }, '', window.location.href);
+          pushNavState('home');
+        } catch (e) {}
+      }
+    }
+
+    syncWithCloud(false, state.pendingSync);
+  })();
 </script>
 </body>
 </html>
