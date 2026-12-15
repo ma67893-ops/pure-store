@@ -1408,6 +1408,7 @@
 
     <div style="display:flex;flex-wrap:wrap;gap:10px;">
       <button id="modalSaveEditsBtn" class="btn btn-success" style="flex:2;" onclick="saveContractEdits()"><svg class="svg-ic"><use href="#ic-save"></use></svg><span>حفظ التعديلات على العقد</span></button>
+      <button id="modalAdminEditContractBtn" class="btn btn-primary hidden" style="flex:1;" onclick="openAdminEditContractModal()">✏️ تعديل العقد</button>
       <button id="modalDeleteContractBtn" class="btn btn-danger hidden" style="flex:1;" onclick="deleteCurrentContract()"><svg class="svg-ic"><use href="#ic-trash"></use></svg><span>حذف العقد</span></button>
     </div>
   </div>
@@ -4449,9 +4450,10 @@
     const schedule = document.getElementById('paymentSchedule').value;
     const rate = interestPct / 100;
 
-    const totalWithInterest = Math.round(cashTotal * (1 + rate));
-    const interestAdded = Math.max(0, totalWithInterest - cashTotal);
-    const remaining = Math.max(0, totalWithInterest - down);
+    const financedPrincipal = Math.max(0, cashTotal - down);
+    const remaining = Math.round(financedPrincipal * (1 + rate));
+    const interestAdded = Math.max(0, remaining - financedPrincipal);
+    const totalWithInterest = down + remaining;
     const count = schedule === 'weekly' ? months * 4 : months;
     const installmentVal = count > 0 ? Math.ceil(remaining / count) : 0;
 
@@ -5136,6 +5138,9 @@
     }
 
     document.getElementById('modalSaveEditsBtn').classList.toggle('hidden', !canEdit);
+    if (document.getElementById('modalAdminEditContractBtn')) {
+      document.getElementById('modalAdminEditContractBtn').classList.toggle('hidden', state.role !== 'admin');
+    }
     document.getElementById('modalDeleteContractBtn').classList.toggle('hidden', state.role !== 'admin');
     document.getElementById('contractModal').classList.remove('hidden');
     pushNavState('contract');
@@ -5182,6 +5187,121 @@
     renderAll();
     closeContractModal();
     showToast('✅ تم حفظ التعديلات على بيانات العقد');
+  }
+
+  function openAdminEditContractModal() {
+    if (state.role !== 'admin' || !currentEditingContractId) return;
+    const c = state.contracts.find(x => x.id === currentEditingContractId);
+    if (!c) return;
+
+    const cashBase = Number(c.cashTotal) || (c.products || []).reduce((s, p) => s + (Number(p.price) || 0), 0);
+    const down = Number(c.downPayment) || 0;
+    const months = Number(c.installmentMonths) || (c.schedule === 'weekly' ? Math.max(1, Math.round((Number(c.installmentsCount) || 12) / 4)) : (Number(c.installmentsCount) || 12));
+    const financed = Math.max(0, cashBase - down);
+    let ratePct = c.interestRatePct !== undefined ? Number(c.interestRatePct) : null;
+    if (ratePct === null || isNaN(ratePct)) {
+      if (INTEREST_RATES[months] !== undefined) {
+        ratePct = Math.round(INTEREST_RATES[months] * 1000) / 10;
+      } else if (financed > 0 && Number(c.totalAmount) > cashBase) {
+        ratePct = Math.round(((Number(c.totalAmount) - cashBase) / financed) * 1000) / 10;
+      } else {
+        ratePct = 40;
+      }
+    }
+
+    document.getElementById('adminEditContractSub').textContent = `العميل: ${c.clientName} • عقد رقم: ${c.id}`;
+    document.getElementById('aecCashTotal').value = cashBase;
+    document.getElementById('aecDownPayment').value = down;
+    document.getElementById('aecMonths').value = months;
+    document.getElementById('aecRatePct').value = ratePct;
+    document.getElementById('aecSchedule').value = c.schedule === 'weekly' ? 'weekly' : 'monthly';
+    document.getElementById('aecContractDate').value = c.contractDate || '';
+    document.getElementById('aecFirstInstDate').value = c.firstInstallmentDate || '';
+
+    recalcAdminEditContract();
+    document.getElementById('adminEditContractModal').classList.remove('hidden');
+  }
+
+  function closeAdminEditContractModal() {
+    const m = document.getElementById('adminEditContractModal');
+    if (m) m.classList.add('hidden');
+  }
+
+  function onAdminEditMonthsChanged() {
+    const m = Math.max(1, parseInt(document.getElementById('aecMonths').value, 10) || 1);
+    if (INTEREST_RATES[m] !== undefined) {
+      document.getElementById('aecRatePct').value = Math.round(INTEREST_RATES[m] * 1000) / 10;
+    }
+    recalcAdminEditContract();
+  }
+
+  function recalcAdminEditContract() {
+    if (!currentEditingContractId) return null;
+    const c = state.contracts.find(x => x.id === currentEditingContractId);
+    if (!c) return null;
+
+    const cashTotal = Math.max(0, parseFloat(document.getElementById('aecCashTotal').value) || 0);
+    const down = Math.max(0, parseFloat(document.getElementById('aecDownPayment').value) || 0);
+    const months = Math.max(1, parseInt(document.getElementById('aecMonths').value, 10) || 1);
+    const pctRaw = parseFloat(document.getElementById('aecRatePct').value);
+    const ratePct = (!isNaN(pctRaw) && pctRaw >= 0) ? pctRaw : 0;
+    const schedule = document.getElementById('aecSchedule').value === 'weekly' ? 'weekly' : 'monthly';
+
+    const financedPrincipal = Math.max(0, cashTotal - down);
+    const remainingAfterDownWithInterest = Math.round(financedPrincipal * (1 + (ratePct / 100)));
+    const interestAdded = Math.max(0, remainingAfterDownWithInterest - financedPrincipal);
+    const totalWithInterest = down + remainingAfterDownWithInterest;
+    const count = schedule === 'weekly' ? months * 4 : months;
+    const installmentVal = count > 0 ? Math.ceil(remainingAfterDownWithInterest / count) : 0;
+    const paidInstallments = (c.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    const newRemainingNow = Math.max(0, remainingAfterDownWithInterest - paidInstallments);
+
+    document.getElementById('aecPreviewBox').innerHTML = `
+      <div>💵 <b>المتبقي بعد المقدم:</b> ${financedPrincipal.toLocaleString()} ج.م</div>
+      <div>📈 <b>الفائدة المضافة (${ratePct}% على المتبقي):</b> +${interestAdded.toLocaleString()} ج.م</div>
+      <div>🧾 <b>المبلغ للتقسيط بعد الفائدة:</b> <b style="color:var(--primary);">${remainingAfterDownWithInterest.toLocaleString()} ج.م</b> | <b>إجمالي العقد:</b> ${totalWithInterest.toLocaleString()} ج.م</div>
+      <div>📆 <b>عدد الأقساط:</b> ${count} ${schedule === 'weekly' ? 'أسبوع' : 'قسط'} | <b>قيمة القسط:</b> <b style="color:var(--accent);font-size:15px;">${installmentVal.toLocaleString()} ج.م</b></div>
+      <div style="border-top:1px dashed var(--border);margin-top:6px;padding-top:6px;">
+        💰 <b>المسدد من الأقساط حتى الآن:</b> ${paidInstallments.toLocaleString()} ج.م &larr; <b>المتبقي الحالي الجديد:</b> <b style="color:var(--danger);">${newRemainingNow.toLocaleString()} ج.م</b>
+      </div>
+    `;
+
+    return { cashTotal, down, months, ratePct, schedule, count, installmentVal, totalWithInterest, remainingAfterDownWithInterest, newRemainingNow };
+  }
+
+  function saveAdminContractFinancialEdits() {
+    if (state.role !== 'admin' || !currentEditingContractId) return;
+    const c = state.contracts.find(x => x.id === currentEditingContractId);
+    if (!c) return;
+    const calc = recalcAdminEditContract();
+    if (!calc) return;
+
+    pushUndoSnapshot(`تعديل بنود عقد: ${c.clientName}`);
+    const oldSummary = `إجمالي ${Number(c.totalAmount || 0).toLocaleString()} | مقدم ${Number(c.downPayment || 0).toLocaleString()} | قسط ${Number(c.installmentAmount || 0).toLocaleString()}`;
+
+    c.cashTotal = calc.cashTotal;
+    c.downPayment = calc.down;
+    c.installmentMonths = calc.months;
+    c.interestRatePct = calc.ratePct;
+    c.schedule = calc.schedule;
+    c.installmentsCount = calc.count;
+    c.installmentAmount = calc.installmentVal;
+    c.totalAmount = calc.totalWithInterest;
+    c.remainingAmount = calc.newRemainingNow;
+    c.contractDate = document.getElementById('aecContractDate').value || c.contractDate;
+    c.firstInstallmentDate = document.getElementById('aecFirstInstDate').value || c.firstInstallmentDate;
+    c.updatedAt = new Date().toISOString();
+
+    const newSummary = `إجمالي ${calc.totalWithInterest.toLocaleString()} | مقدم ${calc.down.toLocaleString()} | قسط ${calc.installmentVal.toLocaleString()} | متبقي ${calc.newRemainingNow.toLocaleString()}`;
+    recordAuditEvent('contract_edit', `تعديل مالي لعقد: ${c.clientName}`, oldSummary, newSummary);
+    logActivity('contract_edit', `تعديل بنود عقد: ${c.clientName}`, newSummary, 0, c.clientName, c.id);
+
+    persistLocal(true);
+    syncWithCloud(false, true);
+    closeAdminEditContractModal();
+    openContractModal(c.id);
+    renderAll();
+    showToast('✅ تم تعديل بنود العقد وإعادة احتساب الأقساط بنجاح');
   }
 
   async function deleteCurrentContract() {
@@ -6581,7 +6701,11 @@
       const pullRes = await fetch(url + '?action=syncAll&t=' + Date.now());
       const pullData = await pullRes.json();
 
+      let pullSucceeded = false;
+      let cloudContractsCount = 0;
       if (pullData.status === 'success') {
+        pullSucceeded = true;
+        cloudContractsCount = Array.isArray(pullData.contracts) ? pullData.contracts.length : 0;
         const cloudDeleted = (pullData.settings && Array.isArray(pullData.settings.deletedContractIds))
           ? pullData.settings.deletedContractIds
           : [];
@@ -6707,8 +6831,9 @@
       }
 
       const mySess = (state.role && state.settings.activeSessions) ? state.settings.activeSessions[state.role] : null;
-      const needPresencePush = Boolean(state.role && (!mySess || !mySess.online || (Date.now() - (Number(mySess.pushedAt) || 0) > 90000)));
-      if (shouldPush || needPresencePush) {
+      const needPresencePush = Boolean(pullSucceeded && state.role && (!mySess || !mySess.online || (Date.now() - (Number(mySess.pushedAt) || 0) > 90000)));
+      const safeToPush = (shouldPush && (pullSucceeded || state.contracts.length > 0)) || (needPresencePush && !(cloudContractsCount > 0 && state.contracts.length === 0));
+      if (safeToPush) {
         if (state.role) touchMyPresence(true);
         if (shouldPush) statusEl.textContent = 'جاري رفع الصور والتعديلات...';
         await uploadInlinePhotosFirst(url);
@@ -11555,11 +11680,13 @@
     const pct = (!isNaN(pctRaw) && pctRaw >= 0) ? pctRaw : 0;
 
     const cashTotal = Number(c.cashTotal) || (c.products || []).reduce((s, p) => s + (Number(p.price) || 0), 0);
+    const downPayment = Number(c.downPayment) || 0;
+    const financedPrincipal = Math.max(0, cashTotal - downPayment);
     const origTotal = Number(c.totalAmount) || cashTotal;
-    const totalPaidSoFar = (Number(c.downPayment) || 0) + (c.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    const totalPaidSoFar = downPayment + (c.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
 
-    const newInterest = Math.round(cashTotal * (pct / 100));
-    const settledTotal = cashTotal + newInterest;
+    const newInterest = Math.round(financedPrincipal * (pct / 100));
+    const settledTotal = downPayment + financedPrincipal + newInterest;
     const amountDueNow = Math.max(0, settledTotal - totalPaidSoFar);
     const refundDue = Math.max(0, totalPaidSoFar - settledTotal);
     const savedAmount = Math.max(0, origTotal - settledTotal);
@@ -11695,8 +11822,66 @@
     syncWithCloud(false, state.pendingSync);
   })();
 </script>
+<!-- Admin Full Contract Edit Modal -->
+<div id="adminEditContractModal" class="modal-overlay hidden" style="z-index:200;" onclick="if(event.target===this) closeAdminEditContractModal()">
+  <div class="card" style="max-width:560px;width:94%;margin:0;padding:20px;max-height:90vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;">
+      <div style="font-size:15.5px;font-weight:800;color:var(--text);">✏️ تعديل بنود العقد المالية والتواريخ (للمدير)</div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeAdminEditContractModal()" style="padding:3px 9px;">✕</button>
+    </div>
+    <div id="adminEditContractSub" style="font-size:12.5px;color:var(--primary);font-weight:700;margin-bottom:12px;"></div>
+
+    <div class="row-2">
+      <div>
+        <label>سعر الكاش الإجمالي (ج.م)</label>
+        <input type="number" id="aecCashTotal" inputmode="decimal" oninput="recalcAdminEditContract()" />
+      </div>
+      <div>
+        <label>المقدم المدفوع (ج.م)</label>
+        <input type="number" id="aecDownPayment" inputmode="decimal" oninput="recalcAdminEditContract()" />
+      </div>
+    </div>
+
+    <div class="row-3">
+      <div>
+        <label>المدة (بالشهور)</label>
+        <input type="number" id="aecMonths" min="1" max="60" inputmode="numeric" oninput="onAdminEditMonthsChanged()" />
+      </div>
+      <div>
+        <label>نسبة الفائدة (%)</label>
+        <input type="number" id="aecRatePct" min="0" max="500" step="0.5" inputmode="decimal" oninput="recalcAdminEditContract()" />
+      </div>
+      <div>
+        <label>نظام السداد</label>
+        <select id="aecSchedule" onchange="recalcAdminEditContract()">
+          <option value="monthly">شهري</option>
+          <option value="weekly">أسبوعي</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div>
+        <label>تاريخ العقد</label>
+        <input type="date" id="aecContractDate" />
+      </div>
+      <div>
+        <label>تاريخ أول قسط</label>
+        <input type="date" id="aecFirstInstDate" />
+      </div>
+    </div>
+
+    <div id="aecPreviewBox" style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:13px;line-height:1.8;margin-bottom:14px;"></div>
+
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button type="button" class="btn btn-outline" onclick="closeAdminEditContractModal()">إلغاء</button>
+      <button type="button" class="btn btn-success" onclick="saveAdminContractFinancialEdits()">💾 حفظ تعديل العقد</button>
+    </div>
+  </div>
+</div>
+
 <!-- Overdue WhatsApp Warning Dispatch Queue Modal -->
-<div id="overdueWaQueueModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeOverdueWaQueueModal()">
+<div id="overdueWaQueueModal" class="modal-overlay hidden" style="z-index:200;" onclick="if(event.target===this) closeOverdueWaQueueModal()">
   <div class="card" style="max-width:620px;width:94%;margin:0;padding:20px;max-height:88vh;overflow-y:auto;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;">
       <div style="font-size:15.5px;font-weight:800;color:var(--text);">⚠️ مركز إرسال تحذيرات المتأخرين (واتساب)</div>
@@ -11712,7 +11897,7 @@
 </div>
 
 <!-- Active / Online Users Modal (Admin Only) -->
-<div id="onlineUsersModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeOnlineUsersModal()">
+<div id="onlineUsersModal" class="modal-overlay hidden" style="z-index:200;" onclick="if(event.target===this) closeOnlineUsersModal()">
   <div class="card" style="max-width:480px;width:92%;margin:0;padding:20px;max-height:85vh;overflow-y:auto;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
       <div style="font-size:15px;font-weight:800;color:var(--text);">👥 المستخدمون النشطون على التطبيق</div>
@@ -11728,7 +11913,7 @@
 </div>
 
 <!-- In-App Confirm & Prompt Modal (replaces native confirm/prompt for PWA & Mobile) -->
-<div id="appDialogModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeAppDialog(false)">
+<div id="appDialogModal" class="modal-overlay hidden" style="z-index:9999;" onclick="if(event.target===this) closeAppDialog(false)">
   <div id="appDialogBox" class="card" style="margin:0;padding:20px;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
       <div id="appDialogTitle" style="font-size:15px;font-weight:800;color:var(--text);">تأكيد الإجراء</div>
