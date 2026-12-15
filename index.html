@@ -5429,6 +5429,7 @@
     recordAuditEvent('contract_trash', `نقل عقد إلى سلة المحذوفات: ${deletedObj.clientName}`, `إجمالي: ${deletedObj.totalAmount} ج.م`, 'في سلة المحذوفات');
 
     state.contracts = state.contracts.filter(x => x.id !== idToDelete);
+    if (state.contracts.length === 0) state._allowEmptyContractsPush = true;
     state.settings.assignedClientIds = (state.settings.assignedClientIds || []).filter(id => id !== idToDelete);
     persistLocal(true);
     syncWithCloud(false, true);
@@ -5591,22 +5592,53 @@
     if (clean.startsWith('0')) clean = '2' + clean;
     if (!clean) return { ok: false, error: 'رقم الهاتف غير صالح' };
     const token = (state.settings && state.settings.waApiToken) ? state.settings.waApiToken.trim() : '';
+    let senderClean = String((state.settings && state.settings.storePhone) || '01064343259').replace(/\D/g, '');
+    if (senderClean.startsWith('0')) senderClean = '2' + senderClean;
     try {
-      const payload = {
-        to: clean,
-        phone: clean,
-        chatId: clean + '@c.us',
-        body: text,
-        message: text,
-        token: token,
-        clientName: meta.clientName || '',
-        contractId: meta.contractId || '',
-        overdueAmount: meta.overdueAmount || 0
-      };
+      const isWpSender = /wpsenderx\.com/i.test(apiUrl);
+      const payload = isWpSender
+        ? {
+            sender_number: senderClean,
+            phone: clean,
+            message: text
+          }
+        : {
+            number: clean,
+            sender_number: senderClean,
+            to: clean,
+            phone: clean,
+            chatId: clean + '@c.us',
+            body: text,
+            message: text,
+            text: text,
+            token: token,
+            clientName: meta.clientName || '',
+            contractId: meta.contractId || '',
+            overdueAmount: meta.overdueAmount || 0
+          };
       const headers = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = 'Bearer ' + token;
+      if (token) {
+        if (isWpSender) {
+          headers['X-API-Key'] = token;
+        } else {
+          headers['Authorization'] = 'Bearer ' + token;
+          headers['X-API-Key'] = token;
+        }
+      }
       const res = await fetch(apiUrl, { method: 'POST', headers, body: JSON.stringify(payload) });
-      return { ok: res.ok, status: res.status };
+      let detail = '';
+      if (!res.ok) {
+        try {
+          const errText = await res.text();
+          try {
+            const errJson = JSON.parse(errText);
+            detail = errJson.message || errJson.error || errJson.detail || errText;
+          } catch (_) {
+            detail = errText;
+          }
+        } catch (_) {}
+      }
+      return { ok: res.ok, status: res.status, detail: String(detail || '').slice(0, 140) };
     } catch (e) {
       return { ok: false, error: e.message || 'خطأ في الاتصال بالبوابة' };
     }
@@ -5623,7 +5655,7 @@
     if (res.ok) {
       showToast('✅ تم إرسال رسالة الاختبار بنجاح!');
     } else {
-      showToast('⚠️ تعذر الإرسال: ' + (res.error || ('كود ' + res.status)));
+      showToast('⚠️ تعذر الإرسال: ' + (res.error || ('كود ' + res.status + (res.detail ? ' - ' + res.detail : ''))));
     }
   }
 
@@ -6928,9 +6960,13 @@
         }
       }
 
+      const emptyWipeBlocked = (state.contracts.length === 0 && cloudContractsCount > 0 && !state._allowEmptyContractsPush);
+      if (emptyWipeBlocked && pullSucceeded && Array.isArray(pullData.contracts)) {
+        state.contracts = pullData.contracts.filter(c => !(state.settings.deletedContractIds || []).includes(c.id));
+      }
       const mySess = (state.role && state.settings.activeSessions) ? state.settings.activeSessions[state.role] : null;
       const needPresencePush = Boolean(pullSucceeded && state.role && (!mySess || !mySess.online || (Date.now() - (Number(mySess.pushedAt) || 0) > 90000)));
-      const safeToPush = (shouldPush && (pullSucceeded || state.contracts.length > 0)) || (needPresencePush && !(cloudContractsCount > 0 && state.contracts.length === 0));
+      const safeToPush = !emptyWipeBlocked && ((shouldPush && (pullSucceeded || state.contracts.length > 0)) || needPresencePush);
       if (safeToPush) {
         if (state.role) touchMyPresence(true);
         if (shouldPush) statusEl.textContent = 'جاري رفع الصور والتعديلات...';
