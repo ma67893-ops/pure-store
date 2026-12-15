@@ -74,6 +74,20 @@
     .online-dot { width:8px; height:8px; border-radius:50%; background:#10b981; box-shadow:0 0 0 3px rgba(16,185,129,0.25); display:inline-block; flex-shrink:0; }
     .offline-dot { width:8px; height:8px; border-radius:50%; background:#64748b; display:inline-block; flex-shrink:0; }
     .online-user-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:rgba(15,23,42,0.45); margin-bottom:8px; }
+    .profit-kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (min-width: 768px) { .profit-kpi-grid { grid-template-columns: repeat(4, 1fr); gap: 14px; } }
+    .profit-kpi-card { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+    .profit-kpi-card .pk-lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .profit-kpi-card .pk-val { font-size: 20px; font-weight: 900; line-height: 1.2; }
+    .profit-kpi-card .pk-sub { font-size: 11px; color: var(--muted); }
+    .profit-chart-wrap { display: grid; grid-template-columns: repeat(12, minmax(22px, 1fr)); gap: 6px; align-items: end; height: 155px; padding: 14px 10px 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 14px; margin-bottom: 14px; overflow-x: auto; }
+    .profit-bar-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; min-width: 24px; }
+    .profit-bar-pair { display: flex; align-items: flex-end; gap: 2px; height: 105px; width: 100%; justify-content: center; }
+    .profit-bar-rev { width: 8px; border-radius: 4px 4px 0 0; background: rgba(14,165,233,0.45); transition: height .3s; min-height: 2px; }
+    .profit-bar-net { width: 8px; border-radius: 4px 4px 0 0; background: var(--accent); transition: height .3s; min-height: 2px; }
+    .profit-bar-lbl { font-size: 10px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+    .notif-active-btn { border-color: rgba(16,185,129,0.5) !important; background: rgba(16,185,129,0.14) !important; color: #34d399 !important; }
+
 
   </style>
   <style>
@@ -586,15 +600,15 @@
 
     @media (max-width: 991px) {
       .pc-only-nav { display: none !important; }
-      .topbar { padding: 10px 12px; gap: 8px; }
-      .brand { gap: 8px; min-width: 0; }
+      .topbar { padding: 10px 12px; gap: 8px; flex-wrap: wrap; align-items: center; }
+      .brand { gap: 8px; min-width: 0; flex: 1 1 100%; }
       .brand h1 { font-size: 16px; white-space: nowrap; }
-      .brand span { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 125px; }
-      .logo-svg { width: 36px; height: 36px; font-size: 16px; }
-      .top-actions { gap: 5px; flex-wrap: nowrap; }
-      .icon-btn { padding: 7px 9px; border-radius: 9px; }
+      .brand span { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+      .logo-svg { width: 34px; height: 34px; font-size: 15px; }
+      .top-actions { gap: 6px; flex-wrap: wrap; width: 100%; justify-content: flex-start; }
+      .icon-btn { padding: 6px 9px; border-radius: 9px; }
       .role-badge { padding: 5px 10px; font-size: 11.5px; white-space: nowrap; }
-      .icon-btn span.hide-xs { display: none; }
+      .icon-btn span.hide-xs, .online-pill span.hide-xs { display: none; }
       .container { padding: 12px; }
       .card { padding: 14px; border-radius: 14px; }
       .row-2 { gap: 10px; align-items: end; }
@@ -634,29 +648,40 @@
         margin: 0 auto;
         padding: 26px 32px;
       }
-      /* Convert bottom bar into a sleek fixed right-side PC Navigation Sidebar */
+      /* Convert bottom bar into a sleek scrollable right-side PC Navigation Sidebar */
       .nav-bar {
         top: 0;
         bottom: 0;
         left: auto;
         right: 0;
         width: var(--sidebar-w);
+        height: 100vh;
+        max-height: 100dvh;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(148,163,184,0.35) transparent;
         flex-direction: column;
         justify-content: flex-start;
         align-items: stretch;
-        padding: 18px 14px;
+        padding: 16px 12px 20px;
         border-top: none;
         border-left: 1px solid var(--border);
         box-shadow: -4px 0 24px rgba(15, 23, 42, 0.04);
-        gap: 6px;
+        gap: 4px;
       }
+      .nav-bar::-webkit-scrollbar { width: 5px; }
+      .nav-bar::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.35); border-radius: 999px; }
+      .nav-bar::-webkit-scrollbar-track { background: transparent; }
       .nav-sidebar-header {
         display: flex;
         align-items: center;
         gap: 12px;
-        padding: 6px 10px 18px;
-        margin-bottom: 10px;
+        padding: 4px 10px 14px;
+        margin-bottom: 8px;
         border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
       }
       .nav-sidebar-footer {
         display: block;
@@ -666,16 +691,18 @@
         font-size: 11px;
         color: var(--muted);
         text-align: center;
+        flex-shrink: 0;
       }
       .nav-item {
         flex-direction: row;
         justify-content: flex-start;
-        gap: 12px;
-        padding: 11px 14px;
-        font-size: 14px;
-        border-radius: 12px;
+        gap: 10px;
+        padding: 9px 12px;
+        font-size: 13.5px;
+        border-radius: 11px;
         width: 100%;
         text-align: right;
+        flex-shrink: 0;
       }
       .nav-item.active {
         background: linear-gradient(135deg, rgba(14, 165, 233, 0.14), rgba(16, 185, 129, 0.10));
@@ -1440,7 +1467,10 @@
       <button id="pendingSyncBadge" class="pending-sync-pill hidden" onclick="syncWithCloud(true, true)" title="اضغط لرفع التعديلات المعلقة الآن"><svg class="svg-ic svg-ic-sm"><use href="#ic-refresh"></use></svg><span>بانتظار الرفع</span></button>
       <button id="onlineUsersPill" class="online-pill hidden" onclick="openOnlineUsersModal()" title="عرض الموظفين والشركاء المتصلين بالتطبيق الآن">
         <span class="online-dot"></span>
-        <span id="onlineUsersCountText">المتصلون (0)</span>
+        <span id="onlineUsersCountText"><span class="hide-xs">المتصلون </span>(0)</span>
+      </button>
+      <button id="notifToggleBtn" class="icon-btn" onclick="toggleAppNotifications()" title="تفعيل/إيقاف إشعارات الموبايل والكمبيوتر">
+        <span id="notifBellIco">🔕</span><span class="hide-xs" id="notifBtnLabel">الإشعارات</span>
       </button>
       <span id="currentRoleBadge" class="role-badge">المدير</span>
       <button class="icon-btn" onclick="syncWithCloud(true, state.pendingSync)" title="تحديث ومزامنة"><svg class="svg-ic"><use href="#ic-refresh"></use></svg><span class="hide-xs">تحديث</span></button>
@@ -2576,6 +2606,87 @@
     </div>
 
     <!-- TAB 5: Statistics & Settings -->
+    <!-- TAB 3.9: Dedicated Monthly & Annual Profit Reports Tab -->
+    <div id="tab-profits" class="tab-view hidden">
+      <div class="card" style="border-top:3px solid var(--accent);margin-bottom:16px;">
+        <div class="card-title" style="flex-wrap:wrap;gap:10px;">
+          <span class="title-with-ic">
+            <span class="title-ic-badge green"><svg class="svg-ic"><use href="#ic-trending"></use></svg></span>
+            <span>تقارير الأرباح الشهرية والسنوية</span>
+          </span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;width:100%;justify-content:space-between;">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <select id="profitYearSelect" onchange="renderProfitReport()" style="margin-bottom:0;width:auto;padding:6px 12px;"></select>
+              <select id="profitMonthSelect" onchange="renderProfitReport()" style="margin-bottom:0;width:auto;padding:6px 12px;">
+                <option value="all">كل شهور السنة (تقرير سنوي)</option>
+                <option value="01">يناير (01)</option>
+                <option value="02">فبراير (02)</option>
+                <option value="03">مارس (03)</option>
+                <option value="04">أبريل (04)</option>
+                <option value="05">مايو (05)</option>
+                <option value="06">يونيو (06)</option>
+                <option value="07">يوليو (07)</option>
+                <option value="08">أغسطس (08)</option>
+                <option value="09">سبتمبر (09)</option>
+                <option value="10">أكتوبر (10)</option>
+                <option value="11">نوفمبر (11)</option>
+                <option value="12">ديسمبر (12)</option>
+              </select>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-success btn-sm" onclick="exportProfitReportWhatsApp()">💬 إرسال ملخص واتساب</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">🖨️ طباعة</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="profit-kpi-grid">
+          <div class="profit-kpi-card" style="border-top:3px solid var(--primary);">
+            <div class="pk-lbl">إجمالي المبيعات</div>
+            <div class="pk-val" id="profRevenueVal" style="color:var(--primary);">0</div>
+            <div class="pk-sub" id="profRevenueSub">كاش + تقسيط (ج.م)</div>
+          </div>
+          <div class="profit-kpi-card" style="border-top:3px solid #64748b;">
+            <div class="pk-lbl">إجمالي التكلفة</div>
+            <div class="pk-val" id="profCostVal" style="color:var(--text);">0</div>
+            <div class="pk-sub">تكلفة البضاعة المباعة (ج.م)</div>
+          </div>
+          <div class="profit-kpi-card" style="border-top:3px solid var(--accent);">
+            <div class="pk-lbl">صافي ربح المبيعات</div>
+            <div class="pk-val" id="profGrossVal" style="color:var(--accent);">0</div>
+            <div class="pk-sub" id="profMarginSub">هامش الربح: 0%</div>
+          </div>
+          <div class="profit-kpi-card" style="border-top:3px solid #8b5cf6;">
+            <div class="pk-lbl">أرباح التقسيط والفوائد</div>
+            <div class="pk-val" id="profInterestVal" style="color:#a78bfa;">0</div>
+            <div class="pk-sub" id="profCollectedSub">المحصّل فعلياً: 0 ج.م</div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+          <span style="font-size:12.5px;font-weight:700;color:var(--text);">📊 الرسم البياني الشهري (المبيعات مقابل صافي الربح)</span>
+          <span style="font-size:11px;color:var(--muted);">🔵 المبيعات &nbsp;|&nbsp; 🟢 صافي الربح</span>
+        </div>
+        <div id="profitMonthlyChart" class="profit-chart-wrap"></div>
+
+        <div style="overflow-x:auto;">
+          <table class="summary-table" style="font-size:13px;min-width:520px;">
+            <thead>
+              <tr style="background:var(--bg);font-weight:800;">
+                <td style="padding:8px;">الشهر</td>
+                <td style="padding:8px;text-align:center;">مبيعات كاش</td>
+                <td style="padding:8px;text-align:center;">مبيعات تقسيط</td>
+                <td style="padding:8px;text-align:center;">التكلفة</td>
+                <td style="padding:8px;text-align:center;">هامش %</td>
+                <td style="padding:8px;text-align:left;color:var(--accent);">صافي الربح</td>
+              </tr>
+            </thead>
+            <tbody id="profitMonthlyBreakdownBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
     <div id="tab-stats" class="tab-view hidden">
       <div class="stat-grid">
         <div class="stat-box"><div class="val" id="statTotalContracts">0</div><div class="lbl">إجمالي العقود</div></div>
@@ -2584,52 +2695,7 @@
         <div class="stat-box"><div class="val" id="statCollectedMoney" style="color:var(--accent);">0</div><div class="lbl">إجمالي المحصّل</div></div>
       </div>
 
-      <!-- Monthly & Annual Profit Report Card -->
-      <div class="card" style="border-top:3px solid var(--accent);margin-bottom:16px;">
-        <div class="card-title">
-          <span class="title-with-ic"><span class="title-ic-badge green"><svg class="svg-ic"><use href="#ic-trending"></use></svg></span><span>تقرير الأرباح الشهرية والسنوية (كاش + تقسيط)</span></span>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <select id="profitYearSelect" onchange="renderProfitReport()" style="margin-bottom:0;width:auto;padding:6px 12px;"></select>
-            <select id="profitMonthSelect" onchange="renderProfitReport()" style="margin-bottom:0;width:auto;padding:6px 12px;">
-              <option value="all">كل شهور السنة (تقرير سنوي)</option>
-              <option value="01">يناير (01)</option>
-              <option value="02">فبراير (02)</option>
-              <option value="03">مارس (03)</option>
-              <option value="04">أبريل (04)</option>
-              <option value="05">مايو (05)</option>
-              <option value="06">يونيو (06)</option>
-              <option value="07">يوليو (07)</option>
-              <option value="08">أغسطس (08)</option>
-              <option value="09">سبتمبر (09)</option>
-              <option value="10">أكتوبر (10)</option>
-              <option value="11">نوفمبر (11)</option>
-              <option value="12">ديسمبر (12)</option>
-            </select>
-          </div>
-        </div>
 
-        <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);">
-          <div class="stat-box" style="background:var(--bg);"><div class="val" id="profRevenueVal" style="color:var(--primary);font-size:19px;">0</div><div class="lbl">إجمالي المبيعات (ج.م)</div></div>
-          <div class="stat-box" style="background:var(--bg);"><div class="val" id="profCostVal" style="color:var(--muted);font-size:19px;">0</div><div class="lbl">إجمالي التكلفة (ج.م)</div></div>
-          <div class="stat-box" style="background:var(--bg);"><div class="val" id="profGrossVal" style="color:var(--accent);font-size:20px;">0</div><div class="lbl">مجمل ربح المبيعات (ج.م)</div></div>
-          <div class="stat-box" style="background:var(--bg);"><div class="val" id="profInterestVal" style="color:#8b5cf6;font-size:19px;">0</div><div class="lbl">منه أرباح تقسيط وفوائد (ج.م)</div></div>
-        </div>
-
-        <div style="overflow-x:auto;">
-          <table class="summary-table" style="font-size:13px;">
-            <thead>
-              <tr style="background:var(--bg);font-weight:800;">
-                <td style="padding:8px;">الشهر</td>
-                <td style="padding:8px;text-align:center;">مبيعات كاش</td>
-                <td style="padding:8px;text-align:center;">مبيعات تقسيط</td>
-                <td style="padding:8px;text-align:center;">التكلفة</td>
-                <td style="padding:8px;text-align:left;color:var(--accent);">صافي الربح</td>
-              </tr>
-            </thead>
-            <tbody id="profitMonthlyBreakdownBody"></tbody>
-          </table>
-        </div>
-      </div>
 
       <!-- Admin Only: Barcode Label Printing Studio -->
       <div class="card admin-only" id="barcodeStudioCard" style="border:1.5px solid var(--primary);margin-bottom:16px;">
@@ -3040,6 +3106,16 @@
 
         <button class="btn btn-primary" onclick="saveSettings()"><svg class="svg-ic"><use href="#ic-save"></use></svg><span>حفظ الإعدادات والمزامنة</span></button>
       </div>
+
+      <div class="card" style="border-right:4px solid #10b981;margin-top:16px;">
+        <div class="card-title" style="flex-wrap:wrap;gap:8px;">
+          <span class="title-with-ic"><span class="title-ic-badge green"><svg class="svg-ic"><use href="#ic-bolt"></use></svg></span><span>🔔 الإشعارات الفورية على الموبايل والكمبيوتر</span></span>
+          <button type="button" id="settingsNotifBtn" class="btn btn-success btn-sm" onclick="toggleAppNotifications()">تفعيل الإشعارات الآن</button>
+        </div>
+        <p style="font-size:12.5px;color:var(--muted);margin:0;">
+          عند التفعيل، يصلك إشعار فوري على الموبايل أو اللاب توب فور حدوث أي حركة جديدة (تحصيل دفعة، عقد جديد، بيع كاش، تحويل وارد، تسوية مبكرة، أو حركة ماكينة شحن) عند المزامنة.
+        </p>
+      </div>
       </div>
     </div>
 
@@ -3064,6 +3140,10 @@
         <button type="button" class="more-menu-btn" data-more-tab="journal" onclick="selectFromMobileMore('journal')">
           <span class="more-menu-ico"><svg class="svg-ic"><use href="#ic-journal"></use></svg></span>
           <span>دفتر اليومية</span>
+        </button>
+        <button type="button" class="more-menu-btn" data-more-tab="profits" onclick="selectFromMobileMore('profits')">
+          <span class="more-menu-ico" style="background:rgba(16,185,129,0.14);color:var(--accent);"><svg class="svg-ic"><use href="#ic-trending"></use></svg></span>
+          <span>تقارير الأرباح</span>
         </button>
         <button type="button" class="more-menu-btn" data-more-tab="assign" onclick="selectFromMobileMore('assign')">
           <span class="more-menu-ico" style="background:rgba(16,185,129,0.12);color:var(--accent);"><svg class="svg-ic"><use href="#ic-target"></use></svg></span>
@@ -3148,6 +3228,9 @@
     </button>
     <button class="nav-item admin-only pc-only-nav" data-tab="journal" onclick="switchTab('journal', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-journal"></use></svg></span><span class="nav-label-txt">دفتر اليومية</span>
+    </button>
+    <button class="nav-item admin-only pc-only-nav" data-tab="profits" onclick="switchTab('profits', this)">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-trending"></use></svg></span><span class="nav-label-txt">تقارير الأرباح</span>
     </button>
     <button class="nav-item perm-ext-reports-tab pc-only-nav hidden" data-tab="ext-reports" onclick="switchTab('ext-reports', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-journal"></use></svg></span><span class="nav-label-txt">تقارير</span>
@@ -3501,6 +3584,15 @@
     setTimeout(() => t.classList.add('hidden'), 3200);
   }
 
+  function escapeHtml(str) {
+    return String(str === undefined || str === null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   function getRoleDisplayInfo(roleId) {
     if (roleId === 'admin') {
       return { name: 'المدير', typeLabel: 'الإدارة', username: state.settings.adminUsername || 'admin' };
@@ -3535,6 +3627,83 @@
       online: true,
       pushedAt: markPushed ? Date.now() : (prev.pushedAt || 0)
     };
+  }
+
+  function isNotifEnabled() {
+    return localStorage.getItem('ps_notifications_enabled') === 'true' && ('Notification' in window) && Notification.permission === 'granted';
+  }
+
+  function updateNotifButtonState() {
+    const enabled = isNotifEnabled();
+    const btn = document.getElementById('notifToggleBtn');
+    const ico = document.getElementById('notifBellIco');
+    const lbl = document.getElementById('notifBtnLabel');
+    const setBtn = document.getElementById('settingsNotifBtn');
+    if (btn) btn.classList.toggle('notif-active-btn', enabled);
+    if (ico) ico.textContent = enabled ? '🔔' : '🔕';
+    if (lbl) lbl.textContent = enabled ? 'مفعّلة' : 'الإشعارات';
+    if (setBtn) {
+      setBtn.textContent = enabled ? '🔔 الإشعارات مفعّلة (اضغط للإيقاف)' : '🔕 تفعيل الإشعارات الآن';
+      setBtn.className = 'btn btn-sm ' + (enabled ? 'btn-outline' : 'btn-success');
+    }
+  }
+
+  async function sendAppNotification(title, body, tag = 'ps-event') {
+    if (!isNotifEnabled()) return;
+    try {
+      if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg && reg.showNotification) {
+          await reg.showNotification(title, { body, tag, dir: 'rtl', lang: 'ar', renotify: true });
+          return;
+        }
+      }
+      new Notification(title, { body, tag, dir: 'rtl', lang: 'ar' });
+    } catch (e) {}
+  }
+
+  async function toggleAppNotifications() {
+    if (!('Notification' in window)) {
+      return showToast('⚠️ متصفحك لا يدعم الإشعارات');
+    }
+    if (isNotifEnabled()) {
+      localStorage.setItem('ps_notifications_enabled', 'false');
+      updateNotifButtonState();
+      return showToast('🔕 تم إيقاف الإشعارات');
+    }
+    let perm = Notification.permission;
+    if (perm === 'default') {
+      perm = await Notification.requestPermission();
+    }
+    if (perm !== 'granted') {
+      return showToast('⚠️ يرجى السماح بالإشعارات من إعدادات المتصفح');
+    }
+    localStorage.setItem('ps_notifications_enabled', 'true');
+    updateNotifButtonState();
+    showToast('🔔 تم تفعيل الإشعارات على جهازك');
+    sendAppNotification('Pure Store', 'تم تفعيل الإشعارات الفورية! ستصلك تنبيهات بكل حركة جديدة.', 'ps-welcome');
+  }
+
+  function processNewEventNotifications() {
+    const logs = Array.isArray(state.activityLog) ? state.activityLog : [];
+    const seenRaw = localStorage.getItem('ps_seen_activity_ids');
+    const latestIds = logs.slice(0, 60).map(l => l && l.id).filter(Boolean);
+    if (seenRaw === null) {
+      localStorage.setItem('ps_seen_activity_ids', JSON.stringify(latestIds));
+      return;
+    }
+    let seenSet = new Set();
+    try { seenSet = new Set(JSON.parse(seenRaw) || []); } catch (e) {}
+    const fresh = logs.filter(l => l && l.id && !seenSet.has(l.id));
+    if (fresh.length > 0) {
+      localStorage.setItem('ps_seen_activity_ids', JSON.stringify(Array.from(new Set([...latestIds, ...seenSet])).slice(0, 120)));
+      if (isNotifEnabled()) {
+        const top = fresh[0];
+        const title = fresh.length === 1 ? `🔔 ${top.title || 'حركة جديدة في Pure Store'}` : `🔔 ${fresh.length} حركات جديدة في Pure Store`;
+        const body = fresh.length === 1 ? `${top.details || ''} (${top.actor || ''})` : `آخر حركة: ${top.title || ''} — ${top.actor || ''}`;
+        sendAppNotification(title, body, 'ps-activity-' + (top.id || Date.now()));
+      }
+    }
   }
 
   function formatAgoAr(ts) {
@@ -3579,11 +3748,23 @@
     }
     pill.classList.remove('hidden');
     const list = getOnlineUsersList();
-    const onlineStaff = list.filter(u => u.isOnline && u.role !== 'admin').length;
-    const onlineTotal = list.filter(u => u.isOnline).length;
-    txt.textContent = onlineStaff > 0
-      ? `المتصلون (${onlineTotal} • ${onlineStaff} موظف/شريك)`
-      : `المتصلون (${onlineTotal})`;
+    const onlineUsers = list.filter(u => u.isOnline);
+    const staffOnline = onlineUsers.filter(u => u.role !== 'admin');
+    const namesToShow = (staffOnline.length > 0 ? staffOnline : onlineUsers).map(u => escapeHtml(u.name));
+    let namesPreview = '';
+    if (namesToShow.length === 0) {
+      namesPreview = '0';
+    } else if (namesToShow.length <= 2) {
+      namesPreview = namesToShow.join('، ');
+    } else {
+      namesPreview = `${namesToShow.slice(0, 2).join('، ')} +${namesToShow.length - 2}`;
+    }
+    txt.innerHTML = `<span class="hide-xs">المتصلون (${onlineUsers.length}): </span><span>${namesPreview}</span>`;
+    pill.title = onlineUsers.length > 0
+      ? 'المتصلون الآن: ' + onlineUsers.map(u => u.name).join('، ')
+      : 'لا يوجد متصلون حالياً';
+    const modal = document.getElementById('onlineUsersModal');
+    if (modal && !modal.classList.contains('hidden')) renderOnlineUsersModal();
   }
 
   function openOnlineUsersModal() {
@@ -3605,25 +3786,35 @@
       if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
       return (b.lastSeen || 0) - (a.lastSeen || 0);
     });
-    const onlineCount = list.filter(u => u.isOnline).length;
-    body.innerHTML = `<div style="font-size:12.5px;font-weight:700;color:var(--primary);margin-bottom:10px;">إجمالي المتصلين حالياً: ${onlineCount} مستخدم</div>` +
-      list.map(u => {
-        const statusHtml = u.isOnline
-          ? `<span style="color:#34d399;font-size:12px;font-weight:700;">متصل • ${formatAgoAr(u.lastSeen)}</span>`
-          : (u.lastSeen > 0
-            ? `<span style="color:var(--muted);font-size:12px;">آخر ظهور ${formatAgoAr(u.lastSeen)}</span>`
-            : `<span style="color:var(--muted);font-size:12px;">لم يسجل دخول بعد</span>`);
-        return `<div class="online-user-row">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <span class="${u.isOnline ? 'online-dot' : 'offline-dot'}"></span>
-            <div>
-              <div style="font-size:13.5px;font-weight:700;color:var(--text);">${escapeHtml(u.name)}</div>
-              <div style="font-size:11.5px;color:var(--muted);">${escapeHtml(u.typeLabel)}${u.username ? ' • @' + escapeHtml(u.username) : ''}</div>
-            </div>
+    const onlineList = list.filter(u => u.isOnline);
+    const offlineList = list.filter(u => !u.isOnline);
+
+    const renderRow = (u) => {
+      const statusHtml = u.isOnline
+        ? `<span style="color:#34d399;font-size:12px;font-weight:700;">متصل • ${formatAgoAr(u.lastSeen)}</span>`
+        : (u.lastSeen > 0
+          ? `<span style="color:var(--muted);font-size:12px;">آخر ظهور ${formatAgoAr(u.lastSeen)}</span>`
+          : `<span style="color:var(--muted);font-size:12px;">لم يسجل دخول بعد</span>`);
+      return `<div class="online-user-row">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="${u.isOnline ? 'online-dot' : 'offline-dot'}"></span>
+          <div>
+            <div style="font-size:13.5px;font-weight:700;color:var(--text);">${escapeHtml(u.name)}</div>
+            <div style="font-size:11.5px;color:var(--muted);">${escapeHtml(u.typeLabel)}${u.username ? ' • @' + escapeHtml(u.username) : ''}</div>
           </div>
-          <div>${statusHtml}</div>
-        </div>`;
-      }).join('');
+        </div>
+        <div>${statusHtml}</div>
+      </div>`;
+    };
+
+    body.innerHTML =
+      `<div style="font-size:12.5px;font-weight:800;color:#34d399;margin-bottom:8px;">🟢 متصلون الآن (${onlineList.length})</div>` +
+      (onlineList.length > 0
+        ? onlineList.map(renderRow).join('')
+        : `<div style="font-size:12.5px;color:var(--muted);padding:10px;border:1px dashed var(--border);border-radius:10px;margin-bottom:10px;text-align:center;">لا يوجد مستخدمون متصلون حالياً</div>`) +
+      (offlineList.length > 0
+        ? `<div style="font-size:12px;font-weight:700;color:var(--muted);margin:12px 0 8px;">⚪ غير متصلين حالياً (${offlineList.length})</div>` + offlineList.map(renderRow).join('')
+        : '');
   }
 
   setInterval(() => {
@@ -3812,6 +4003,7 @@
     touchMyPresence(false);
     applyRolePermissions('contracts');
     updateOnlineUsersBadge();
+    updateNotifButtonState();
     renderAll();
     try {
       history.replaceState({ psView: 'home' }, '', window.location.href);
@@ -3912,7 +4104,7 @@
     }
 
     const validTabs = isAdmin
-      ? ['contracts', 'incoming', 'new', 'products', 'cards', 'machine', 'partner', 'journal', 'assign', 'custody', 'audit', 'stats']
+      ? ['contracts', 'incoming', 'new', 'products', 'cards', 'machine', 'partner', 'journal', 'profits', 'assign', 'custody', 'audit', 'stats']
       : [
           ...(canViewClients ? ['contracts'] : []),
           ...(canNewTab ? ['new'] : []),
@@ -3961,7 +4153,7 @@
       const matchedBtn = document.querySelector(`.nav-item[data-tab="${tabName}"]`);
       if (matchedBtn) matchedBtn.classList.add('active');
     }
-    if (['products', 'machine', 'partner', 'journal', 'assign', 'custody', 'audit', 'stats'].includes(tabName)) {
+    if (['products', 'machine', 'partner', 'journal', 'profits', 'assign', 'custody', 'audit', 'stats'].includes(tabName)) {
       const moreBtn = document.getElementById('mobileMoreNavBtn');
       if (moreBtn) moreBtn.classList.add('active');
     }
@@ -6176,6 +6368,7 @@
         const pinInp = document.getElementById('loginPinInput');
         if (pinInp && pinInp.value) onPinAutoLoginInput(pinInp.value);
       }
+      processNewEventNotifications();
       if (state.role) renderAll();
       updateOnlineUsersBadge();
       statusEl.textContent = (state.role === 'admin')
@@ -7723,10 +7916,105 @@
       `;
     }).join('');
 
+    const sumMargin = sumRev > 0 ? ((sumProfit / sumRev) * 100).toFixed(1) : '0.0';
+    tbody.innerHTML = monthsToRender.map(m => {
+      const st = monthlyStats[m];
+      const mRev = st.cashRev + st.instRev;
+      const mMargin = mRev > 0 ? ((st.profit / mRev) * 100).toFixed(1) : '0.0';
+      return `
+        <tr>
+          <td style="font-weight:700;">${monthsNames[m]} ${targetYear}</td>
+          <td style="text-align:center;">${st.cashRev.toLocaleString()} ج.م</td>
+          <td style="text-align:center;">${st.instRev.toLocaleString()} ج.م</td>
+          <td style="text-align:center;color:var(--muted);">${st.cost.toLocaleString()} ج.م</td>
+          <td style="text-align:center;color:var(--primary);font-weight:700;">${mMargin}%</td>
+          <td style="text-align:left;font-weight:800;color:${st.profit >= 0 ? 'var(--accent)' : 'var(--danger)'};">${st.profit.toLocaleString()} ج.م</td>
+        </tr>
+      `;
+    }).join('') + `
+      <tr style="background:rgba(16,185,129,0.08);font-weight:900;border-top:2px solid var(--border);">
+        <td style="padding:9px 8px;">الإجمالي</td>
+        <td style="text-align:center;">${monthsToRender.reduce((s, m) => s + monthlyStats[m].cashRev, 0).toLocaleString()} ج.م</td>
+        <td style="text-align:center;">${monthsToRender.reduce((s, m) => s + monthlyStats[m].instRev, 0).toLocaleString()} ج.م</td>
+        <td style="text-align:center;color:var(--muted);">${sumCost.toLocaleString()} ج.م</td>
+        <td style="text-align:center;color:var(--primary);">${sumMargin}%</td>
+        <td style="text-align:left;color:var(--accent);">${sumProfit.toLocaleString()} ج.م</td>
+      </tr>
+    `;
+
+    // Render 12-month bar chart
+    const chartEl = document.getElementById('profitMonthlyChart');
+    if (chartEl) {
+      const shortMonths = { '01':'ينا','02':'فبر','03':'مار','04':'أبر','05':'ماي','06':'يون','07':'يول','08':'أغس','09':'سبت','10':'أكت','11':'نوف','12':'ديس' };
+      const maxVal = Math.max(1, ...Object.keys(monthsNames).map(m => Math.max(monthlyStats[m].cashRev + monthlyStats[m].instRev, Math.abs(monthlyStats[m].profit))));
+      chartEl.innerHTML = Object.keys(monthsNames).map(m => {
+        const st = monthlyStats[m];
+        const rev = st.cashRev + st.instRev;
+        const revH = rev > 0 ? Math.max(6, Math.round((rev / maxVal) * 100)) : 2;
+        const profH = st.profit > 0 ? Math.max(6, Math.round((st.profit / maxVal) * 100)) : 2;
+        const isSelected = targetMonth === m;
+        return `<div class="profit-bar-col" title="${monthsNames[m]}: مبيعات ${rev.toLocaleString()} | ربح ${st.profit.toLocaleString()}" style="${isSelected ? 'background:rgba(14,165,233,0.12);border-radius:8px;padding:2px;' : ''}">
+          <div class="profit-bar-pair">
+            <div class="profit-bar-rev" style="height:${revH}px;"></div>
+            <div class="profit-bar-net" style="height:${profH}px;"></div>
+          </div>
+          <div class="profit-bar-lbl">${shortMonths[m]}</div>
+        </div>`;
+      }).join('');
+    }
+
+    // Actual collected in target year/month
+    let collectedSum = 0;
+    (state.cashSales || []).forEach(cs => {
+      if (cs.status === 'returned') return;
+      const d = String(cs.date || '');
+      if (d.startsWith(targetYear) && (targetMonth === 'all' || d.slice(5, 7) === targetMonth)) {
+        collectedSum += Number(cs.totalAmount) || 0;
+      }
+    });
+    (state.contracts || []).forEach(c => {
+      if (c.status === 'returned') return;
+      const cd = String(c.contractDate || '');
+      if (cd.startsWith(targetYear) && (targetMonth === 'all' || cd.slice(5, 7) === targetMonth)) {
+        collectedSum += Number(c.downPayment) || 0;
+      }
+      (c.payments || []).forEach(p => {
+        const pd = String(p.date || '');
+        if (pd.startsWith(targetYear) && (targetMonth === 'all' || pd.slice(5, 7) === targetMonth)) {
+          collectedSum += Number(p.amount) || 0;
+        }
+      });
+    });
+
     document.getElementById('profRevenueVal').textContent = sumRev.toLocaleString();
     document.getElementById('profCostVal').textContent = sumCost.toLocaleString();
     document.getElementById('profGrossVal').textContent = sumProfit.toLocaleString();
     document.getElementById('profInterestVal').textContent = sumInterest.toLocaleString();
+    const marginSub = document.getElementById('profMarginSub');
+    const colSub = document.getElementById('profCollectedSub');
+    if (marginSub) marginSub.textContent = `هامش الربح: ${sumMargin}%`;
+    if (colSub) colSub.textContent = `المحصّل فعلياً: ${Math.round(collectedSum).toLocaleString()} ج.م`;
+  }
+
+  function exportProfitReportWhatsApp() {
+    const year = (document.getElementById('profitYearSelect') && document.getElementById('profitYearSelect').value) || '';
+    const monthSel = document.getElementById('profitMonthSelect');
+    const periodLabel = monthSel && monthSel.value !== 'all' ? monthSel.options[monthSel.selectedIndex].text : `سنة ${year}`;
+    const rev = document.getElementById('profRevenueVal').textContent;
+    const cost = document.getElementById('profCostVal').textContent;
+    const prof = document.getElementById('profGrossVal').textContent;
+    const intr = document.getElementById('profInterestVal').textContent;
+    const margin = (document.getElementById('profMarginSub') && document.getElementById('profMarginSub').textContent) || '';
+    const msg = `📈 *تقرير أرباح Pure Store (${periodLabel})*
+` +
+      `• إجمالي المبيعات: ${rev} ج.م
+` +
+      `• إجمالي التكلفة: ${cost} ج.م
+` +
+      `• صافي ربح المبيعات: ${prof} ج.م (${margin})
+` +
+      `• أرباح التقسيط والفوائد: ${intr} ج.م`;
+    window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
   }
 
 
