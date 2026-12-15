@@ -69,6 +69,12 @@
     .kpi-mini-pill .kpi-num { font-weight: 900; }
     #appDialogModal { z-index: 9999; }
     #appDialogBox { max-width: 430px; width: 92%; border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 20px 50px rgba(0,0,0,0.45); }
+    .online-pill { display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:999px; font-size:12px; font-weight:700; cursor:pointer; background:rgba(16,185,129,0.14); color:#34d399; border:1px solid rgba(16,185,129,0.4); transition:transform .15s, background .15s; }
+    .online-pill:hover { transform:translateY(-1px); background:rgba(16,185,129,0.22); }
+    .online-dot { width:8px; height:8px; border-radius:50%; background:#10b981; box-shadow:0 0 0 3px rgba(16,185,129,0.25); display:inline-block; flex-shrink:0; }
+    .offline-dot { width:8px; height:8px; border-radius:50%; background:#64748b; display:inline-block; flex-shrink:0; }
+    .online-user-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:rgba(15,23,42,0.45); margin-bottom:8px; }
+
   </style>
   <style>
     .rep-toolbar-row {
@@ -1432,6 +1438,10 @@
         <svg class="svg-ic svg-ic-sm"><use href="#ic-refresh"></use></svg><span class="hide-xs">تراجع (<span id="undoCountBadge">0</span>)</span>
       </button>
       <button id="pendingSyncBadge" class="pending-sync-pill hidden" onclick="syncWithCloud(true, true)" title="اضغط لرفع التعديلات المعلقة الآن"><svg class="svg-ic svg-ic-sm"><use href="#ic-refresh"></use></svg><span>بانتظار الرفع</span></button>
+      <button id="onlineUsersPill" class="online-pill hidden" onclick="openOnlineUsersModal()" title="عرض الموظفين والشركاء المتصلين بالتطبيق الآن">
+        <span class="online-dot"></span>
+        <span id="onlineUsersCountText">المتصلون (0)</span>
+      </button>
       <span id="currentRoleBadge" class="role-badge">المدير</span>
       <button class="icon-btn" onclick="syncWithCloud(true, state.pendingSync)" title="تحديث ومزامنة"><svg class="svg-ic"><use href="#ic-refresh"></use></svg><span class="hide-xs">تحديث</span></button>
       <button class="icon-btn" onclick="toggleTheme()" title="الوضع الليلي/النهاري"><svg class="svg-ic"><use href="#ic-theme"></use></svg></button>
@@ -3491,6 +3501,139 @@
     setTimeout(() => t.classList.add('hidden'), 3200);
   }
 
+  function getRoleDisplayInfo(roleId) {
+    if (roleId === 'admin') {
+      return { name: 'المدير', typeLabel: 'الإدارة', username: state.settings.adminUsername || 'admin' };
+    }
+    if (roleId === 'internal') {
+      return { name: 'موظف داخل المحل', typeLabel: 'داخل المحل', username: state.settings.internalUsername || 'internal' };
+    }
+    if (roleId === 'external') {
+      return { name: 'موظف خارجي', typeLabel: 'خارجي', username: state.settings.externalUsername || 'external' };
+    }
+    const emp = findEmployeeById(roleId);
+    if (emp) {
+      const typeLabel = emp.type === 'partner' ? 'شريك' : (emp.type === 'external' ? 'خارجي' : 'داخل المحل');
+      return { name: emp.name || roleId, typeLabel, username: emp.username || emp.name || '' };
+    }
+    return { name: roleId, typeLabel: 'مستخدم', username: '' };
+  }
+
+  function touchMyPresence(markPushed = false) {
+    if (!state.role) return;
+    if (!state.settings.activeSessions || typeof state.settings.activeSessions !== 'object') {
+      state.settings.activeSessions = {};
+    }
+    const info = getRoleDisplayInfo(state.role);
+    const prev = state.settings.activeSessions[state.role] || {};
+    state.settings.activeSessions[state.role] = {
+      role: state.role,
+      name: info.name,
+      typeLabel: info.typeLabel,
+      username: info.username,
+      lastSeen: Date.now(),
+      online: true,
+      pushedAt: markPushed ? Date.now() : (prev.pushedAt || 0)
+    };
+  }
+
+  function formatAgoAr(ts) {
+    const diffSec = Math.max(0, Math.floor((Date.now() - (Number(ts) || 0)) / 1000));
+    if (diffSec < 60) return 'الآن';
+    const mins = Math.floor(diffSec / 60);
+    if (mins < 60) return `منذ ${mins} د`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `منذ ${hrs} س`;
+    return `منذ ${Math.floor(hrs / 24)} يوم`;
+  }
+
+  function getOnlineUsersList() {
+    const sessions = (state.settings && state.settings.activeSessions) ? state.settings.activeSessions : {};
+    const now = Date.now();
+    const ONLINE_WINDOW_MS = 5 * 60 * 1000; // 5 minutes
+    const knownRoles = ['admin', 'internal', 'external', ...getCustomEmployees().filter(e => e && e.active !== false).map(e => e.id)];
+    const allKeys = Array.from(new Set([...knownRoles, ...Object.keys(sessions)]));
+    return allKeys.map(rKey => {
+      const s = sessions[rKey];
+      const info = getRoleDisplayInfo(rKey);
+      const lastSeen = s ? (Number(s.lastSeen) || 0) : 0;
+      const isOnline = Boolean(s && s.online !== false && lastSeen > 0 && (now - lastSeen) <= ONLINE_WINDOW_MS);
+      return {
+        role: rKey,
+        name: (s && s.name) || info.name,
+        typeLabel: (s && s.typeLabel) || info.typeLabel,
+        username: (s && s.username) || info.username,
+        lastSeen,
+        isOnline
+      };
+    });
+  }
+
+  function updateOnlineUsersBadge() {
+    const pill = document.getElementById('onlineUsersPill');
+    const txt = document.getElementById('onlineUsersCountText');
+    if (!pill || !txt) return;
+    if (state.role !== 'admin') {
+      pill.classList.add('hidden');
+      return;
+    }
+    pill.classList.remove('hidden');
+    const list = getOnlineUsersList();
+    const onlineStaff = list.filter(u => u.isOnline && u.role !== 'admin').length;
+    const onlineTotal = list.filter(u => u.isOnline).length;
+    txt.textContent = onlineStaff > 0
+      ? `المتصلون (${onlineTotal} • ${onlineStaff} موظف/شريك)`
+      : `المتصلون (${onlineTotal})`;
+  }
+
+  function openOnlineUsersModal() {
+    if (state.role !== 'admin') return;
+    renderOnlineUsersModal();
+    const m = document.getElementById('onlineUsersModal');
+    if (m) m.classList.remove('hidden');
+  }
+
+  function closeOnlineUsersModal() {
+    const m = document.getElementById('onlineUsersModal');
+    if (m) m.classList.add('hidden');
+  }
+
+  function renderOnlineUsersModal() {
+    const body = document.getElementById('onlineUsersModalBody');
+    if (!body) return;
+    const list = getOnlineUsersList().sort((a, b) => {
+      if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
+      return (b.lastSeen || 0) - (a.lastSeen || 0);
+    });
+    const onlineCount = list.filter(u => u.isOnline).length;
+    body.innerHTML = `<div style="font-size:12.5px;font-weight:700;color:var(--primary);margin-bottom:10px;">إجمالي المتصلين حالياً: ${onlineCount} مستخدم</div>` +
+      list.map(u => {
+        const statusHtml = u.isOnline
+          ? `<span style="color:#34d399;font-size:12px;font-weight:700;">متصل • ${formatAgoAr(u.lastSeen)}</span>`
+          : (u.lastSeen > 0
+            ? `<span style="color:var(--muted);font-size:12px;">آخر ظهور ${formatAgoAr(u.lastSeen)}</span>`
+            : `<span style="color:var(--muted);font-size:12px;">لم يسجل دخول بعد</span>`);
+        return `<div class="online-user-row">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="${u.isOnline ? 'online-dot' : 'offline-dot'}"></span>
+            <div>
+              <div style="font-size:13.5px;font-weight:700;color:var(--text);">${escapeHtml(u.name)}</div>
+              <div style="font-size:11.5px;color:var(--muted);">${escapeHtml(u.typeLabel)}${u.username ? ' • @' + escapeHtml(u.username) : ''}</div>
+            </div>
+          </div>
+          <div>${statusHtml}</div>
+        </div>`;
+      }).join('');
+  }
+
+  setInterval(() => {
+    if (state.role && navigator.onLine && state.settings && state.settings.scriptUrl) {
+      touchMyPresence(false);
+      updateOnlineUsersBadge();
+      if (!state.isSyncing) syncWithCloud(false, false);
+    }
+  }, 60000);
+
   let _appDialogResolver = null;
   let _appDialogMode = 'confirm';
 
@@ -3666,7 +3809,9 @@
     localStorage.setItem('ps_active_tab', 'contracts');
     document.getElementById('loginScreen').classList.add('hidden');
     document.getElementById('mainApp').classList.remove('hidden');
+    touchMyPresence(false);
     applyRolePermissions('contracts');
+    updateOnlineUsersBadge();
     renderAll();
     try {
       history.replaceState({ psView: 'home' }, '', window.location.href);
@@ -3676,7 +3821,14 @@
   }
 
   function logout() {
+    if (state.role && state.settings.activeSessions && state.settings.activeSessions[state.role]) {
+      state.settings.activeSessions[state.role].online = false;
+      state.settings.activeSessions[state.role].lastSeen = Date.now();
+      persistLocal(true);
+      syncWithCloud(false, true);
+    }
     state.role = null;
+    updateOnlineUsersBadge();
     localStorage.removeItem('ps_active_role');
     localStorage.removeItem('ps_active_tab');
     document.getElementById('loginPinInput').value = '';
@@ -5954,6 +6106,23 @@
           }
           if (state.settings.darkMode) document.body.classList.add('dark');
         }
+        // Merge activeSessions by newest lastSeen per role
+        if (pullData.settings && pullData.settings.activeSessions && typeof pullData.settings.activeSessions === 'object') {
+          if (!state.settings.activeSessions || typeof state.settings.activeSessions !== 'object') {
+            state.settings.activeSessions = {};
+          }
+          Object.keys(pullData.settings.activeSessions).forEach(rKey => {
+            const remoteS = pullData.settings.activeSessions[rKey];
+            const localS = state.settings.activeSessions[rKey];
+            if (!remoteS) return;
+            if (!localS || (Number(remoteS.lastSeen) || 0) > (Number(localS.lastSeen) || 0)) {
+              state.settings.activeSessions[rKey] = remoteS;
+            }
+          });
+        }
+        // Refresh active user's own heartbeat
+        if (state.role) touchMyPresence(false);
+        updateOnlineUsersBadge();
         // Always refresh role UI permissions after pulling latest settings from cloud
         populateLoginAccountsSelect();
         if (state.role) {
@@ -5971,8 +6140,11 @@
         }
       }
 
-      if (shouldPush) {
-        statusEl.textContent = 'جاري رفع الصور والتعديلات...';
+      const mySess = (state.role && state.settings.activeSessions) ? state.settings.activeSessions[state.role] : null;
+      const needPresencePush = Boolean(state.role && (!mySess || !mySess.online || (Date.now() - (Number(mySess.pushedAt) || 0) > 90000)));
+      if (shouldPush || needPresencePush) {
+        if (state.role) touchMyPresence(true);
+        if (shouldPush) statusEl.textContent = 'جاري رفع الصور والتعديلات...';
         await uploadInlinePhotosFirst(url);
 
         const pushRes = await fetch(url, {
@@ -6005,7 +6177,10 @@
         if (pinInp && pinInp.value) onPinAutoLoginInput(pinInp.value);
       }
       if (state.role) renderAll();
-      statusEl.textContent = `تمت المزامنة (${state.contracts.length} عقد) ✓`;
+      updateOnlineUsersBadge();
+      statusEl.textContent = (state.role === 'admin')
+        ? `تمت المزامنة (${state.contracts.length} عقد) ✓`
+        : 'تمت المزامنة ✓';
       if (manual) showToast(shouldPush ? '✅ تم رفع التعديلات ومزامنة جميع الأجهزة' : '🔄 تم تحديث البيانات من السحابة');
     } catch (e) {
       statusEl.textContent = state.pendingSync
@@ -10848,6 +11023,22 @@
     syncWithCloud(false, state.pendingSync);
   })();
 </script>
+<!-- Active / Online Users Modal (Admin Only) -->
+<div id="onlineUsersModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeOnlineUsersModal()">
+  <div class="card" style="max-width:480px;width:92%;margin:0;padding:20px;max-height:85vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div style="font-size:15px;font-weight:800;color:var(--text);">👥 المستخدمون النشطون على التطبيق</div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeOnlineUsersModal()" style="padding:3px 9px;">✕</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">يُحسب المستخدم متصلاً إذا كان فاتحاً التطبيق خلال آخر 5 دقائق.</div>
+    <div id="onlineUsersModalBody"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="syncWithCloud(true, state.pendingSync).then(()=>renderOnlineUsersModal())">🔄 تحديث الحالة الآن</button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="closeOnlineUsersModal()">إغلاق</button>
+    </div>
+  </div>
+</div>
+
 <!-- In-App Confirm & Prompt Modal (replaces native confirm/prompt for PWA & Mobile) -->
 <div id="appDialogModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeAppDialog(false)">
   <div id="appDialogBox" class="card" style="margin:0;padding:20px;">
