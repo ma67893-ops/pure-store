@@ -87,6 +87,11 @@
     .profit-bar-net { width: 8px; border-radius: 4px 4px 0 0; background: var(--accent); transition: height .3s; min-height: 2px; }
     .profit-bar-lbl { font-size: 10px; color: var(--muted); font-weight: 700; white-space: nowrap; }
     .notif-active-btn { border-color: rgba(16,185,129,0.5) !important; background: rgba(16,185,129,0.14) !important; color: #34d399 !important; }
+    .var-chip { display:inline-flex; align-items:center; gap:4px; padding:4px 9px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer; background:rgba(14,165,233,0.12); color:#38bdf8; border:1px solid rgba(14,165,233,0.35); transition:background .15s; }
+    .var-chip:hover { background:rgba(14,165,233,0.24); }
+    .overdue-wa-row { border:1px solid var(--border); border-radius:12px; padding:12px; background:var(--bg); margin-bottom:10px; }
+    .overdue-wa-preview { font-size:12px; color:var(--muted); background:rgba(15,23,42,0.5); border:1px dashed var(--border); border-radius:8px; padding:8px 10px; margin:8px 0; white-space:pre-line; line-height:1.55; }
+
 
 
   </style>
@@ -1483,6 +1488,19 @@
 
     <!-- TAB 1: Contracts List & Collection -->
     <div id="tab-contracts" class="tab-view">
+      <div id="autoOverdueWaBanner" class="card hidden" style="border-color:rgba(239,68,68,0.5);background:rgba(239,68,68,0.09);padding:12px 16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:13.5px;font-weight:800;color:#f87171;">⚠️ تنبيه تحصيل: <span id="autoOverdueWaBannerText">يوجد عملاء متأخرون بحاجة لرسالة تحذير واتساب</span></div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">اضغط لفتح قائمة الإرسال المنظمة بالصيغة التحذيرية المعتمدة من الإدارة.</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-danger btn-sm" onclick="openOverdueWaQueueModal()">🚀 فتح وإرسال التحذيرات</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('autoOverdueWaBanner').classList.add('hidden')">إخفاء</button>
+          </div>
+        </div>
+      </div>
+
       <div id="externalNoticeBanner" class="card hidden" style="border-color:var(--primary);background:rgba(14,165,233,0.08);">
         <div style="font-size:14px;font-weight:700;color:var(--primary);">📋 قائمة التحصيل المُسندة إليك</div>
         <div style="font-size:12px;color:var(--muted);margin-top:3px;">تظهر هنا فقط مجموعة العملاء التي حددتها لك الإدارة للتحصيل.</div>
@@ -1518,6 +1536,10 @@
             <button type="button" id="kpiOverduePill" class="kpi-mini-pill overdue" onclick="setContractFilter('overdue', document.getElementById('filterOverduePill'))" title="اضغط لعرض المتأخرين فقط">
               <span>⚠️ المتأخرين اليوم:</span>
               <span id="kpiOverdueText" class="kpi-num">0 عميل • 0 ج.م</span>
+            </button>
+            <button type="button" id="openOverdueWaBtn" class="kpi-mini-pill" style="border-color:rgba(37,211,102,0.45);background:rgba(37,211,102,0.12);color:#4ade80;" onclick="openOverdueWaQueueModal()" title="إرسال رسائل تحذير واتساب للمتأخرين">
+              <span>💬 تحذير المتأخرين</span>
+              <span id="overdueWaQueueCount" class="kpi-num">(0)</span>
             </button>
           </div>
         </div>
@@ -3105,6 +3127,70 @@
         </div>
 
         <button class="btn btn-primary" onclick="saveSettings()"><svg class="svg-ic"><use href="#ic-save"></use></svg><span>حفظ الإعدادات والمزامنة</span></button>
+      </div>
+
+      <div class="card" style="border-right:4px solid #ef4444;margin-top:16px;">
+        <div class="card-title" style="flex-wrap:wrap;gap:8px;">
+          <span class="title-with-ic">
+            <span class="title-ic-badge" style="background:rgba(239,68,68,0.15);color:#f87171;"><svg class="svg-ic"><use href="#ic-whatsapp"></use></svg></span>
+            <span>⚠️ الرسائل التحذيرية التلقائية للمتأخرين (واتساب)</span>
+          </span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="openOverdueWaQueueModal()">📋 فتح قائمة الإرسال الآن</button>
+        </div>
+
+        <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:12px;padding:10px 12px;background:var(--bg);border-radius:10px;border:1px solid var(--border);">
+          <label style="display:flex;align-items:center;gap:8px;margin:0;cursor:pointer;font-weight:700;font-size:13px;">
+            <input type="checkbox" id="autoOverdueWaEnabledCheck" style="width:18px;height:18px;margin:0;" />
+            <span>تفعيل التنبيه التلقائي للمتأخرين عند فتح التطبيق</span>
+          </label>
+          <div style="display:flex;align-items:center;gap:6px;margin-right:auto;">
+            <label style="margin:0;font-size:12px;color:var(--muted);">إعادة التحذير للعميل كل:</label>
+            <input type="number" id="overdueWaCooldownInput" min="1" max="30" value="3" style="width:68px;margin:0;padding:5px 8px;text-align:center;" />
+            <span style="font-size:12px;color:var(--muted);">يوم</span>
+          </div>
+        </div>
+
+        <label style="font-size:13px;font-weight:700;">صيغة الرسالة التحذيرية عند التأخر عن السداد:</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <button type="button" class="var-chip" onclick="insertOverdueVar('{clientName}')">+ اسم العميل</button>
+          <button type="button" class="var-chip" onclick="insertOverdueVar('{products}')">+ الأجهزة</button>
+          <button type="button" class="var-chip" onclick="insertOverdueVar('{instAmount}')">+ قيمة القسط</button>
+          <button type="button" class="var-chip" onclick="insertOverdueVar('{overdueAmount}')">+ المبلغ المتأخر</button>
+          <button type="button" class="var-chip" onclick="insertOverdueVar('{remaining}')">+ إجمالي المتبقي</button>
+          <button type="button" class="var-chip" onclick="insertOverdueVar('{remainingCount}')">+ الأقساط المتبقية</button>
+          <button type="button" class="var-chip" onclick="insertOverdueVar('{portalUrl}')">+ رابط العميل</button>
+        </div>
+        <textarea id="overdueWarningTemplateInput" rows="5" oninput="updateOverdueTemplatePreview()" placeholder="اكتب صيغة الرسالة التحذيرية هنا..."></textarea>
+
+        <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;">معاينة الرسالة كما ستصل للعميل:</div>
+        <div id="overdueTemplatePreviewBox" class="overdue-wa-preview"></div>
+
+        <div style="background:rgba(16,185,129,0.07);border:1px dashed rgba(16,185,129,0.4);border-radius:10px;padding:12px;margin:10px 0;">
+          <div style="font-size:13px;font-weight:800;color:#34d399;margin-bottom:6px;">🤖 الإرسال التلقائي الكامل بدون تدخل (عبر WhatsApp API / Webhook)</div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;line-height:1.6;">
+            لإرسال الرسائل تلقائياً في الخلفية دون فتح شات واتساب أو الضغط على إرسال، أدخل رابط بوابة الواتساب (مثل UltraMsg أو Green-API أو Make / n8n):
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;cursor:pointer;font-size:12.5px;font-weight:700;">
+            <input type="checkbox" id="autoOverdueWaSilentApiCheck" style="width:17px;height:17px;margin:0;" />
+            <span>تفعيل الإرسال التلقائي في الخلفية فور فتح التطبيق</span>
+          </label>
+          <div class="row-2">
+            <div>
+              <label style="font-size:12px;">رابط البوابة (Webhook / API URL)</label>
+              <input type="url" id="waApiWebhookUrlInput" placeholder="https://api.ultramsg.com/... أو رابط Webhook" style="margin-bottom:6px;" />
+            </div>
+            <div>
+              <label style="font-size:12px;">مفتاح / توكن البوابة (اختياري)</label>
+              <input type="text" id="waApiTokenInput" placeholder="Token / API Key (إن وجد)" style="margin-bottom:6px;" />
+            </div>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="testSilentWaApi()" style="margin-top:4px;">🧪 اختبار الإرسال التلقائي على رقم المحل</button>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="saveSettings()">💾 حفظ صيغة التحذير والإعدادات</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="resetDefaultOverdueTemplate()">↺ استعادة الصيغة الافتراضية</button>
+        </div>
       </div>
 
       <div class="card" style="border-right:4px solid #10b981;margin-top:16px;">
@@ -4721,6 +4807,7 @@
     const kpiOverText = document.getElementById('kpiOverdueText');
     if (kpiDueText) kpiDueText.textContent = `${dueCount} عميل • ${Math.round(dueSum).toLocaleString()} ج.م`;
     if (kpiOverText) kpiOverText.textContent = `${overCount} عميل • ${Math.round(overSum).toLocaleString()} ج.م`;
+    updateOverdueWaQueueIndicators(visibleBase);
 
     let list = visibleBase.filter(c => {
       if (q) {
@@ -5199,6 +5286,258 @@
     openWhatsApp(c.clientPhone1, msg);
   }
 
+  const DEFAULT_OVERDUE_WARNING_TEMPLATE =
+    'تنبيه هام من Pure Store ⚠️\n' +
+    'مرحباً أ/ {clientName}،\n' +
+    'نحيطكم علماً بتأخر سداد قسط ({products}) بقيمة {instAmount} ج.م.\n' +
+    '• المبلغ المتأخر حالياً: {overdueAmount} ج.م\n' +
+    '• إجمالي المتبقي: {remaining} ج.م ({remainingCount} قسط)\n' +
+    'يرجى سرعة السداد لتجنب أي إجراءات أو غرامات تأخير.\n' +
+    'لمتابعة حسابك: {portalUrl}';
+
+  function getOverdueWarningTemplate() {
+    const saved = state.settings && state.settings.overdueWarningTemplate;
+    return (saved && String(saved).trim()) ? String(saved) : DEFAULT_OVERDUE_WARNING_TEMPLATE;
+  }
+
+  function formatOverdueWarningMessage(c, tplOverride = null) {
+    const tpl = tplOverride !== null ? tplOverride : getOverdueWarningTemplate();
+    const st = getInstallmentStats(c);
+    const prodNames = (c.products || []).map(p => p.name).join(' + ') || 'الأجهزة';
+    const overdueAmt = getContractOverdueAmount(c);
+    return tpl
+      .replace(/\{clientName\}/g, c.clientName || 'العميل')
+      .replace(/\{products\}/g, prodNames)
+      .replace(/\{instAmount\}/g, Number(st.instAmt || 0).toLocaleString())
+      .replace(/\{overdueAmount\}/g, Number(overdueAmt || 0).toLocaleString())
+      .replace(/\{remaining\}/g, Number(st.remaining || 0).toLocaleString())
+      .replace(/\{remainingCount\}/g, String(st.remainingCount || 0))
+      .replace(/\{portalUrl\}/g, getPortalUrl());
+  }
+
+  function insertOverdueVar(token) {
+    const ta = document.getElementById('overdueWarningTemplateInput');
+    if (!ta) return;
+    const start = ta.selectionStart || ta.value.length;
+    const end = ta.selectionEnd || ta.value.length;
+    ta.value = ta.value.slice(0, start) + token + ta.value.slice(end);
+    ta.focus();
+    ta.selectionStart = ta.selectionEnd = start + token.length;
+    updateOverdueTemplatePreview();
+  }
+
+  function resetDefaultOverdueTemplate() {
+    const ta = document.getElementById('overdueWarningTemplateInput');
+    if (!ta) return;
+    ta.value = DEFAULT_OVERDUE_WARNING_TEMPLATE;
+    updateOverdueTemplatePreview();
+    showToast('↺ تم استعادة الصيغة الافتراضية (اضغط حفظ لتثبيتها)');
+  }
+
+  function updateOverdueTemplatePreview() {
+    const box = document.getElementById('overdueTemplatePreviewBox');
+    const ta = document.getElementById('overdueWarningTemplateInput');
+    if (!box || !ta) return;
+    const sample = (state.contracts || []).find(c => isContractOverdue(c)) || {
+      clientName: 'أحمد محمد',
+      products: [{ name: 'موبايل أوبو' }],
+      installmentsCount: 10,
+      installmentAmount: 500,
+      remainingAmount: 3500,
+      firstInstallmentDate: '2026-01-01',
+      schedule: 'monthly',
+      payments: []
+    };
+    box.textContent = formatOverdueWarningMessage(sample, ta.value || DEFAULT_OVERDUE_WARNING_TEMPLATE);
+  }
+
+  function getOverdueWaDueContracts(baseList = null) {
+    const list = baseList || (state.contracts || []);
+    const cooldownDays = Math.max(1, Number(state.settings && state.settings.overdueWaCooldownDays) || 3);
+    const cooldownMs = cooldownDays * 24 * 60 * 60 * 1000;
+    const sentLog = (state.settings && state.settings.overdueWaSentLog) ? state.settings.overdueWaSentLog : {};
+    const now = Date.now();
+    return list.filter(c => isContractOverdue(c)).map(c => {
+      const lastTs = Number(sentLog[c.id]) || 0;
+      const needsWarning = !lastTs || (now - lastTs) >= cooldownMs;
+      return { contract: c, lastTs, needsWarning };
+    });
+  }
+
+  let _silentWaRunning = false;
+
+  async function dispatchSilentWaMessage(phone, text, meta = {}) {
+    const apiUrl = (state.settings && state.settings.waApiWebhookUrl) ? state.settings.waApiWebhookUrl.trim() : '';
+    if (!apiUrl) return { ok: false, error: 'لم يتم إدخال رابط البوابة' };
+    let clean = String(phone || '').replace(/\D/g, '');
+    if (clean.startsWith('0')) clean = '2' + clean;
+    if (!clean) return { ok: false, error: 'رقم الهاتف غير صالح' };
+    const token = (state.settings && state.settings.waApiToken) ? state.settings.waApiToken.trim() : '';
+    try {
+      const payload = {
+        to: clean,
+        phone: clean,
+        chatId: clean + '@c.us',
+        body: text,
+        message: text,
+        token: token,
+        clientName: meta.clientName || '',
+        contractId: meta.contractId || '',
+        overdueAmount: meta.overdueAmount || 0
+      };
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      const res = await fetch(apiUrl, { method: 'POST', headers, body: JSON.stringify(payload) });
+      return { ok: res.ok, status: res.status };
+    } catch (e) {
+      return { ok: false, error: e.message || 'خطأ في الاتصال بالبوابة' };
+    }
+  }
+
+  async function testSilentWaApi() {
+    const urlInp = document.getElementById('waApiWebhookUrlInput');
+    const tokInp = document.getElementById('waApiTokenInput');
+    if (urlInp) state.settings.waApiWebhookUrl = urlInp.value.trim();
+    if (tokInp) state.settings.waApiToken = tokInp.value.trim();
+    const storePhone = (state.settings && state.settings.storePhone) || '01064343259';
+    showToast('⏳ جاري اختبار الإرسال التلقائي...');
+    const res = await dispatchSilentWaMessage(storePhone, '🧪 رسالة اختبار من نظام Pure Store: تم ربط الإرسال التلقائي بنجاح!', { clientName: 'اختبار النظام' });
+    if (res.ok) {
+      showToast('✅ تم إرسال رسالة الاختبار بنجاح!');
+    } else {
+      showToast('⚠️ تعذر الإرسال: ' + (res.error || ('كود ' + res.status)));
+    }
+  }
+
+  async function autoRunSilentOverdueWa() {
+    if (_silentWaRunning || state.role !== 'admin') return;
+    if (!state.settings || !state.settings.autoOverdueWaSilentApi || !state.settings.waApiWebhookUrl) return;
+    const dueItems = getOverdueWaDueContracts().filter(x => x.needsWarning);
+    if (dueItems.length === 0) return;
+    _silentWaRunning = true;
+    let sentCount = 0;
+    try {
+      if (!state.settings.overdueWaSentLog || typeof state.settings.overdueWaSentLog !== 'object') {
+        state.settings.overdueWaSentLog = {};
+      }
+      for (const item of dueItems) {
+        const c = item.contract;
+        const msg = formatOverdueWarningMessage(c);
+        const res = await dispatchSilentWaMessage(c.clientPhone1, msg, {
+          clientName: c.clientName,
+          contractId: c.id,
+          overdueAmount: getContractOverdueAmount(c)
+        });
+        if (res.ok) {
+          state.settings.overdueWaSentLog[c.id] = Date.now();
+          logActivity('whatsapp_warning', `إرسال تحذير تلقائي (API): ${c.clientName}`, `المبلغ المتأخر: ${getContractOverdueAmount(c).toLocaleString()} ج.م`, 0, c.clientName, c.id);
+          sentCount++;
+        }
+      }
+      if (sentCount > 0) {
+        persistLocal(true);
+        syncWithCloud(false, true);
+        renderContracts();
+        showToast(`🤖 تم إرسال ${sentCount} رسالة تحذير واتساب تلقائياً في الخلفية`);
+      }
+    } finally {
+      _silentWaRunning = false;
+    }
+  }
+
+  function updateOverdueWaQueueIndicators(visibleBase) {
+    const items = getOverdueWaDueContracts(visibleBase);
+    const dueCount = items.filter(x => x.needsWarning).length;
+    const cntEl = document.getElementById('overdueWaQueueCount');
+    if (cntEl) cntEl.textContent = `(${dueCount})`;
+    const banner = document.getElementById('autoOverdueWaBanner');
+    const bannerTxt = document.getElementById('autoOverdueWaBannerText');
+    const autoOn = state.settings && state.settings.autoOverdueWaEnabled !== false;
+    if (banner) {
+      const showBanner = Boolean(state.role && autoOn && dueCount > 0);
+      banner.classList.toggle('hidden', !showBanner);
+      if (bannerTxt && dueCount > 0) {
+        bannerTxt.textContent = `يوجد ${dueCount} عميل متأخر عن السداد بحاجة لإرسال رسالة تحذير واتساب`;
+      }
+    }
+  }
+
+  function openOverdueWaQueueModal() {
+    renderOverdueWaQueueModal();
+    const m = document.getElementById('overdueWaQueueModal');
+    if (m) m.classList.remove('hidden');
+  }
+
+  function closeOverdueWaQueueModal() {
+    const m = document.getElementById('overdueWaQueueModal');
+    if (m) m.classList.add('hidden');
+  }
+
+  function markOverdueWaSent(contractId, openChat = false) {
+    const c = (state.contracts || []).find(x => x.id === contractId);
+    if (!c) return;
+    if (!state.settings.overdueWaSentLog || typeof state.settings.overdueWaSentLog !== 'object') {
+      state.settings.overdueWaSentLog = {};
+    }
+    state.settings.overdueWaSentLog[c.id] = Date.now();
+    if (openChat) {
+      const msg = formatOverdueWarningMessage(c);
+      openWhatsApp(c.clientPhone1, msg);
+    }
+    logActivity('whatsapp_warning', `إرسال تحذير تأخير واتساب: ${c.clientName}`, `المبلغ المتأخر: ${getContractOverdueAmount(c).toLocaleString()} ج.م`, 0, c.clientName, c.id);
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderContracts();
+    renderOverdueWaQueueModal();
+  }
+
+  function sendNextOverdueWa() {
+    const items = getOverdueWaDueContracts();
+    const nextItem = items.find(x => x.needsWarning);
+    if (!nextItem) return showToast('✅ تم إرسال التحذيرات لجميع العملاء المتأخرين المستحقين!');
+    markOverdueWaSent(nextItem.contract.id, true);
+  }
+
+  function renderOverdueWaQueueModal() {
+    const body = document.getElementById('overdueWaQueueBody');
+    const stats = document.getElementById('overdueWaQueueStats');
+    const nextBtn = document.getElementById('sendNextOverdueWaBtn');
+    if (!body) return;
+    const items = getOverdueWaDueContracts().sort((a, b) => (a.needsWarning === b.needsWarning ? 0 : (a.needsWarning ? -1 : 1)));
+    const dueCount = items.filter(x => x.needsWarning).length;
+    const cooldownDays = Math.max(1, Number(state.settings && state.settings.overdueWaCooldownDays) || 3);
+    if (stats) {
+      stats.textContent = `إجمالي المتأخرين: ${items.length} | بانتظار التحذير: ${dueCount} | تم تحذيرهم خلال آخر ${cooldownDays} يوم: ${items.length - dueCount}`;
+    }
+    if (nextBtn) {
+      nextBtn.disabled = dueCount === 0;
+      nextBtn.style.opacity = dueCount === 0 ? '0.5' : '1';
+    }
+    if (items.length === 0) {
+      body.innerHTML = `<div style="text-align:center;color:var(--muted);padding:24px;">🎉 لا يوجد عملاء متأخرون عن السداد حالياً.</div>`;
+      return;
+    }
+    body.innerHTML = items.map(({ contract: c, lastTs, needsWarning }) => {
+      const overdueAmt = getContractOverdueAmount(c);
+      const msg = formatOverdueWarningMessage(c);
+      const lastLabel = lastTs ? `آخر تحذير: ${formatAgoAr(lastTs)}` : 'لم يُرسل تحذير بعد';
+      return `<div class="overdue-wa-row" style="${needsWarning ? 'border-color:rgba(239,68,68,0.45);' : 'opacity:0.75;'}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:14px;font-weight:800;color:var(--text);">${escapeHtml(c.clientName)} <span style="font-size:12px;color:var(--muted);font-weight:600;">(${escapeHtml(c.clientPhone1 || '')})</span></div>
+            <div style="font-size:12px;color:#f87171;font-weight:700;">المتأخر: ${overdueAmt.toLocaleString()} ج.م • <span style="color:var(--muted);font-weight:600;">${lastLabel}</span></div>
+          </div>
+          <span class="badge ${needsWarning ? 'badge-late' : 'badge-ok'}">${needsWarning ? 'بانتظار الإرسال' : 'تم الإرسال مؤخراً'}</span>
+        </div>
+        <div class="overdue-wa-preview">${escapeHtml(msg)}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-whatsapp btn-sm" onclick="markOverdueWaSent('${c.id}', true)">💬 إرسال واتساب الآن</button>
+          ${needsWarning ? `<button type="button" class="btn btn-outline btn-sm" onclick="markOverdueWaSent('${c.id}', false)">✓ تحديد كمُرسَل</button>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
   function openWhatsApp(phone, text) {
     let clean = (phone || '').replace(/\D/g, '');
     if (clean.startsWith('0')) clean = '2' + clean;
@@ -5466,6 +5805,19 @@
     if (document.getElementById('userInternalInput')) document.getElementById('userInternalInput').value = state.settings.internalUsername || 'internal';
     if (document.getElementById('userExternalInput')) document.getElementById('userExternalInput').value = state.settings.externalUsername || 'external';
     document.getElementById('pinInternalInput').value = state.settings.internalPin || '1234';
+    const autoChk = document.getElementById('autoOverdueWaEnabledCheck');
+    const coolInp = document.getElementById('overdueWaCooldownInput');
+    const tplInp = document.getElementById('overdueWarningTemplateInput');
+    if (autoChk) autoChk.checked = state.settings.autoOverdueWaEnabled !== false;
+    if (coolInp) coolInp.value = Number(state.settings.overdueWaCooldownDays) || 3;
+    if (tplInp) tplInp.value = getOverdueWarningTemplate();
+    const silentChk = document.getElementById('autoOverdueWaSilentApiCheck');
+    const urlInp = document.getElementById('waApiWebhookUrlInput');
+    const tokInp = document.getElementById('waApiTokenInput');
+    if (silentChk) silentChk.checked = !!(state.settings && state.settings.autoOverdueWaSilentApi);
+    if (urlInp) urlInp.value = (state.settings && state.settings.waApiWebhookUrl) || '';
+    if (tokInp) tokInp.value = (state.settings && state.settings.waApiToken) || '';
+    updateOverdueTemplatePreview();
     document.getElementById('pinExternalInput').value = state.settings.externalPin || '1234';
 
     const intP = getRolePermissions('internal');
@@ -6075,6 +6427,24 @@
     state.settings.externalPin = document.getElementById('pinExternalInput').value.trim() || '1234';
     const newAdminPin = document.getElementById('pinAdminNewInput').value.trim();
     if (newAdminPin) state.settings.adminPin = newAdminPin;
+    if (document.getElementById('autoOverdueWaEnabledCheck')) {
+      state.settings.autoOverdueWaEnabled = !!document.getElementById('autoOverdueWaEnabledCheck').checked;
+    }
+    if (document.getElementById('overdueWaCooldownInput')) {
+      state.settings.overdueWaCooldownDays = Math.max(1, parseInt(document.getElementById('overdueWaCooldownInput').value, 10) || 3);
+    }
+    if (document.getElementById('overdueWarningTemplateInput')) {
+      state.settings.overdueWarningTemplate = document.getElementById('overdueWarningTemplateInput').value.trim() || DEFAULT_OVERDUE_WARNING_TEMPLATE;
+    }
+    if (document.getElementById('autoOverdueWaSilentApiCheck')) {
+      state.settings.autoOverdueWaSilentApi = !!document.getElementById('autoOverdueWaSilentApiCheck').checked;
+    }
+    if (document.getElementById('waApiWebhookUrlInput')) {
+      state.settings.waApiWebhookUrl = document.getElementById('waApiWebhookUrlInput').value.trim();
+    }
+    if (document.getElementById('waApiTokenInput')) {
+      state.settings.waApiToken = document.getElementById('waApiTokenInput').value.trim();
+    }
     document.getElementById('pinAdminNewInput').value = '';
 
     persistLocal(true);
@@ -6373,6 +6743,7 @@
         if (pinInp && pinInp.value) onPinAutoLoginInput(pinInp.value);
       }
       processNewEventNotifications();
+      autoRunSilentOverdueWa();
       if (state.role) renderAll();
       updateOnlineUsersBadge();
       statusEl.textContent = (state.role === 'admin')
@@ -11324,6 +11695,22 @@
     syncWithCloud(false, state.pendingSync);
   })();
 </script>
+<!-- Overdue WhatsApp Warning Dispatch Queue Modal -->
+<div id="overdueWaQueueModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeOverdueWaQueueModal()">
+  <div class="card" style="max-width:620px;width:94%;margin:0;padding:20px;max-height:88vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;">
+      <div style="font-size:15.5px;font-weight:800;color:var(--text);">⚠️ مركز إرسال تحذيرات المتأخرين (واتساب)</div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeOverdueWaQueueModal()" style="padding:3px 9px;">✕</button>
+    </div>
+    <div id="overdueWaQueueStats" style="font-size:12.5px;color:var(--muted);margin-bottom:12px;"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+      <button type="button" id="sendNextOverdueWaBtn" class="btn btn-whatsapp btn-sm" onclick="sendNextOverdueWa()">⚡ إرسال للعميل التالي في القائمة</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="renderOverdueWaQueueModal()">🔄 تحديث القائمة</button>
+    </div>
+    <div id="overdueWaQueueBody"></div>
+  </div>
+</div>
+
 <!-- Active / Online Users Modal (Admin Only) -->
 <div id="onlineUsersModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeOnlineUsersModal()">
   <div class="card" style="max-width:480px;width:92%;margin:0;padding:20px;max-height:85vh;overflow-y:auto;">
