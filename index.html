@@ -1461,8 +1461,8 @@
       <button id="incomingAlertPill" class="pending-sync-pill hidden" style="background:rgba(139,92,246,0.16);color:#8b5cf6;border-color:rgba(139,92,246,0.45);" onclick="switchTab('incoming', document.querySelector('.nav-item[data-tab=\'incoming\']'))" title="تحويلات إلكترونية واردة بانتظار الاعتماد">
         <svg class="svg-ic svg-ic-sm"><use href="#ic-inbox"></use></svg><span id="incomingAlertPillText">0 تحويل وارد</span>
       </button>
-      <button id="undoActionBtn" class="icon-btn hidden" onclick="undoLastAction()" title="تراجع عن آخر عملية (حتى 15 خطوة)" style="border-color:rgba(245,158,11,0.45);color:var(--warning);">
-        <svg class="svg-ic svg-ic-sm"><use href="#ic-refresh"></use></svg><span class="hide-xs">تراجع (<span id="undoCountBadge">0</span>)</span>
+      <button id="undoActionBtn" class="icon-btn" onclick="undoLastAction()" title="تراجع عن آخر عملية" style="border-color:rgba(245,158,11,0.55);background:rgba(245,158,11,0.14);color:#fbbf24;">
+        <svg class="svg-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;"><path d="M9 14L4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"></path></svg><span class="hide-xs">تراجع</span>
       </button>
       <button id="pendingSyncBadge" class="pending-sync-pill hidden" onclick="syncWithCloud(true, true)" title="اضغط لرفع التعديلات المعلقة الآن"><svg class="svg-ic svg-ic-sm"><use href="#ic-refresh"></use></svg><span>بانتظار الرفع</span></button>
       <button id="onlineUsersPill" class="online-pill hidden" onclick="openOnlineUsersModal()" title="عرض الموظفين والشركاء المتصلين بالتطبيق الآن">
@@ -4469,6 +4469,7 @@
       soldBy: state.role
     };
 
+    pushUndoSnapshot('فاتورة بيع كاش');
     state.cashSales = state.cashSales || [];
     state.cashSales.unshift(saleRecord);
 
@@ -4595,6 +4596,7 @@
       name,
       contractId
     );
+    pushUndoSnapshot(`عقد تقسيط جديد: ${name}`);
     state.contracts.unshift(contract);
     persistLocal(true);
     syncWithCloud(false, true);
@@ -4869,6 +4871,7 @@
     if (!amount || amount <= 0) return showToast('⚠️ يرجى إدخال مبلغ صحيح أكبر من صفر');
     if (amount > c.remainingAmount) return showToast(`⚠️ المبلغ المدخل أكبر من إجمالي المتبقي (${c.remainingAmount} ج.م)`);
 
+    pushUndoSnapshot(`تحصيل دفعة من: ${c.clientName} (${amount} ج.م)`);
     const nowTimeStr = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true });
     c.payments = c.payments || [];
     c.payments.push({
@@ -5777,6 +5780,7 @@
       ? `تحويل وارد من رقم ${payerClean}${tr.refNum ? ' - مرجع ' + tr.refNum : ''}`
       : (tr.refNum ? `تحويل وارد مرجع ${tr.refNum}` : 'تحويل وارد معتمد');
 
+    pushUndoSnapshot(`اعتماد تحويل وارد: ${c.clientName} (${amount} ج.م)`);
     c.payments = c.payments || [];
     c.payments.push({
       id: 'P_' + Date.now(),
@@ -7792,6 +7796,7 @@
       soldBy: state.role
     };
 
+    pushUndoSnapshot('فاتورة بيع كاش');
     state.cashSales = state.cashSales || [];
     state.cashSales.unshift(saleRecord);
 
@@ -8630,6 +8635,7 @@
       return showToast('⚠️ اختر صنفاً بديلاً واحداً على الأقل من المخزن لإتمام الاستبدال');
     }
 
+    pushUndoSnapshot(isExchange ? 'عملية استبدال' : 'عملية مرتجع');
     const now = new Date();
     const nowTime = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true });
     const methodLabel = getPayMethodLabel(payMethod);
@@ -9270,24 +9276,31 @@
       settings: JSON.parse(JSON.stringify(state.settings || {}))
     };
     stack.unshift(snapshot);
-    if (stack.length > 15) stack.length = 15;
-    try { localStorage.setItem('ps_undo_history', JSON.stringify(stack)); } catch (e) {}
+    while (stack.length > 0) {
+      try {
+        localStorage.setItem('ps_undo_history', JSON.stringify(stack));
+        break;
+      } catch (e) {
+        if (stack.length <= 1) break;
+        stack.pop();
+      }
+    }
     updateUndoButtonUI();
   }
 
   function updateUndoButtonUI() {
     const btn = document.getElementById('undoActionBtn');
-    const badge = document.getElementById('undoCountBadge');
     const stack = getUndoStack();
-    if (btn && badge) {
-      btn.classList.toggle('hidden', stack.length === 0);
-      badge.textContent = String(stack.length);
+    if (btn) {
+      btn.classList.remove('hidden');
+      btn.style.opacity = '1';
+      btn.title = stack.length === 0 ? 'لا توجد عمليات للتراجع عنها حالياً' : 'تراجع عن آخر عملية';
     }
   }
 
   function undoLastAction() {
     const stack = getUndoStack();
-    if (stack.length === 0) return showToast('لا توجد عمليات للتراجع عنها');
+    if (stack.length === 0) return showToast('ℹ️ لا توجد عمليات مسجلة للتراجع عنها حالياً');
     const snap = stack.shift();
     state.contracts = snap.contracts || [];
     state.products = snap.products || [];
