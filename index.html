@@ -5189,6 +5189,61 @@
     showToast('✅ تم حفظ التعديلات على بيانات العقد');
   }
 
+  let aecProductsDraft = [];
+
+  function renderAdminEditProducts() {
+    const wrap = document.getElementById('aecProductsList');
+    if (!wrap) return;
+    if (!aecProductsDraft.length) {
+      wrap.innerHTML = '<div style="font-size:12px;color:var(--muted);">لا توجد منتجات مسجلة — اضغط «+ إضافة منتج» لإضافة جهاز.</div>';
+      return;
+    }
+    wrap.innerHTML = aecProductsDraft.map((p, idx) => `
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px;">
+        <div style="flex:2 1 150px;">
+          <label style="font-size:11px;margin-bottom:2px;">اسم المنتج</label>
+          <input type="text" value="${escapeHtml(p.name || '')}" oninput="onAdminEditProductChange(${idx}, 'name', this.value)" placeholder="اسم الجهاز أو الصنف" style="margin-bottom:0;" />
+        </div>
+        <div style="flex:1.3 1 120px;">
+          <label style="font-size:11px;margin-bottom:2px;">السيريال / IMEI</label>
+          <input type="text" value="${escapeHtml(p.serial || '')}" oninput="onAdminEditProductChange(${idx}, 'serial', this.value)" placeholder="اختياري" style="margin-bottom:0;" />
+        </div>
+        <div style="flex:1 1 95px;">
+          <label style="font-size:11px;margin-bottom:2px;">سعر الكاش</label>
+          <input type="number" inputmode="decimal" value="${Number(p.price) || 0}" oninput="onAdminEditProductChange(${idx}, 'price', this.value)" style="margin-bottom:0;" />
+        </div>
+        <button type="button" class="btn btn-danger btn-sm" onclick="removeAdminEditProductRow(${idx})" title="حذف المنتج" style="padding:7px 10px;height:38px;">🗑️</button>
+      </div>
+    `).join('');
+  }
+
+  function onAdminEditProductChange(idx, field, val) {
+    if (!aecProductsDraft[idx]) return;
+    if (field === 'price') {
+      aecProductsDraft[idx].price = Math.max(0, parseFloat(val) || 0);
+      const sum = aecProductsDraft.reduce((s, item) => s + (Number(item.price) || 0), 0);
+      document.getElementById('aecCashTotal').value = sum;
+      recalcAdminEditContract();
+    } else {
+      aecProductsDraft[idx][field] = val;
+    }
+  }
+
+  function addAdminEditProductRow() {
+    aecProductsDraft.push({ name: '', serial: '', price: 0 });
+    renderAdminEditProducts();
+  }
+
+  function removeAdminEditProductRow(idx) {
+    aecProductsDraft.splice(idx, 1);
+    renderAdminEditProducts();
+    const sum = aecProductsDraft.reduce((s, item) => s + (Number(item.price) || 0), 0);
+    if (aecProductsDraft.length > 0) {
+      document.getElementById('aecCashTotal').value = sum;
+      recalcAdminEditContract();
+    }
+  }
+
   function openAdminEditContractModal() {
     if (state.role !== 'admin' || !currentEditingContractId) return;
     const c = state.contracts.find(x => x.id === currentEditingContractId);
@@ -5210,6 +5265,24 @@
     }
 
     document.getElementById('adminEditContractSub').textContent = `العميل: ${c.clientName} • عقد رقم: ${c.id}`;
+    document.getElementById('aecClientName').value = c.clientName || '';
+    document.getElementById('aecClientPhone1').value = c.clientPhone1 || '';
+    document.getElementById('aecClientPhone2').value = c.clientPhone2 || '';
+    document.getElementById('aecClientNationalId').value = c.clientNationalId || '';
+    document.getElementById('aecNotes').value = c.notes || '';
+
+    document.getElementById('aecGuarantorName').value = c.guarantorName || '';
+    document.getElementById('aecGuarantorPhone1').value = c.guarantorPhone1 || '';
+    document.getElementById('aecGuarantorPhone2').value = c.guarantorPhone2 || '';
+    document.getElementById('aecGuarantorNationalId').value = c.guarantorNationalId || '';
+
+    aecProductsDraft = (c.products || []).map(p => ({
+      name: p.name || '',
+      serial: p.serial || '',
+      price: Number(p.price) || 0
+    }));
+    renderAdminEditProducts();
+
     document.getElementById('aecCashTotal').value = cashBase;
     document.getElementById('aecDownPayment').value = down;
     document.getElementById('aecMonths').value = months;
@@ -5273,11 +5346,36 @@
     if (state.role !== 'admin' || !currentEditingContractId) return;
     const c = state.contracts.find(x => x.id === currentEditingContractId);
     if (!c) return;
+
+    const newClientName = document.getElementById('aecClientName').value.trim();
+    const newClientPhone1 = document.getElementById('aecClientPhone1').value.trim();
+    if (!newClientName || !newClientPhone1) {
+      return showToast('⚠️ اسم العميل ورقم الموبايل الأساسي مطلوبان');
+    }
+
     const calc = recalcAdminEditContract();
     if (!calc) return;
 
-    pushUndoSnapshot(`تعديل بنود عقد: ${c.clientName}`);
-    const oldSummary = `إجمالي ${Number(c.totalAmount || 0).toLocaleString()} | مقدم ${Number(c.downPayment || 0).toLocaleString()} | قسط ${Number(c.installmentAmount || 0).toLocaleString()}`;
+    pushUndoSnapshot(`تعديل شامل لعقد: ${c.clientName}`);
+    const oldSummary = `العميل: ${c.clientName} | إجمالي ${Number(c.totalAmount || 0).toLocaleString()} | قسط ${Number(c.installmentAmount || 0).toLocaleString()}`;
+
+    c.clientName = newClientName;
+    c.clientPhone1 = newClientPhone1;
+    c.clientPhone2 = document.getElementById('aecClientPhone2').value.trim();
+    c.clientNationalId = document.getElementById('aecClientNationalId').value.trim();
+    c.notes = document.getElementById('aecNotes').value.trim();
+
+    c.guarantorName = document.getElementById('aecGuarantorName').value.trim();
+    c.guarantorPhone1 = document.getElementById('aecGuarantorPhone1').value.trim();
+    c.guarantorPhone2 = document.getElementById('aecGuarantorPhone2').value.trim();
+    c.guarantorNationalId = document.getElementById('aecGuarantorNationalId').value.trim();
+
+    const cleanProducts = aecProductsDraft
+      .map(p => ({ name: (p.name || '').trim(), serial: (p.serial || '').trim(), price: Number(p.price) || 0 }))
+      .filter(p => p.name || p.price > 0 || p.serial);
+    if (cleanProducts.length > 0) {
+      c.products = cleanProducts;
+    }
 
     c.cashTotal = calc.cashTotal;
     c.downPayment = calc.down;
@@ -5292,16 +5390,16 @@
     c.firstInstallmentDate = document.getElementById('aecFirstInstDate').value || c.firstInstallmentDate;
     c.updatedAt = new Date().toISOString();
 
-    const newSummary = `إجمالي ${calc.totalWithInterest.toLocaleString()} | مقدم ${calc.down.toLocaleString()} | قسط ${calc.installmentVal.toLocaleString()} | متبقي ${calc.newRemainingNow.toLocaleString()}`;
-    recordAuditEvent('contract_edit', `تعديل مالي لعقد: ${c.clientName}`, oldSummary, newSummary);
-    logActivity('contract_edit', `تعديل بنود عقد: ${c.clientName}`, newSummary, 0, c.clientName, c.id);
+    const newSummary = `العميل: ${c.clientName} | المنتجات: ${(c.products || []).map(p => p.name).join(' + ')} | إجمالي ${calc.totalWithInterest.toLocaleString()} | قسط ${calc.installmentVal.toLocaleString()}`;
+    recordAuditEvent('contract_edit', `تعديل شامل لعقد: ${c.clientName}`, oldSummary, newSummary);
+    logActivity('contract_edit', `تعديل شامل لعقد: ${c.clientName}`, newSummary, 0, c.clientName, c.id);
 
     persistLocal(true);
     syncWithCloud(false, true);
     closeAdminEditContractModal();
     openContractModal(c.id);
     renderAll();
-    showToast('✅ تم تعديل بنود العقد وإعادة احتساب الأقساط بنجاح');
+    showToast('✅ تم حفظ جميع تعديلات العقد بنجاح');
   }
 
   async function deleteCurrentContract() {
@@ -11824,50 +11922,111 @@
 </script>
 <!-- Admin Full Contract Edit Modal -->
 <div id="adminEditContractModal" class="modal-overlay hidden" style="z-index:200;" onclick="if(event.target===this) closeAdminEditContractModal()">
-  <div class="card" style="max-width:560px;width:94%;margin:0;padding:20px;max-height:90vh;overflow-y:auto;">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;">
-      <div style="font-size:15.5px;font-weight:800;color:var(--text);">✏️ تعديل بنود العقد المالية والتواريخ (للمدير)</div>
+  <div class="card" style="max-width:660px;width:95%;margin:0;padding:20px;max-height:90vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;">
+      <div style="font-size:16px;font-weight:800;color:var(--text);">✏️ تعديل العقد الشامل (للمدير)</div>
       <button type="button" class="btn btn-outline btn-sm" onclick="closeAdminEditContractModal()" style="padding:3px 9px;">✕</button>
     </div>
     <div id="adminEditContractSub" style="font-size:12.5px;color:var(--primary);font-weight:700;margin-bottom:12px;"></div>
 
-    <div class="row-2">
-      <div>
-        <label>سعر الكاش الإجمالي (ج.م)</label>
-        <input type="number" id="aecCashTotal" inputmode="decimal" oninput="recalcAdminEditContract()" />
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;">
+      <div style="font-size:13px;font-weight:800;color:var(--primary);margin-bottom:8px;">👤 بيانات العميل</div>
+      <label>اسم العميل</label>
+      <input type="text" id="aecClientName" placeholder="اسم العميل بالكامل" />
+      <div class="row-2">
+        <div>
+          <label>رقم الموبايل الأساسي (1)</label>
+          <input type="tel" id="aecClientPhone1" inputmode="tel" />
+        </div>
+        <div>
+          <label>رقم الموبايل الإضافي (2)</label>
+          <input type="tel" id="aecClientPhone2" inputmode="tel" />
+        </div>
       </div>
-      <div>
-        <label>المقدم المدفوع (ج.م)</label>
-        <input type="number" id="aecDownPayment" inputmode="decimal" oninput="recalcAdminEditContract()" />
-      </div>
-    </div>
-
-    <div class="row-3">
-      <div>
-        <label>المدة (بالشهور)</label>
-        <input type="number" id="aecMonths" min="1" max="60" inputmode="numeric" oninput="onAdminEditMonthsChanged()" />
-      </div>
-      <div>
-        <label>نسبة الفائدة (%)</label>
-        <input type="number" id="aecRatePct" min="0" max="500" step="0.5" inputmode="decimal" oninput="recalcAdminEditContract()" />
-      </div>
-      <div>
-        <label>نظام السداد</label>
-        <select id="aecSchedule" onchange="recalcAdminEditContract()">
-          <option value="monthly">شهري</option>
-          <option value="weekly">أسبوعي</option>
-        </select>
+      <div class="row-2">
+        <div>
+          <label>الرقم القومي للعميل</label>
+          <input type="text" id="aecClientNationalId" maxlength="14" inputmode="numeric" />
+        </div>
+        <div>
+          <label>العنوان / ملاحظات</label>
+          <input type="text" id="aecNotes" placeholder="عنوان العميل أو ملاحظات" />
+        </div>
       </div>
     </div>
 
-    <div class="row-2">
-      <div>
-        <label>تاريخ العقد</label>
-        <input type="date" id="aecContractDate" />
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;">
+      <div style="font-size:13px;font-weight:800;color:var(--primary);margin-bottom:8px;">🛡️ بيانات الضامن</div>
+      <div class="row-2">
+        <div>
+          <label>اسم الضامن</label>
+          <input type="text" id="aecGuarantorName" />
+        </div>
+        <div>
+          <label>الرقم القومي للضامن</label>
+          <input type="text" id="aecGuarantorNationalId" maxlength="14" inputmode="numeric" />
+        </div>
       </div>
-      <div>
-        <label>تاريخ أول قسط</label>
-        <input type="date" id="aecFirstInstDate" />
+      <div class="row-2">
+        <div>
+          <label>موبايل الضامن 1</label>
+          <input type="tel" id="aecGuarantorPhone1" inputmode="tel" />
+        </div>
+        <div>
+          <label>موبايل الضامن 2</label>
+          <input type="tel" id="aecGuarantorPhone2" inputmode="tel" />
+        </div>
+      </div>
+    </div>
+
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <div style="font-size:13px;font-weight:800;color:var(--primary);">📦 الأجهزة / المنتجات في العقد</div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="addAdminEditProductRow()" style="padding:4px 10px;font-size:12px;">+ إضافة منتج</button>
+      </div>
+      <div id="aecProductsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;">
+      <div style="font-size:13px;font-weight:800;color:var(--primary);margin-bottom:8px;">💰 البنود المالية والتواريخ</div>
+      <div class="row-2">
+        <div>
+          <label>سعر الكاش الإجمالي (ج.م)</label>
+          <input type="number" id="aecCashTotal" inputmode="decimal" oninput="recalcAdminEditContract()" />
+        </div>
+        <div>
+          <label>المقدم المدفوع (ج.م)</label>
+          <input type="number" id="aecDownPayment" inputmode="decimal" oninput="recalcAdminEditContract()" />
+        </div>
+      </div>
+
+      <div class="row-3">
+        <div>
+          <label>المدة (بالشهور)</label>
+          <input type="number" id="aecMonths" min="1" max="60" inputmode="numeric" oninput="onAdminEditMonthsChanged()" />
+        </div>
+        <div>
+          <label>نسبة الفائدة (%)</label>
+          <input type="number" id="aecRatePct" min="0" max="500" step="0.5" inputmode="decimal" oninput="recalcAdminEditContract()" />
+        </div>
+        <div>
+          <label>نظام السداد</label>
+          <select id="aecSchedule" onchange="recalcAdminEditContract()">
+            <option value="monthly">شهري</option>
+            <option value="weekly">أسبوعي</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div>
+          <label>تاريخ العقد</label>
+          <input type="date" id="aecContractDate" />
+        </div>
+        <div>
+          <label>تاريخ أول قسط</label>
+          <input type="date" id="aecFirstInstDate" />
+        </div>
       </div>
     </div>
 
