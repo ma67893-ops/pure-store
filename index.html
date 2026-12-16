@@ -2222,7 +2222,11 @@
 
       <div class="contracts-grid">
         <div class="card">
-          <div class="card-title">تصفية حساب: موظف داخل المحل</div>
+          <div class="card-title">تصفية حساب: موظف / شريك</div>
+          <label>اختر الموظف</label>
+          <select id="settleIntEmployeeSelect" onchange="onCustodyEmployeeChanged()">
+            <option value="internal">موظف داخل المحل</option>
+          </select>
           <label>المرتب الشهري الأساسي (ج.م)</label>
           <input type="number" id="internalSalaryInput" value="3000" oninput="savePayrollConfig()" />
           <table class="summary-table">
@@ -2230,11 +2234,15 @@
             <tr><td>إجمالي السُلف المسحوبة</td><td id="settleIntAdvances" style="color:var(--danger);">0 ج.م</td></tr>
             <tr><td>صافي المرتب المستحق للدفع</td><td id="settleIntNet" style="color:var(--accent);font-size:16px;">0 ج.م</td></tr>
           </table>
-          <button class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="clearEmployeeAdvances('internal')">✅ تصفية وتصفير سُلف موظف المحل</button>
+          <button class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="clearEmployeeAdvances()">✅ تصفية وتصفير سُلف الموظف المحدد</button>
         </div>
 
         <div class="card">
-          <div class="card-title">تصفية عهدة: موظف خارجي</div>
+          <div class="card-title">تصفية عهدة: تحصيل وسُلف</div>
+          <label>اختر الموظف</label>
+          <select id="settleExtEmployeeSelect" onchange="onCustodyEmployeeChanged()">
+            <option value="external">موظف خارجي</option>
+          </select>
           <div class="row-2">
             <div>
               <label>نوع العمولـة</label>
@@ -2257,7 +2265,7 @@
             <tr><td>صافي عمولة الموظف بعد خصم السلفة</td><td id="settleExtNetComm" style="color:var(--accent);font-size:16px;">0 ج.م</td></tr>
             <tr><td>صافي النقدية (الكاش) المطلوب توريدها للمحل</td><td id="settleExtHandover" style="color:var(--primary);font-size:16px;">0 ج.م</td></tr>
           </table>
-          <button class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="clearExternalCustody()">✅ إتمام تصفية عهدة وسُلف الموظف الخارجي</button>
+          <button class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="clearExternalCustody()">✅ إتمام تصفية عهدة وسُلف الموظف المحدد</button>
         </div>
       </div>
 
@@ -5988,7 +5996,7 @@
 
     logActivity(
       'advance',
-      `تسجيل سُلفة على ${emp === 'internal' ? 'موظف داخل المحل' : 'موظف خارجي'}`,
+      `تسجيل سُلفة على ${getActorArabicLabel(emp)}`,
       `قيمة السلفة: ${amount.toLocaleString()} ج.م${note ? ' • السبب: ' + note : ''}`,
       amount
     );
@@ -6000,23 +6008,69 @@
     showToast('✅ تم تسجيل السلفة على الموظف');
   }
 
+  function getEmployeePayrollConfig(empId) {
+    state.settings.payrollConfigs = state.settings.payrollConfigs || {};
+    const saved = state.settings.payrollConfigs[empId] || {};
+    const defaultSalary = empId === 'internal' ? (parseFloat(state.settings.internalSalary) || 0) : 0;
+    const defaultCommType = empId === 'external' ? (state.settings.extCommType || 'percent') : 'percent';
+    const defaultCommValue = empId === 'external' ? (parseFloat(state.settings.extCommValue) || 0) : 5;
+    return {
+      salary: saved.salary !== undefined ? (parseFloat(saved.salary) || 0) : defaultSalary,
+      commType: saved.commType || defaultCommType,
+      commValue: saved.commValue !== undefined ? (parseFloat(saved.commValue) || 0) : defaultCommValue
+    };
+  }
+
+  function onCustodyEmployeeChanged() {
+    renderCustody();
+  }
+
   function savePayrollConfig() {
-    state.settings.internalSalary = parseFloat(document.getElementById('internalSalaryInput').value) || 0;
-    state.settings.extCommType = document.getElementById('extCommType').value;
-    state.settings.extCommValue = parseFloat(document.getElementById('extCommValue').value) || 0;
+    state.settings.payrollConfigs = state.settings.payrollConfigs || {};
+    const intEmpId = (document.getElementById('settleIntEmployeeSelect') && document.getElementById('settleIntEmployeeSelect').value) || 'internal';
+    const extEmpId = (document.getElementById('settleExtEmployeeSelect') && document.getElementById('settleExtEmployeeSelect').value) || 'external';
+
+    const salaryVal = parseFloat(document.getElementById('internalSalaryInput').value) || 0;
+    const commTypeVal = document.getElementById('extCommType').value || 'percent';
+    const commVal = parseFloat(document.getElementById('extCommValue').value) || 0;
+
+    state.settings.payrollConfigs[intEmpId] = Object.assign({}, state.settings.payrollConfigs[intEmpId] || {}, {
+      salary: salaryVal
+    });
+    state.settings.payrollConfigs[extEmpId] = Object.assign({}, state.settings.payrollConfigs[extEmpId] || {}, {
+      commType: commTypeVal,
+      commValue: commVal
+    });
+
+    if (intEmpId === 'internal') state.settings.internalSalary = salaryVal;
+    if (extEmpId === 'external') {
+      state.settings.extCommType = commTypeVal;
+      state.settings.extCommValue = commVal;
+    }
+
     persistLocal(true);
     renderCustody();
   }
 
   function renderCustody() {
-    document.getElementById('internalSalaryInput').value = state.settings.internalSalary || 0;
-    document.getElementById('extCommType').value = state.settings.extCommType || 'percent';
-    document.getElementById('extCommValue').value = state.settings.extCommValue || 0;
+    refreshDynamicEmployeeDropdowns();
+
+    const intSel = document.getElementById('settleIntEmployeeSelect');
+    const extSel = document.getElementById('settleExtEmployeeSelect');
+    const intEmpId = (intSel && intSel.value) || 'internal';
+    const extEmpId = (extSel && extSel.value) || 'external';
+
+    const intCfg = getEmployeePayrollConfig(intEmpId);
+    const extCfg = getEmployeePayrollConfig(extEmpId);
+
+    document.getElementById('internalSalaryInput').value = intCfg.salary;
+    document.getElementById('extCommType').value = extCfg.commType;
+    document.getElementById('extCommValue').value = extCfg.commValue;
 
     const intAdvances = state.advances
-      .filter(a => a.employee === 'internal' && !a.settled)
-      .reduce((sum, a) => sum + a.amount, 0);
-    const salary = parseFloat(state.settings.internalSalary) || 0;
+      .filter(a => a.employee === intEmpId && !a.settled)
+      .reduce((sum, a) => sum + (Number(a.amount) || 0), 0);
+    const salary = intCfg.salary;
     const netSalary = salary - intAdvances;
 
     document.getElementById('settleIntSalary').textContent = salary.toLocaleString() + ' ج.م';
@@ -6028,11 +6082,12 @@
     let extInstallmentsCount = 0;
     state.contracts.forEach(c => {
       (c.payments || []).forEach(p => {
-        if (p.collectedBy === 'external' && !p.settled) {
+        if (p.collectedBy === extEmpId && !p.settled) {
+          const amt = Number(p.amount) || 0;
           if (p.method === 'instapay' || p.method === 'wallet') {
-            extElectronicCollected += p.amount;
+            extElectronicCollected += amt;
           } else {
-            extCashCollected += p.amount;
+            extCashCollected += amt;
           }
           extInstallmentsCount += 1;
         }
@@ -6040,15 +6095,15 @@
     });
 
     const extTotalCollected = extCashCollected + extElectronicCollected;
-    const commType = state.settings.extCommType || 'percent';
-    const commVal = parseFloat(state.settings.extCommValue) || 0;
+    const commType = extCfg.commType;
+    const commVal = extCfg.commValue;
     const grossComm = commType === 'percent'
       ? Math.round(extTotalCollected * (commVal / 100))
       : Math.round(extInstallmentsCount * commVal);
 
     const extAdvances = state.advances
-      .filter(a => a.employee === 'external' && !a.settled)
-      .reduce((sum, a) => sum + a.amount, 0);
+      .filter(a => a.employee === extEmpId && !a.settled)
+      .reduce((sum, a) => sum + (Number(a.amount) || 0), 0);
 
     const netComm = grossComm - extAdvances;
     const cashHandover = extCashCollected - Math.max(0, netComm);
@@ -6089,30 +6144,36 @@
   }
 
   async function clearEmployeeAdvances(empType) {
-    if (!await appConfirm('هل تريد تصفية وتصفير سُلف موظف داخل المحل؟')) return;
+    const empId = empType || ((document.getElementById('settleIntEmployeeSelect') && document.getElementById('settleIntEmployeeSelect').value) || 'internal');
+    const empLabel = getActorArabicLabel(empId);
+    if (!await appConfirm(`هل تريد تصفية وتصفير سُلف (${empLabel})؟`)) return;
     state.advances.forEach(a => {
-      if (a.employee === empType) a.settled = true;
+      if (a.employee === empId) a.settled = true;
     });
+    logActivity('advance', `تصفية سُلف: ${empLabel}`, `تم تصفير السُلف القائمة للموظف (${empLabel})`, 0);
     persistLocal(true);
     syncWithCloud(false, true);
     renderCustody();
-    showToast('✅ تم تصفية السُلف بنجاح');
+    showToast(`✅ تم تصفية سُلف (${empLabel}) بنجاح`);
   }
 
   async function clearExternalCustody() {
-    if (!await appConfirm('هل تريد إتمام تصفية عهدة التحصيل وسُلف الموظف الخارجي؟')) return;
+    const empId = (document.getElementById('settleExtEmployeeSelect') && document.getElementById('settleExtEmployeeSelect').value) || 'external';
+    const empLabel = getActorArabicLabel(empId);
+    if (!await appConfirm(`هل تريد إتمام تصفية عهدة التحصيل وسُلف (${empLabel})؟`)) return;
     state.contracts.forEach(c => {
       (c.payments || []).forEach(p => {
-        if (p.collectedBy === 'external') p.settled = true;
+        if (p.collectedBy === empId) p.settled = true;
       });
     });
     state.advances.forEach(a => {
-      if (a.employee === 'external') a.settled = true;
+      if (a.employee === empId) a.settled = true;
     });
+    logActivity('advance', `تصفية عهدة وسُلف: ${empLabel}`, `تم إتمام تصفية عهدة التحصيل والسُلف للموظف (${empLabel})`, 0);
     persistLocal(true);
     syncWithCloud(false, true);
     renderCustody();
-    showToast('✅ تم تصفية عهدة الموظف الخارجي بنجاح');
+    showToast(`✅ تم تصفية عهدة (${empLabel}) بنجاح`);
   }
 
   function renderStatsAndSettings() {
@@ -10533,6 +10594,40 @@
       });
       jSel.innerHTML = opts;
       if (prev && Array.from(jSel.options).some(o => o.value === prev)) jSel.value = prev;
+    }
+
+    const intEmps = customEmps.filter(e => e && e.type !== 'external');
+    const extEmps = customEmps.filter(e => e && e.type === 'external');
+    const empTypeText = (e) => e.type === 'partner' ? 'شريك 50/50' : (e.type === 'external' ? 'خارجي' : 'داخل المحل');
+
+    const settleIntSel = document.getElementById('settleIntEmployeeSelect');
+    if (settleIntSel) {
+      const prev = settleIntSel.value || 'internal';
+      let opts = `<option value="internal">موظف داخل المحل</option>`;
+      intEmps.forEach(e => {
+        opts += `<option value="${e.id}">${escapeHtml(e.name)} (${empTypeText(e)})</option>`;
+      });
+      opts += `<option value="external">موظف خارجي</option>`;
+      extEmps.forEach(e => {
+        opts += `<option value="${e.id}">${escapeHtml(e.name)} (${empTypeText(e)})</option>`;
+      });
+      settleIntSel.innerHTML = opts;
+      settleIntSel.value = Array.from(settleIntSel.options).some(o => o.value === prev) ? prev : 'internal';
+    }
+
+    const settleExtSel = document.getElementById('settleExtEmployeeSelect');
+    if (settleExtSel) {
+      const prev = settleExtSel.value || 'external';
+      let opts = `<option value="external">موظف خارجي</option>`;
+      extEmps.forEach(e => {
+        opts += `<option value="${e.id}">${escapeHtml(e.name)} (${empTypeText(e)})</option>`;
+      });
+      opts += `<option value="internal">موظف داخل المحل</option>`;
+      intEmps.forEach(e => {
+        opts += `<option value="${e.id}">${escapeHtml(e.name)} (${empTypeText(e)})</option>`;
+      });
+      settleExtSel.innerHTML = opts;
+      settleExtSel.value = Array.from(settleExtSel.options).some(o => o.value === prev) ? prev : 'external';
     }
   }
 
