@@ -5625,6 +5625,24 @@
           headers['X-API-Key'] = token;
         }
       }
+      const scriptUrl = (state.settings && state.settings.scriptUrl) ? state.settings.scriptUrl.trim() : '';
+      if (isWpSender && scriptUrl) {
+        try {
+          const pxRes = await fetch(scriptUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'proxyWa', url: apiUrl, token, payload, headers })
+          });
+          const pxData = await pxRes.json();
+          if (pxData && pxData.status === 'success') {
+            if (pxData.ok) return { ok: true, status: pxData.httpStatus || 200, viaProxy: true };
+            return { ok: false, status: pxData.httpStatus || 0, detail: String(pxData.body || '').slice(0, 220), viaProxy: true };
+          }
+          if (pxData && pxData.message === 'Unknown action') {
+            return { ok: false, error: 'ملف Code.gs في Google Apps Script لم يُنشر بإصدار جديد (New version) بعد!' };
+          }
+        } catch (_) {}
+      }
       const res = await fetch(apiUrl, { method: 'POST', headers, body: JSON.stringify(payload) });
       let detail = '';
       if (!res.ok) {
@@ -5640,7 +5658,6 @@
       }
       if (res.ok) return { ok: true, status: res.status };
       // Fallback through Google Apps Script proxy if configured (bypasses browser Origin/503 blocks)
-      const scriptUrl = (state.settings && state.settings.scriptUrl) ? state.settings.scriptUrl.trim() : '';
       if (scriptUrl) {
         try {
           const pxRes = await fetch(scriptUrl, {
@@ -5649,12 +5666,13 @@
             body: JSON.stringify({ action: 'proxyWa', url: apiUrl, token, payload, headers })
           });
           const pxData = await pxRes.json();
-          if (pxData && pxData.status === 'success' && pxData.ok) {
-            return { ok: true, status: pxData.httpStatus || 200, viaProxy: true };
+          if (pxData && pxData.status === 'success') {
+            if (pxData.ok) return { ok: true, status: pxData.httpStatus || 200, viaProxy: true };
+            return { ok: false, status: pxData.httpStatus || res.status, detail: String(pxData.body || detail || '').slice(0, 220), viaProxy: true };
           }
         } catch (_) {}
       }
-      return { ok: false, status: res.status, detail: String(detail || '').slice(0, 140) };
+      return { ok: false, status: res.status, detail: String(detail || '').slice(0, 220) };
     } catch (e) {
       const scriptUrl = (state.settings && state.settings.scriptUrl) ? state.settings.scriptUrl.trim() : '';
       if (scriptUrl) {
@@ -5665,8 +5683,9 @@
             body: JSON.stringify({ action: 'proxyWa', url: apiUrl, token, payload: { sender_number: senderClean, phone: clean, message: text }, headers: { 'Content-Type': 'application/json', 'X-API-Key': token } })
           });
           const pxData = await pxRes.json();
-          if (pxData && pxData.status === 'success' && pxData.ok) {
-            return { ok: true, status: pxData.httpStatus || 200, viaProxy: true };
+          if (pxData && pxData.status === 'success') {
+            if (pxData.ok) return { ok: true, status: pxData.httpStatus || 200, viaProxy: true };
+            return { ok: false, status: pxData.httpStatus || 0, detail: String(pxData.body || '').slice(0, 220), viaProxy: true };
           }
         } catch (_) {}
       }
@@ -5683,9 +5702,13 @@
     showToast('⏳ جاري اختبار الإرسال التلقائي...');
     const res = await dispatchSilentWaMessage(storePhone, '🧪 رسالة اختبار من نظام Pure Store: تم ربط الإرسال التلقائي بنجاح!', { clientName: 'اختبار النظام' });
     if (res.ok) {
-      showToast('✅ تم إرسال رسالة الاختبار بنجاح!');
+      showToast('✅ تم إرسال رسالة الاختبار بنجاح!' + (res.viaProxy ? ' (عبر الوسيط)' : ''));
     } else {
-      showToast('⚠️ تعذر الإرسال: ' + (res.error || ('كود ' + res.status + (res.detail ? ' - ' + res.detail : ''))));
+      const errMsg = res.error || ('كود ' + res.status + (res.detail ? '\nالرد: ' + res.detail : ''));
+      showToast('⚠️ تعذر الإرسال: كود ' + (res.status || 'خطأ'));
+      if (typeof appAlert === 'function') {
+        await appAlert('⚠️ تفاصيل خطأ الإرسال التلقائي:\n' + errMsg + (res.viaProxy ? '\n(تمت المحاولة عبر Google Apps Script)' : '\n(ملاحظة: تأكد من نشر التحديث الجديد في Apps Script ورفع آخر نسخة من التطبيق)'));
+      }
     }
   }
 
