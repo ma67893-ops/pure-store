@@ -1245,6 +1245,45 @@
   </div>
 </div>
 
+<!-- Low-Stock Alert & Report Modal -->
+<div id="lowStockReportModal" class="modal-overlay hidden" onclick="if(event.target===this) closeLowStockReportModal()">
+  <div class="modal-card" style="max-width:860px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+      <div>
+        <h3 style="margin:0;font-size:17px;font-weight:800;">⚠️ تقرير النواقص والمنتجات التي توشك على النفاذ</h3>
+        <span style="font-size:12px;color:var(--muted);">مراجعة فورية للأصناف المنفدة أو التي وصلت لحد التنبيه مع تعبئة سريعة للمخزن</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <button class="btn btn-outline btn-sm" onclick="copyLowStockReport()">📄 نسخ القائمة</button>
+        <button class="icon-btn" onclick="closeLowStockReportModal()">✕</button>
+      </div>
+    </div>
+
+    <div class="stat-grid" style="grid-template-columns:repeat(auto-fit,minmax(135px,1fr));margin-bottom:12px;">
+      <div class="stat-box"><div class="val" id="lsStatOut" style="color:var(--danger);">0</div><div class="lbl">نفد تماماً (0)</div></div>
+      <div class="stat-box"><div class="val" id="lsStatLow" style="color:var(--warning);">0</div><div class="lbl">يوشك على النفاذ</div></div>
+      <div class="stat-box"><div class="val" id="lsStatOk" style="color:var(--accent);">0</div><div class="lbl">متوفر بشكل كافٍ</div></div>
+      <div class="stat-box"><div class="val" id="lsStatTotal" style="color:var(--primary);">0</div><div class="lbl">إجمالي الأصناف</div></div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+      <div class="filter-pills" style="margin:0;">
+        <button type="button" class="pill active" id="lsFilterAlertsBtn" onclick="setLowStockFilter('alerts', this)">النواقص والمنفدة</button>
+        <button type="button" class="pill" onclick="setLowStockFilter('out', this)">نفد تماماً</button>
+        <button type="button" class="pill" onclick="setLowStockFilter('low', this)">يوشك على النفاذ</button>
+        <button type="button" class="pill" onclick="setLowStockFilter('all', this)">كل الأصناف</button>
+      </div>
+      <label style="display:flex;align-items:center;gap:6px;margin:0;font-size:12.5px;color:var(--text);">
+        حد التنبيه (أقل من أو يساوي):
+        <input type="number" id="lowStockThresholdInput" min="1" max="50" value="2" oninput="saveLowStockThreshold(this.value)" style="width:68px;margin:0;padding:5px 8px;text-align:center;font-weight:800;" />
+        قطعة
+      </label>
+    </div>
+
+    <div id="lowStockReportTableWrap" style="overflow-x:auto;max-height:52vh;border:1px solid var(--border);border-radius:12px;"></div>
+  </div>
+</div>
+
 <!-- Custody Collection Report Modal -->
 <div id="custodyCollectionReportModal" class="modal-overlay hidden" onclick="if(event.target===this) closeCustodyCollectionReportModal()">
   <div class="modal-card" style="max-width:860px;">
@@ -1630,6 +1669,8 @@
         <div class="stat-box"><div class="val" id="prodStatSoldCash" style="color:var(--warning);">0</div><div class="lbl">مباع كاش</div></div>
       </div>
 
+      <div id="lowStockAlertBanner" class="card" style="margin-bottom:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border:1.5px solid var(--border);"></div>
+
       <div class="new-contract-grid">
         <!-- Add Product Form -->
         <div class="card" style="border-top:3px solid var(--primary);">
@@ -1656,7 +1697,7 @@
           <div class="row-2">
             <div>
               <label>قسم المنتج *</label>
-              <select id="pNewCategory">
+              <select id="pNewCategory" onchange="onNewInventoryCategoryChange(this.value)">
                 <option value="appliances">🔌 أجهزة كهربائية</option>
                 <option value="mobiles">📱 موبايلات</option>
                 <option value="electrical_tools">⚡ أدوات كهرباء</option>
@@ -1672,6 +1713,8 @@
               <datalist id="existingProductNamesList"></datalist>
             </div>
           </div>
+
+          <div id="pNewSpecsWrap" style="margin-bottom:10px;"></div>
 
           <div class="row-3">
             <div>
@@ -4315,7 +4358,7 @@
     const div = document.createElement('div');
     div.className = 'product-row';
     div.style.cssText = 'background:var(--bg);padding:9px;border-radius:11px;border:1px solid var(--border);margin-bottom:8px;';
-    const pName = prefill ? (prefill.name || '') : '';
+    const pName = prefill ? (prefill.baseName || prefill.name || '') : '';
     const pPrice = prefill ? (prefill.price || '') : '';
     const pCost = prefill ? (Number(prefill.costPrice) || 0) : 0;
     const pSerial = prefill ? (prefill.serial || '') : '';
@@ -8449,6 +8492,21 @@
     }
   }
 
+  function onNewInventoryCategoryChange(cat) {
+    const wrap = document.getElementById('pNewSpecsWrap');
+    if (!wrap) return;
+    wrap.innerHTML = buildProductSpecsFieldsHtml(cat || 'appliances');
+  }
+
+  function ensureNewInventorySpecsInit() {
+    const wrap = document.getElementById('pNewSpecsWrap');
+    const sel = document.getElementById('pNewCategory');
+    if (!wrap || !sel) return;
+    if (!wrap.innerHTML.trim()) {
+      wrap.innerHTML = buildProductSpecsFieldsHtml(sel.value || 'appliances');
+    }
+  }
+
   function saveNewProductItem() {
     const rawSerial = (document.getElementById('pNewSerial').value || '').trim();
     const qtyEl = document.getElementById('pNewQty');
@@ -8487,10 +8545,14 @@
     const todayIso = new Date().toISOString().split('T')[0];
 
     for (let i = serialsToAdd.length - 1; i >= 0; i--) {
-      state.products.unshift({
+      const invSpecsWrap = document.getElementById('pNewSpecsWrap');
+      const specObj = invSpecsWrap ? extractProductSpecsFromRow(invSpecsWrap) : { specs: '', specRam: '', specStorage: '', specColor: '', specSubType: '', specCapacity: '', specExtra: '' };
+      const fullName = specObj.specs ? `${name} (${specObj.specs})` : name;
+      state.products.unshift(Object.assign({
         id: 'PRD_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 1000),
         serial: serialsToAdd[i],
-        name: name,
+        name: fullName,
+        baseName: name,
         category: category,
         costPrice: costPrice,
         price: price,
@@ -8500,7 +8562,7 @@
         soldDate: '',
         soldTo: '',
         contractId: ''
-      });
+      }, specObj));
     }
 
     document.getElementById('pNewSerial').value = '';
@@ -8510,6 +8572,7 @@
     document.getElementById('pNewCost').value = '';
     document.getElementById('pNewPrice').value = '';
     document.getElementById('pNewNote').value = '';
+    onNewInventoryCategoryChange(category);
     previewProductMargin();
     document.getElementById('pNewSerial').focus();
 
@@ -8520,6 +8583,272 @@
     showToast(qty > 1
       ? `✅ تم إضافة ${qty} قطع من "${name}" للمخزن بنجاح`
       : `✅ تم إضافة "${name}" (${serialsToAdd[0]}) للمخزن`);
+  }
+
+  let lowStockFilter = 'alerts';
+
+  function getLowStockThreshold() {
+    const raw = state.settings && state.settings.lowStockThreshold;
+    const n = parseInt(raw, 10);
+    return (!isNaN(n) && n >= 1) ? n : 2;
+  }
+
+  function saveLowStockThreshold(val) {
+    const n = Math.min(50, Math.max(1, parseInt(val, 10) || 2));
+    state.settings = state.settings || {};
+    state.settings.lowStockThreshold = n;
+    persistLocal(true);
+    renderLowStockAlertBanner();
+    renderLowStockReportModal();
+  }
+
+  function getInventoryStockGroups() {
+    const threshold = getLowStockThreshold();
+    const map = {};
+    (state.products || []).forEach(p => {
+      const displayName = (p.name || '').trim();
+      if (!displayName) return;
+      const key = displayName.toLowerCase();
+      if (!map[key]) {
+        map[key] = {
+          name: displayName,
+          baseName: (p.baseName || displayName).trim(),
+          category: p.category || 'appliances',
+          costPrice: Number(p.costPrice) || 0,
+          price: Number(p.price) || 0,
+          specRam: p.specRam || '',
+          specStorage: p.specStorage || '',
+          specColor: p.specColor || '',
+          specSubType: p.specSubType || '',
+          specCapacity: p.specCapacity || '',
+          specExtra: p.specExtra || '',
+          available: 0,
+          sold: 0,
+          total: 0
+        };
+      }
+      const g = map[key];
+      g.total += 1;
+      if (p.status === 'available') g.available += 1;
+      else g.sold += 1;
+      if (Number(p.price) > 0) g.price = Number(p.price);
+      if (Number(p.costPrice) > 0) g.costPrice = Number(p.costPrice);
+    });
+
+    const groups = Object.values(map).map(g => {
+      let stockState = 'ok';
+      if (g.available === 0) stockState = 'out';
+      else if (g.available <= threshold) stockState = 'low';
+      return Object.assign({}, g, { stockState });
+    });
+
+    const order = { out: 0, low: 1, ok: 2 };
+    groups.sort((a, b) => {
+      if (order[a.stockState] !== order[b.stockState]) return order[a.stockState] - order[b.stockState];
+      if (a.available !== b.available) return a.available - b.available;
+      return b.sold - a.sold;
+    });
+    return { groups, threshold };
+  }
+
+  function getLowStockCatLabel(cat) {
+    const found = (typeof getAllProductCategories === 'function' ? getAllProductCategories() : []).find(c => c.id === cat);
+    if (found) return `${found.icon || ''} ${found.name}`.trim();
+    const fallback = {
+      appliances: '🔌 أجهزة كهربائية',
+      mobiles: '📱 موبايلات',
+      electrical_tools: '⚡ أدوات كهرباء',
+      satellite: '📡 دش وأقمار صناعية',
+      network: '🌐 شبكات',
+      cameras: '📹 كاميرات مراقبة',
+      accessories: '🎧 إكسسوارات'
+    };
+    return fallback[cat] || cat;
+  }
+
+  function renderLowStockAlertBanner() {
+    const banner = document.getElementById('lowStockAlertBanner');
+    if (!banner) return;
+    const { groups, threshold } = getInventoryStockGroups();
+    const outCount = groups.filter(g => g.stockState === 'out').length;
+    const lowCount = groups.filter(g => g.stockState === 'low').length;
+
+    if (groups.length === 0) {
+      banner.style.borderColor = 'var(--border)';
+      banner.style.background = 'var(--card)';
+      banner.innerHTML = `
+        <div style="font-size:13px;color:var(--muted);">📦 أضف منتجات للمخزن لتفعيل إنذار النواقص تلقائياً.</div>
+      `;
+      return;
+    }
+
+    if (outCount > 0 || lowCount > 0) {
+      banner.style.borderColor = outCount > 0 ? 'var(--danger)' : 'var(--warning)';
+      banner.style.background = outCount > 0 ? 'rgba(239,68,68,0.08)' : 'rgba(245,158,11,0.09)';
+      const parts = [];
+      if (outCount > 0) parts.push(`<b style="color:var(--danger);">${outCount} صنف نفد تماماً</b>`);
+      if (lowCount > 0) parts.push(`<b style="color:var(--warning);">${lowCount} صنف يوشك على النفاذ</b>`);
+      banner.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px;">
+          <span style="font-size:18px;">⚠️</span>
+          <span>تنبيه المخزون: ${parts.join(' • ')}</span>
+          <span style="font-size:12px;color:var(--muted);">(حد الإنذار: ${threshold} قطع)</span>
+        </div>
+        <button type="button" class="btn btn-warning btn-sm" onclick="openLowStockReportModal()">📋 عرض تقرير النواقص</button>
+      `;
+    } else {
+      banner.style.borderColor = 'var(--accent)';
+      banner.style.background = 'rgba(16,185,129,0.08)';
+      banner.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;font-size:13.5px;">
+          <span style="font-size:16px;">✅</span>
+          <span>حالة المخزون ممتازة — جميع الأصناف أعلى من حد الإنذار (${threshold} قطع)</span>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="openLowStockReportModal()">📋 تقرير المخزون والنواقص</button>
+      `;
+    }
+  }
+
+  function openLowStockReportModal() {
+    const modal = document.getElementById('lowStockReportModal');
+    if (!modal) return;
+    lowStockFilter = 'alerts';
+    modal.querySelectorAll('.filter-pills .pill').forEach(p => p.classList.remove('active'));
+    const defBtn = document.getElementById('lsFilterAlertsBtn');
+    if (defBtn) defBtn.classList.add('active');
+    const thrInp = document.getElementById('lowStockThresholdInput');
+    if (thrInp) thrInp.value = getLowStockThreshold();
+    renderLowStockReportModal();
+    modal.classList.remove('hidden');
+  }
+
+  function closeLowStockReportModal() {
+    const modal = document.getElementById('lowStockReportModal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function setLowStockFilter(f, btn) {
+    lowStockFilter = f;
+    if (btn && btn.parentElement) {
+      btn.parentElement.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    renderLowStockReportModal();
+  }
+
+  function renderLowStockReportModal() {
+    const { groups, threshold } = getInventoryStockGroups();
+    const outCount = groups.filter(g => g.stockState === 'out').length;
+    const lowCount = groups.filter(g => g.stockState === 'low').length;
+    const okCount = groups.filter(g => g.stockState === 'ok').length;
+
+    const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    setTxt('lsStatOut', outCount);
+    setTxt('lsStatLow', lowCount);
+    setTxt('lsStatOk', okCount);
+    setTxt('lsStatTotal', groups.length);
+
+    let list = groups;
+    if (lowStockFilter === 'alerts') list = groups.filter(g => g.stockState === 'out' || g.stockState === 'low');
+    else if (lowStockFilter === 'out') list = groups.filter(g => g.stockState === 'out');
+    else if (lowStockFilter === 'low') list = groups.filter(g => g.stockState === 'low');
+
+    const wrap = document.getElementById('lowStockReportTableWrap');
+    if (!wrap) return;
+    if (list.length === 0) {
+      wrap.innerHTML = `<div style="padding:26px 16px;text-align:center;color:var(--muted);font-size:13.5px;">لا توجد أصناف في هذا التصنيف حالياً (حد الإنذار: ${threshold} قطع).</div>`;
+      return;
+    }
+
+    const rowsHtml = list.map((g, idx) => {
+      let badge = `<span class="badge badge-ok">✅ متوفر</span>`;
+      let numColor = 'var(--accent)';
+      if (g.stockState === 'out') {
+        badge = `<span class="badge badge-late">🔴 نفد تماماً</span>`;
+        numColor = 'var(--danger)';
+      } else if (g.stockState === 'low') {
+        badge = `<span class="badge" style="background:rgba(245,158,11,0.16);color:var(--warning);">🟠 يوشك على النفاذ</span>`;
+        numColor = 'var(--warning)';
+      }
+      const safeName = JSON.stringify(g.name);
+      return `
+        <tr>
+          <td style="text-align:center;color:var(--muted);font-size:12px;">${idx + 1}</td>
+          <td>
+            <div style="font-weight:800;font-size:13px;">${escapeHtml(g.name)}</div>
+            <div style="font-size:11px;color:var(--muted);">${escapeHtml(getLowStockCatLabel(g.category))}</div>
+          </td>
+          <td style="text-align:center;font-weight:900;font-size:15px;color:${numColor};">${g.available}</td>
+          <td style="text-align:center;color:var(--muted);font-weight:700;">${g.sold}</td>
+          <td style="white-space:nowrap;">${badge}</td>
+          <td style="text-align:center;white-space:nowrap;">
+            <button type="button" class="btn btn-primary btn-sm" style="padding:4px 10px;font-size:11.5px;" onclick='prefillRestockProduct(${safeName})'>+ تعبئة</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    wrap.innerHTML = `
+      <table class="summary-table" style="margin:0;width:100%;min-width:520px;border-collapse:collapse;">
+        <thead>
+          <tr style="background:rgba(255,255,255,0.03);font-size:12px;color:var(--muted);">
+            <th style="padding:10px 8px;text-align:center;">#</th>
+            <th style="padding:10px 8px;text-align:right;">الصنف / الموديل</th>
+            <th style="padding:10px 8px;text-align:center;">المتاح</th>
+            <th style="padding:10px 8px;text-align:center;">المباع</th>
+            <th style="padding:10px 8px;text-align:right;">الحالة</th>
+            <th style="padding:10px 8px;text-align:center;">إجراء</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    `;
+  }
+
+  function prefillRestockProduct(productFullName) {
+    const { groups } = getInventoryStockGroups();
+    const g = groups.find(x => x.name === productFullName);
+    if (!g) return;
+    closeLowStockReportModal();
+    const catEl = document.getElementById('pNewCategory');
+    if (catEl) {
+      catEl.value = g.category || 'appliances';
+      if (typeof onNewInventoryCategoryChange === 'function') onNewInventoryCategoryChange(catEl.value);
+    }
+    const nameEl = document.getElementById('pNewName');
+    if (nameEl) nameEl.value = g.baseName || g.name;
+    const costEl = document.getElementById('pNewCost');
+    if (costEl && g.costPrice > 0) costEl.value = g.costPrice;
+    const priceEl = document.getElementById('pNewPrice');
+    if (priceEl && g.price > 0) priceEl.value = g.price;
+    const wrap = document.getElementById('pNewSpecsWrap');
+    if (wrap && typeof buildProductSpecsFieldsHtml === 'function') {
+      wrap.innerHTML = buildProductSpecsFieldsHtml(g.category || 'appliances', g);
+    }
+    if (typeof previewProductMargin === 'function') previewProductMargin();
+    const qtyEl = document.getElementById('pNewQty');
+    if (qtyEl) qtyEl.focus();
+    showToast(`📦 تم تجهيز بيانات "${g.baseName || g.name}" — أدخل الكمية واضغط حفظ`);
+  }
+
+  function copyLowStockReport() {
+    const { groups, threshold } = getInventoryStockGroups();
+    const alerts = groups.filter(g => g.stockState === 'out' || g.stockState === 'low');
+    if (alerts.length === 0) {
+      showToast('لا توجد نواقص لنسخها حالياً');
+      return;
+    }
+    const lines = [`تقرير نواقص المخزون - Pure Store (حد التنبيه: ${threshold} قطع)`, ''];
+    alerts.forEach((g, idx) => {
+      const st = g.stockState === 'out' ? 'نفد تماماً' : `متبقي ${g.available}`;
+      lines.push(`${idx + 1}) ${g.name} — ${st} (مباع: ${g.sold})`);
+    });
+    const text = lines.join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast('✅ تم نسخ قائمة النواقص')).catch(() => showToast('تعذر النسخ تلقائياً'));
+    } else {
+      showToast('تعذر النسخ في هذا المتصفح');
+    }
   }
 
   function setProductsFilter(f, btn) {
@@ -8665,6 +8994,7 @@
   }
 
   function renderProductsTab() {
+    ensureNewInventorySpecsInit();
     const listEl = document.getElementById('productsInventoryList');
     if (!listEl) return;
 
@@ -8678,6 +9008,7 @@
     if (document.getElementById('prodStatStockCost')) document.getElementById('prodStatStockCost').textContent = stockCostSum.toLocaleString();
     if (document.getElementById('prodStatSoldInstallment')) document.getElementById('prodStatSoldInstallment').textContent = soldInstCount;
     if (document.getElementById('prodStatSoldCash')) document.getElementById('prodStatSoldCash').textContent = soldCashCount;
+    renderLowStockAlertBanner();
 
     // Populate datalist of unique product names
     const dl = document.getElementById('existingProductNamesList');
