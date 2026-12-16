@@ -1477,7 +1477,7 @@
 
     <div id="clientLoginBox" class="hidden">
       <label>رقم الهاتف أو الرقم القومي</label>
-      <input type="text" id="portalQueryInput" inputmode="numeric" maxlength="14" placeholder="اكتب رقم الموبايل (11 رقم) أو الرقم القومي (14 رقم)" oninput="onPortalQueryInput(this.value)" onkeydown="if(event.key==='Enter') lookupCustomerPortal(true)" />
+      <input type="text" id="portalQueryInput" inputmode="tel" maxlength="40" placeholder="اكتب أو الصق رقم الموبايل (11 رقم) أو الرقم القومي (14 رقم)" onpaste="handlePortalQueryPaste(event, this)" oninput="onPortalQueryInput(this.value)" onkeydown="if(event.key==='Enter') lookupCustomerPortal(true)" />
       <button class="btn btn-success" onclick="lookupCustomerPortal(true)"><svg class="svg-ic"><use href="#ic-search"></use></svg><span>استعلام عن الأقساط</span></button>
       <div id="portalResults" style="margin-top:14px;max-height:68vh;overflow-y:auto;"></div>
 
@@ -1758,11 +1758,17 @@
             <div class="row-2">
               <div>
                 <label id="cPhone1Label">رقم الموبايل 1 *</label>
-                <input type="tel" id="cPhone1" placeholder="01xxxxxxxxx" />
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <input type="tel" id="cPhone1" placeholder="01xxxxxxxxx" style="margin-bottom:0;flex:1;" onpaste="handlePhonePaste(event, this)" onblur="applyPhoneAutoFix(this, true)" />
+                  <button type="button" class="btn btn-outline btn-sm" style="padding:8px 10px;white-space:nowrap;flex-shrink:0;" onclick="pickContactForPhone('cPhone1', 'cName')" title="اختيار من جهات الاتصال">📒</button>
+                </div>
               </div>
               <div id="cPhone2Wrap">
                 <label>رقم الموبايل 2</label>
-                <input type="tel" id="cPhone2" placeholder="اختياري" />
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <input type="tel" id="cPhone2" placeholder="اختياري" style="margin-bottom:0;flex:1;" onpaste="handlePhonePaste(event, this)" onblur="applyPhoneAutoFix(this, true)" />
+                  <button type="button" class="btn btn-outline btn-sm" style="padding:8px 10px;white-space:nowrap;flex-shrink:0;" onclick="pickContactForPhone('cPhone2')" title="اختيار من جهات الاتصال">📒</button>
+                </div>
               </div>
             </div>
             <div id="installmentClientExtraFields">
@@ -1817,11 +1823,17 @@
             <div class="row-2">
               <div>
                 <label>موبايل الضامن 1</label>
-                <input type="tel" id="gPhone1" placeholder="01xxxxxxxxx" />
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <input type="tel" id="gPhone1" placeholder="01xxxxxxxxx" style="margin-bottom:0;flex:1;" onpaste="handlePhonePaste(event, this)" onblur="applyPhoneAutoFix(this, true)" />
+                  <button type="button" class="btn btn-outline btn-sm" style="padding:8px 10px;white-space:nowrap;flex-shrink:0;" onclick="pickContactForPhone('gPhone1', 'gName')" title="اختيار من جهات الاتصال">📒</button>
+                </div>
               </div>
               <div>
                 <label>موبايل الضامن 2</label>
-                <input type="tel" id="gPhone2" placeholder="اختياري" />
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <input type="tel" id="gPhone2" placeholder="اختياري" style="margin-bottom:0;flex:1;" onpaste="handlePhonePaste(event, this)" onblur="applyPhoneAutoFix(this, true)" />
+                  <button type="button" class="btn btn-outline btn-sm" style="padding:8px 10px;white-space:nowrap;flex-shrink:0;" onclick="pickContactForPhone('gPhone2')" title="اختيار من جهات الاتصال">📒</button>
+                </div>
               </div>
             </div>
             <label>الرقم القومي للضامن</label>
@@ -1874,6 +1886,8 @@
                 </select>
               </div>
             </div>
+            <datalist id="dlMobileRam"><option value="4GB"></option><option value="6GB"></option><option value="8GB"></option><option value="12GB"></option><option value="16GB"></option></datalist>
+            <datalist id="dlMobileStorage"><option value="64GB"></option><option value="128GB"></option><option value="256GB"></option><option value="512GB"></option><option value="1TB"></option></datalist>
             <div id="productsContainer"></div>
           </div>
 
@@ -4320,7 +4334,7 @@
         </div>
       </div>
       <div class="row-2" style="margin-top:6px;">
-        <select class="p-category" onchange="this.closest('.product-row').dataset.category=this.value" style="margin-bottom:0;font-size:12px;padding:7px 8px;">
+        <select class="p-category" onchange="onProductRowCategoryChange(this)" style="margin-bottom:0;font-size:12px;padding:7px 8px;">
           <option value="appliances" ${pCat==='appliances'?'selected':''}>🔌 أجهزة كهربائية</option>
           <option value="mobiles" ${pCat==='mobiles'?'selected':''}>📱 موبايلات</option>
           <option value="electrical_tools" ${pCat==='electrical_tools'?'selected':''}>⚡ أدوات كهرباء</option>
@@ -4331,9 +4345,78 @@
         </select>
         <input type="text" class="p-serial" value="${pSerial.replace(/"/g, '&quot;')}" placeholder="السيريال / QR (اختياري)" style="margin-bottom:0;font-size:12px;font-family:monospace;" />
       </div>
+      <div class="p-specs-wrap" style="margin-top:6px;">${buildProductSpecsFieldsHtml(pCat, prefill)}</div>
     `;
     container.appendChild(div);
     recalcContract();
+  }
+
+  function buildProductSpecsFieldsHtml(cat, prefill = null) {
+    const ram = prefill ? String(prefill.specRam || '').replace(/"/g, '&quot;') : '';
+    const storage = prefill ? String(prefill.specStorage || '').replace(/"/g, '&quot;') : '';
+    const color = prefill ? String(prefill.specColor || '').replace(/"/g, '&quot;') : '';
+    const subType = prefill ? String(prefill.specSubType || '') : '';
+    const capacity = prefill ? String(prefill.specCapacity || '').replace(/"/g, '&quot;') : '';
+    const extra = prefill ? String(prefill.specExtra || '').replace(/"/g, '&quot;') : '';
+
+    if (cat === 'mobiles') {
+      return `
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+          <input type="text" class="p-spec-ram" list="dlMobileRam" value="${ram}" placeholder="الرام (8GB)" style="margin-bottom:0;font-size:12px;padding:7px 8px;" />
+          <input type="text" class="p-spec-storage" list="dlMobileStorage" value="${storage}" placeholder="المساحة (256GB)" style="margin-bottom:0;font-size:12px;padding:7px 8px;" />
+          <input type="text" class="p-spec-color" value="${color}" placeholder="اللون (أسود)" style="margin-bottom:0;font-size:12px;padding:7px 8px;" />
+        </div>
+      `;
+    }
+    if (cat === 'appliances') {
+      const types = ['غسالة','ثلاجة','ديب فريزر','بوتاجاز','تكييف','شاشة','ميكروويف','مكنسة','مروحة','سخان','غسالة أطباق','أخرى'];
+      const opts = ['<option value="">نوع الجهاز (اختياري)</option>'].concat(
+        types.map(t => `<option value="${t}" ${subType===t?'selected':''}>${t}</option>`)
+      ).join('');
+      return `
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+          <select class="p-spec-subtype" style="margin-bottom:0;font-size:12px;padding:7px 6px;">${opts}</select>
+          <input type="text" class="p-spec-capacity" value="${capacity}" placeholder="السعة/المقاس (10ك/18قدم)" style="margin-bottom:0;font-size:12px;padding:7px 8px;" />
+          <input type="text" class="p-spec-extra" value="${extra}" placeholder="اللون/تفاصيل إضافية" style="margin-bottom:0;font-size:12px;padding:7px 8px;" />
+        </div>
+      `;
+    }
+    return `<input type="text" class="p-spec-extra" value="${extra}" placeholder="مواصفات / تفاصيل إضافية للمنتج (اختياري)" style="margin-bottom:0;font-size:12px;padding:7px 8px;" />`;
+  }
+
+  function onProductRowCategoryChange(selectEl) {
+    const row = selectEl.closest('.product-row');
+    if (!row) return;
+    row.dataset.category = selectEl.value;
+    const wrap = row.querySelector('.p-specs-wrap');
+    if (wrap) wrap.innerHTML = buildProductSpecsFieldsHtml(selectEl.value);
+  }
+
+  function extractProductSpecsFromRow(row) {
+    const specRam = (row.querySelector('.p-spec-ram') && row.querySelector('.p-spec-ram').value.trim()) || '';
+    const specStorage = (row.querySelector('.p-spec-storage') && row.querySelector('.p-spec-storage').value.trim()) || '';
+    const specColor = (row.querySelector('.p-spec-color') && row.querySelector('.p-spec-color').value.trim()) || '';
+    const specSubType = (row.querySelector('.p-spec-subtype') && row.querySelector('.p-spec-subtype').value.trim()) || '';
+    const specCapacity = (row.querySelector('.p-spec-capacity') && row.querySelector('.p-spec-capacity').value.trim()) || '';
+    const specExtra = (row.querySelector('.p-spec-extra') && row.querySelector('.p-spec-extra').value.trim()) || '';
+
+    const parts = [];
+    if (specSubType) parts.push(specSubType);
+    if (specCapacity) parts.push(specCapacity);
+    if (specRam) parts.push(`${specRam} رام`);
+    if (specStorage) parts.push(specStorage);
+    if (specColor) parts.push(specColor);
+    if (specExtra) parts.push(specExtra);
+
+    return {
+      specs: parts.join(' • '),
+      specRam,
+      specStorage,
+      specColor,
+      specSubType,
+      specCapacity,
+      specExtra
+    };
   }
 
   function onContractDateChange() {
@@ -4506,7 +4589,9 @@
       const pcat = (row.querySelector('.p-category') && row.querySelector('.p-category').value) || row.dataset.category || 'appliances';
       const stockId = row.dataset.stockId || '';
       if (pname) {
-        products.push({ name: pname, price: pprice, serial: pserial, costPrice: pcost, category: pcat, stockId: stockId });
+        const specObj = extractProductSpecsFromRow(row);
+        const fullName = specObj.specs ? `${pname} (${specObj.specs})` : pname;
+        products.push(Object.assign({ name: fullName, baseName: pname, price: pprice, serial: pserial, costPrice: pcost, category: pcat, stockId: stockId }, specObj));
         totalAmount += pprice;
         totalCost += pcost;
       }
@@ -4516,7 +4601,7 @@
     if (totalAmount <= 0) return showToast('⚠️ يرجى إدخال سعر البيع كاش');
 
     const clientName = (document.getElementById('cName').value || '').trim() || 'عميل نقدي';
-    const clientPhone = (document.getElementById('cPhone1').value || '').trim();
+    const clientPhone = normalizePhone11(document.getElementById('cPhone1').value || '');
     const payMethod = (document.getElementById('unifiedCashPayMethod') && document.getElementById('unifiedCashPayMethod').value) || 'cash';
     const saleDate = (document.getElementById('unifiedCashDate') && document.getElementById('unifiedCashDate').value) || new Date().toISOString().split('T')[0];
     const nowTime = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true });
@@ -4617,7 +4702,9 @@
       const pcat = (row.querySelector('.p-category') && row.querySelector('.p-category').value) || row.dataset.category || 'appliances';
       const stockId = row.dataset.stockId || '';
       if (pname) {
-        products.push({ name: pname, price: pprice, serial: pserial, costPrice: pcost, category: pcat, stockId: stockId });
+        const specObj = extractProductSpecsFromRow(row);
+        const fullName = specObj.specs ? `${pname} (${specObj.specs})` : pname;
+        products.push(Object.assign({ name: fullName, baseName: pname, price: pprice, serial: pserial, costPrice: pcost, category: pcat, stockId: stockId }, specObj));
         totalCost += pcost;
       }
     });
@@ -4647,12 +4734,12 @@
       updatedAt: new Date().toISOString(),
       clientName: name,
       clientPhone1: phone1,
-      clientPhone2: document.getElementById('cPhone2').value.trim(),
+      clientPhone2: normalizePhone11(document.getElementById('cPhone2').value),
       clientNationalId: document.getElementById('cNid').value.trim(),
       notes: document.getElementById('cNotes').value.trim(),
       guarantorName: document.getElementById('gName').value.trim(),
-      guarantorPhone1: document.getElementById('gPhone1').value.trim(),
-      guarantorPhone2: document.getElementById('gPhone2').value.trim(),
+      guarantorPhone1: normalizePhone11(document.getElementById('gPhone1').value),
+      guarantorPhone2: normalizePhone11(document.getElementById('gPhone2').value),
       guarantorNationalId: document.getElementById('gNid').value.trim(),
       products: products,
       cashTotal: calc.cashTotal,
@@ -6469,10 +6556,106 @@
     showToast(`⚡ تم تحصيل ${amount.toLocaleString()} ج.م (${payMethodArabic}) من ${c.clientName}`);
   }
 
+  function toAsciiDigits(str) {
+    return String(str || '')
+      .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '')
+      .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+      .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+  }
+
   function normalizePhone11(p) {
-    let digits = String(p || '').replace(/\D/g, '');
+    let digits = toAsciiDigits(p).replace(/\D/g, '');
+    if (digits.startsWith('0020') && digits.length >= 13) digits = digits.slice(3);
+    else if (digits.startsWith('002') && digits.length >= 12) digits = digits.slice(3);
+    if (digits.startsWith('0201') && digits.length === 13) digits = digits.slice(2);
     if (digits.startsWith('201') && digits.length === 12) digits = '0' + digits.slice(2);
+    if (/^1[0125][0-9]{8}$/.test(digits)) digits = '0' + digits;
     return digits;
+  }
+
+  function normalizePortalQuery(raw) {
+    const cleaned = toAsciiDigits(raw).replace(/\D/g, '');
+    if (!cleaned) return '';
+    // If it looks like a 14-digit National ID, keep as-is
+    if (cleaned.length === 14) return cleaned;
+    return normalizePhone11(cleaned);
+  }
+
+  function applyPhoneAutoFix(inputEl, showMsg = false) {
+    if (!inputEl) return '';
+    const before = String(inputEl.value || '');
+    if (!before.trim()) return '';
+    const fixed = normalizePhone11(before);
+    if (fixed && fixed !== before) {
+      inputEl.value = fixed;
+      if (showMsg && /^01[0125][0-9]{8}$/.test(fixed)) {
+        showToast(`✅ تم تصحيح رقم الموبايل تلقائياً: ${fixed}`);
+      }
+    }
+    return fixed;
+  }
+
+  function handlePhonePaste(e, inputEl) {
+    const pasted = (e && e.clipboardData && e.clipboardData.getData('text')) || '';
+    if (pasted) {
+      e.preventDefault();
+      const fixed = normalizePhone11(pasted);
+      inputEl.value = fixed;
+      if (/^01[0125][0-9]{8}$/.test(fixed)) {
+        showToast(`✅ تم لصق وتصحيح الرقم: ${fixed}`);
+      }
+    } else {
+      setTimeout(() => applyPhoneAutoFix(inputEl, true), 0);
+    }
+  }
+
+  function handlePortalQueryPaste(e, inputEl) {
+    const pasted = (e && e.clipboardData && e.clipboardData.getData('text')) || '';
+    if (pasted) {
+      e.preventDefault();
+      const fixed = normalizePortalQuery(pasted);
+      inputEl.value = fixed;
+      onPortalQueryInput(fixed);
+      if (/^01[0125][0-9]{8}$/.test(fixed)) {
+        showToast(`✅ تم تصحيح رقم الموبايل: ${fixed}`);
+      }
+    } else {
+      setTimeout(() => {
+        const fixed = normalizePortalQuery(inputEl.value);
+        inputEl.value = fixed;
+        onPortalQueryInput(fixed);
+      }, 0);
+    }
+  }
+
+  async function pickContactForPhone(phoneInputId, nameInputId = '') {
+    const phoneEl = document.getElementById(phoneInputId);
+    if (!phoneEl) return;
+    if (!('contacts' in navigator && typeof navigator.contacts.select === 'function')) {
+      showToast('ℹ️ فتح جهات الاتصال مدعوم في متصفح Chrome على أندرويد (أو انسخ الرقم والصقه وسيتم تصحيحه تلقائياً)');
+      return;
+    }
+    try {
+      const props = nameInputId ? ['name', 'tel'] : ['tel'];
+      const picked = await navigator.contacts.select(props, { multiple: false });
+      if (!picked || !picked.length) return;
+      const c = picked[0];
+      if (c.tel && c.tel.length > 0) {
+        const rawPhone = c.tel[0];
+        const fixed = normalizePhone11(rawPhone);
+        phoneEl.value = fixed;
+        showToast(`✅ تم إدراج الرقم: ${fixed}`);
+      }
+      if (nameInputId && c.name && c.name.length > 0) {
+        const nameEl = document.getElementById(nameInputId);
+        if (nameEl && !nameEl.value.trim()) {
+          nameEl.value = String(c.name[0]).trim();
+        }
+      }
+    } catch (err) {
+      // User cancelled contact picker or permission denied
+      console.warn('Contact picker cancelled/failed:', err);
+    }
   }
 
   function findBestMatchesForTransfer(tr) {
@@ -7318,7 +7501,7 @@
   let lastAutoPortalQuery = '';
 
   function onPortalQueryInput(rawVal) {
-    const q = (rawVal || '').replace(/\s+/g, '').trim();
+    const q = normalizePortalQuery(rawVal);
     const loginCard = document.querySelector('#loginScreen .login-card');
     if (!q) {
       lastAutoPortalQuery = '';
@@ -7331,9 +7514,9 @@
     const isCompleteEgyptianPhone = /^01[0125][0-9]{8}$/.test(q);
     const isCompleteNationalId = /^[0-9]{14}$/.test(q);
     const hasExactContractMatch = state.contracts.some(c =>
-      String(c.clientPhone1 || '').trim() === q ||
-      String(c.clientPhone2 || '').trim() === q ||
-      String(c.clientNationalId || '').trim() === q
+      normalizePhone11(c.clientPhone1) === q ||
+      normalizePhone11(c.clientPhone2) === q ||
+      toAsciiDigits(c.clientNationalId).replace(/\D/g, '') === q
     );
 
     if ((isCompleteEgyptianPhone || isCompleteNationalId || hasExactContractMatch) && q !== lastAutoPortalQuery) {
@@ -7359,7 +7542,9 @@
   }
 
   async function lookupCustomerPortal(isManualClick = false) {
-    const q = document.getElementById('portalQueryInput').value.replace(/\s+/g, '').trim();
+    const portalInp = document.getElementById('portalQueryInput');
+    const q = normalizePortalQuery(portalInp ? portalInp.value : '');
+    if (portalInp && q) portalInp.value = q;
     const box = document.getElementById('portalResults');
     const loginCard = document.querySelector('#loginScreen .login-card');
     if (!q) {
@@ -7371,9 +7556,9 @@
     if (navigator.onLine) await syncWithCloud(false, state.pendingSync);
 
     const matched = state.contracts.filter(c =>
-      (c.clientPhone1 && String(c.clientPhone1).trim() === q) ||
-      (c.clientPhone2 && String(c.clientPhone2).trim() === q) ||
-      (c.clientNationalId && String(c.clientNationalId).trim() === q)
+      (c.clientPhone1 && normalizePhone11(c.clientPhone1) === q) ||
+      (c.clientPhone2 && normalizePhone11(c.clientPhone2) === q) ||
+      (c.clientNationalId && toAsciiDigits(c.clientNationalId).replace(/\D/g, '') === q)
     );
 
     if (matched.length === 0) {
