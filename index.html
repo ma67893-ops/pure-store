@@ -5638,8 +5638,38 @@
           }
         } catch (_) {}
       }
-      return { ok: res.ok, status: res.status, detail: String(detail || '').slice(0, 140) };
+      if (res.ok) return { ok: true, status: res.status };
+      // Fallback through Google Apps Script proxy if configured (bypasses browser Origin/503 blocks)
+      const scriptUrl = (state.settings && state.settings.scriptUrl) ? state.settings.scriptUrl.trim() : '';
+      if (scriptUrl) {
+        try {
+          const pxRes = await fetch(scriptUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'proxyWa', url: apiUrl, token, payload, headers })
+          });
+          const pxData = await pxRes.json();
+          if (pxData && pxData.status === 'success' && pxData.ok) {
+            return { ok: true, status: pxData.httpStatus || 200, viaProxy: true };
+          }
+        } catch (_) {}
+      }
+      return { ok: false, status: res.status, detail: String(detail || '').slice(0, 140) };
     } catch (e) {
+      const scriptUrl = (state.settings && state.settings.scriptUrl) ? state.settings.scriptUrl.trim() : '';
+      if (scriptUrl) {
+        try {
+          const pxRes = await fetch(scriptUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'proxyWa', url: apiUrl, token, payload: { sender_number: senderClean, phone: clean, message: text }, headers: { 'Content-Type': 'application/json', 'X-API-Key': token } })
+          });
+          const pxData = await pxRes.json();
+          if (pxData && pxData.status === 'success' && pxData.ok) {
+            return { ok: true, status: pxData.httpStatus || 200, viaProxy: true };
+          }
+        } catch (_) {}
+      }
       return { ok: false, error: e.message || 'خطأ في الاتصال بالبوابة' };
     }
   }
@@ -6977,6 +7007,7 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             action: 'saveAll',
+            allowEmptyContracts: Boolean(state._allowEmptyContractsPush),
             contracts: state.contracts,
             settings: Object.assign({}, state.settings, { returnLogs: (state.returnLogs || []).slice(0, 500) }),
             advances: state.advances,
