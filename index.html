@@ -5641,7 +5641,10 @@
           if (pxData && pxData.message === 'Unknown action') {
             return { ok: false, error: 'ملف Code.gs في Google Apps Script لم يُنشر بإصدار جديد (New version) بعد!' };
           }
-        } catch (_) {}
+          return { ok: false, error: (pxData && pxData.message) ? pxData.message : 'رد غير متوقع من Google Apps Script', viaProxy: true };
+        } catch (pxErr) {
+          return { ok: false, error: 'تعذر الاتصال بوسيط Apps Script: ' + (pxErr.message || ''), viaProxy: true };
+        }
       }
       const res = await fetch(apiUrl, { method: 'POST', headers, body: JSON.stringify(payload) });
       let detail = '';
