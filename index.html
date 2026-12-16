@@ -3929,6 +3929,30 @@
     }
   }
 
+  function appAlert(message, opts = {}) {
+    return new Promise((resolve) => {
+      if (_appDialogResolver) closeAppDialog(false);
+      _appDialogMode = 'confirm';
+      _appDialogResolver = resolve;
+      const modal = document.getElementById('appDialogModal');
+      const titleEl = document.getElementById('appDialogTitle');
+      const msgEl = document.getElementById('appDialogMessage');
+      const inpWrap = document.getElementById('appDialogInputWrap');
+      const okBtn = document.getElementById('appDialogOkBtn');
+      const cancelBtn = document.getElementById('appDialogCancelBtn');
+      if (titleEl) titleEl.textContent = opts.title || 'تنبيه النظام';
+      if (msgEl) msgEl.textContent = message || '';
+      if (inpWrap) inpWrap.classList.add('hidden');
+      if (okBtn) {
+        okBtn.textContent = opts.okText || 'حسناً';
+        okBtn.className = 'btn btn-primary';
+      }
+      if (cancelBtn) cancelBtn.classList.add('hidden');
+      if (modal) modal.classList.remove('hidden');
+      setTimeout(() => { if (okBtn) okBtn.focus(); }, 30);
+    });
+  }
+
   function appConfirm(message, opts = {}) {
     return new Promise((resolve) => {
       if (_appDialogResolver) closeAppDialog(false);
@@ -3947,7 +3971,7 @@
         okBtn.textContent = opts.okText || 'تأكيد';
         okBtn.className = 'btn ' + (opts.danger ? 'btn-danger' : 'btn-primary');
       }
-      if (cancelBtn) cancelBtn.textContent = opts.cancelText || 'إلغاء';
+      if (cancelBtn) { cancelBtn.classList.remove('hidden'); cancelBtn.textContent = opts.cancelText || 'إلغاء'; }
       if (modal) modal.classList.remove('hidden');
       setTimeout(() => { if (okBtn) okBtn.focus(); }, 30);
     });
@@ -3977,7 +4001,7 @@
         okBtn.textContent = opts.okText || 'حفظ';
         okBtn.className = 'btn btn-primary';
       }
-      if (cancelBtn) cancelBtn.textContent = opts.cancelText || 'إلغاء';
+      if (cancelBtn) { cancelBtn.classList.remove('hidden'); cancelBtn.textContent = opts.cancelText || 'إلغاء'; }
       if (modal) modal.classList.remove('hidden');
       setTimeout(() => {
         if (inp) { inp.focus(); inp.select(); }
@@ -5599,6 +5623,8 @@
       const payload = isWpSender
         ? {
             sender_number: senderClean,
+            number: clean,
+            to: clean,
             phone: clean,
             message: text
           }
