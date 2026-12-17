@@ -15,7 +15,7 @@
       document.head.appendChild(mLink);
     }
   </script>
-  <title>Pure Store | نظام إدارة الأقساط والمبيعات</title>
+  <title id="wlPageTitle">نظام إدارة الأقساط والمبيعات</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -94,7 +94,64 @@
 
 
 
-  </style>
+  
+  .section-cfg-bar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 10px;
+  }
+  .section-cfg-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .section-cfg-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+  .sec-hub-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 10px;
+  }
+  .sec-hub-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    cursor: pointer;
+    text-align: right;
+    transition: all 0.15s ease;
+    font-family: inherit;
+  }
+  .sec-hub-card:hover {
+    border-color: var(--primary);
+    background: rgba(14, 165, 233, 0.08);
+  }
+  .sec-hub-card .sec-hub-title {
+    font-weight: 800;
+    font-size: 13.5px;
+  }
+  .sec-hub-card .sec-hub-desc {
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+</style>
   <style>
     .rep-toolbar-row {
       display: flex;
@@ -1245,6 +1302,111 @@
   </div>
 </div>
 
+<!-- Subscription License Lock Modal -->
+<div id="licenseLockModal" class="modal-overlay hidden" style="z-index:11000;background:rgba(15,23,42,0.96);">
+  <div class="modal-card" style="max-width:470px;width:94%;border:2px solid var(--danger);text-align:center;">
+    <div style="font-size:42px;margin-bottom:8px;">🔒</div>
+    <h2 id="licLockTitle" style="margin:0 0 6px;font-size:20px;font-weight:800;color:var(--danger);">انتهت صلاحية الاشتراك</h2>
+    <p id="licLockDesc" style="margin:0 0 14px;font-size:13px;color:var(--muted);line-height:1.6;">
+      انتهت فترة الاشتراك لهذا المتجر. أدخل كود التفعيل / التجديد للمتابعة أو تواصل مع الدعم الفني.
+    </p>
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:12px;font-size:12.5px;">
+      <div>كود المتجر: <b id="licLockStoreCode" style="font-family:monospace;color:var(--primary);">—</b></div>
+      <div style="margin-top:4px;">تاريخ الانتهاء: <b id="licLockExpiry">—</b></div>
+    </div>
+    <input type="text" id="licLockKeyInput" placeholder="ألصق كود التفعيل هنا (مثال: LIC-...)" style="text-align:center;font-family:monospace;font-weight:800;margin-bottom:10px;" />
+    <button type="button" class="btn btn-success" style="width:100%;padding:11px;font-size:14.5px;margin-bottom:8px;" onclick="activateLicenseFromInput('licLockKeyInput')">✅ تفعيل وتجديد الاشتراك الآن</button>
+    <a id="licLockWaBtn" class="btn btn-whatsapp" style="width:100%;display:inline-flex;justify-content:center;align-items:center;gap:6px;text-decoration:none;padding:10px;font-size:13.5px;" target="_blank" rel="noopener">💬 تواصل عبر واتساب للتجديد</a>
+  </div>
+</div>
+
+<!-- White-Label First-Time Setup Wizard Modal -->
+<div id="setupWizardModal" class="modal-overlay hidden" style="z-index:10000;background:rgba(15,23,42,0.92);">
+  <div class="modal-card" style="max-width:560px;width:94%;border:1.5px solid var(--primary);">
+    <div style="text-align:center;margin-bottom:14px;">
+      <div class="logo-svg" id="swLogoPreview" style="width:56px;height:56px;font-size:22px;margin:0 auto 8px;">MS</div>
+      <h2 style="margin:0;font-size:20px;font-weight:800;">✨ إعداد المتجر لأول مرة</h2>
+      <p style="margin:4px 0 0;font-size:12.5px;color:var(--muted);">أدخل بيانات محلك لتخصيص النسخة فوراً (يمكنك تعديلها في أي وقت من الإعدادات)</p>
+    </div>
+
+    <div class="row-2">
+      <div>
+        <label>اسم المتجر *</label>
+        <input type="text" id="swStoreName" placeholder="مثال: متجر النور للتقسيط" />
+      </div>
+      <div>
+        <label>اختصار الشعار (حرفين)</label>
+        <input type="text" id="swLogoText" maxlength="3" placeholder="MS" oninput="document.getElementById('swLogoPreview').textContent=(this.value||'MS').toUpperCase()" style="text-transform:uppercase;font-weight:800;text-align:center;" />
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div>
+        <label>رقم هاتف / واتساب المتجر</label>
+        <input type="tel" id="swStorePhone" placeholder="01xxxxxxxxx" onpaste="handlePhonePaste(event, this)" />
+      </div>
+      <div>
+        <label>الرقم السري للمدير (PIN) *</label>
+        <input type="password" id="swAdminPin" inputmode="numeric" placeholder="مثال: 1234" />
+      </div>
+    </div>
+
+    <label>عنوان المتجر (اختياري)</label>
+    <input type="text" id="swStoreAddress" placeholder="المدينة / الشارع" />
+
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:6px;margin-bottom:14px;">
+      <div style="font-weight:800;font-size:13px;color:var(--primary);margin-bottom:8px;">الأقسام الإضافية المفعّلة في هذا المتجر:</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;font-size:13px;">
+        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);">
+          <input type="checkbox" id="swModIncoming" checked style="width:16px;height:16px;margin:0;" />
+          <span>📥 التحويلات الواردة</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);">
+          <input type="checkbox" id="swModPartner" checked style="width:16px;height:16px;margin:0;" />
+          <span>🤝 حساب الشريك (50/50)</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);">
+          <input type="checkbox" id="swModAssign" checked style="width:16px;height:16px;margin:0;" />
+          <span>🛵 الموظف الخارجي</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);">
+          <input type="checkbox" id="swModCards" checked style="width:16px;height:16px;margin:0;" />
+          <span>📶 كروت الإنترنت والدرج</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);">
+          <input type="checkbox" id="swModMachine" checked style="width:16px;height:16px;margin:0;" />
+          <span>⚡ ماكينة الشحن</span>
+        </label>
+      </div>
+    </div>
+
+    <button type="button" class="btn btn-success" style="width:100%;padding:12px;font-size:15px;" onclick="completeFirstTimeSetup()">🚀 حفظ البيانات وبدء الاستخدام</button>
+  </div>
+</div>
+
+<!-- Unified Section Settings Modal -->
+<div id="sectionSettingsModal" class="modal-overlay hidden" onclick="if(event.target===this) closeSectionSettingsModal()">
+  <div class="modal-card" style="max-width:560px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:14px;gap:8px;">
+      <div>
+        <h3 id="secCfgModalTitle" style="margin:0;font-size:17px;font-weight:800;">⚙️ إعدادات القسم</h3>
+        <span id="secCfgModalSubtitle" style="font-size:12px;color:var(--muted);">يتم حفظ التعديلات وتطبيقها فوراً</span>
+      </div>
+      <button type="button" class="icon-btn" onclick="closeSectionSettingsModal()">✕</button>
+    </div>
+
+    <div id="secCfgModalBody" style="max-height:60vh;overflow-y:auto;padding-left:2px;"></div>
+
+    <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
+      <button type="button" class="btn btn-outline btn-sm" onclick="resetCurrentSectionSettings()">↺ استعادة الافتراضي</button>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeSectionSettingsModal()">إلغاء</button>
+        <button type="button" class="btn btn-success btn-sm" onclick="saveCurrentSectionSettings()">💾 حفظ وتطبيق فوراً</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Low-Stock Alert & Report Modal -->
 <div id="lowStockReportModal" class="modal-overlay hidden" onclick="if(event.target===this) closeLowStockReportModal()">
   <div class="modal-card" style="max-width:860px;">
@@ -1489,8 +1651,8 @@
 <div id="loginScreen" class="login-overlay">
   <div class="login-card">
     <div style="text-align:center; margin-bottom:18px;">
-      <div class="logo-svg" style="width:60px;height:60px;font-size:25px;margin:0 auto 10px;">PS</div>
-      <h2 style="margin:0;font-size:22px;font-weight:800;">Pure Store</h2>
+      <div class="logo-svg wl-logo-text" style="width:60px;height:60px;font-size:25px;margin:0 auto 10px;">PS</div>
+      <h2 class="wl-store-name" style="margin:0;font-size:22px;font-weight:800;">Pure Store</h2>
       <p id="loginSubtitleText" style="margin:4px 0 0;font-size:13px;color:var(--muted);">إدارة الأقساط والمبيعات وبوابة العملاء</p>
       <span id="loginOfflineIndicator" class="pending-sync-pill hidden" style="margin-top:8px;display:inline-block;">📴 وضع الأوفلاين جاهز</span>
     </div>
@@ -1526,11 +1688,15 @@
 
 <!-- Main App Shell -->
 <div id="mainApp" class="app-shell hidden">
+  <div id="licenseWarningBanner" class="hidden" style="background:rgba(245,158,11,0.16);border:1.5px solid var(--warning);color:var(--text);padding:9px 14px;border-radius:12px;margin:8px 12px 0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:13px;">
+    <span id="licenseWarningText">⚠️ اشتراكك أوشك على الانتهاء.</span>
+    <button type="button" class="btn btn-warning btn-sm" onclick="openSectionSettings('license')">🔑 إدخال كود تجديد</button>
+  </div>
   <div class="topbar">
     <div class="brand">
-      <div class="logo-svg">PS</div>
+      <div class="logo-svg wl-logo-text">PS</div>
       <div>
-        <h1>Pure Store</h1>
+        <h1 class="wl-store-name">Pure Store</h1>
         <span id="syncStatusText">متصل وجاهز</span>
       </div>
     </div>
@@ -1560,6 +1726,9 @@
 
     <!-- TAB 1: Contracts List & Collection -->
     <div id="tab-contracts" class="tab-view">
+      <div class="section-cfg-bar admin-only">
+        <button type="button" class="section-cfg-btn" onclick="openSectionSettings('contracts')">⚙️ إعدادات قسم العملاء</button>
+      </div>
       <div id="autoOverdueWaBanner" class="card hidden" style="border-color:rgba(239,68,68,0.5);background:rgba(239,68,68,0.09);padding:12px 16px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
           <div>
@@ -1623,6 +1792,9 @@
 
     <!-- TAB 1.5: Incoming Electronic Transfers Inbox -->
     <div id="tab-incoming" class="tab-view hidden">
+      <div class="section-cfg-bar admin-only">
+        <button type="button" class="section-cfg-btn" onclick="openSectionSettings('incoming')">⚙️ إعدادات التحويلات</button>
+      </div>
       <div class="card" style="border-right:4px solid #8b5cf6;">
         <div class="card-title">
           <span class="title-with-ic">
@@ -1662,6 +1834,9 @@
 
     <!-- TAB: Products & Inventory Management (QR / Serial + Cost + Profit) -->
     <div id="tab-products" class="tab-view hidden">
+      <div class="section-cfg-bar admin-only">
+        <button type="button" class="section-cfg-btn" onclick="openSectionSettings('products')">⚙️ إعدادات المخزون والمنتجات</button>
+      </div>
       <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);">
         <div class="stat-box"><div class="val" id="prodStatAvailable" style="color:var(--accent);">0</div><div class="lbl">قطع متاحة بالمخزن</div></div>
         <div class="stat-box"><div class="val" id="prodStatStockCost" style="color:var(--primary);">0</div><div class="lbl">تكلفة المخزون المتاح (ج.م)</div></div>
@@ -1766,6 +1941,9 @@
 
     <!-- TAB 2: Unified New Sale (Cash OR Installment) -->
     <div id="tab-new" class="tab-view hidden">
+      <div class="section-cfg-bar admin-only">
+        <button type="button" class="section-cfg-btn" onclick="openSectionSettings('new')">⚙️ إعدادات البيع والتقسيط</button>
+      </div>
       <!-- Top Sale Mode Switcher Card -->
       <div class="card" style="border-top:3px solid var(--primary);margin-bottom:14px;padding:14px 18px;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
@@ -2040,6 +2218,9 @@
 
     <!-- TAB 2.2: Dedicated Cameras Partner (50/50) Section -->
     <div id="tab-partner" class="tab-view hidden">
+      <div class="section-cfg-bar admin-only">
+        <button type="button" class="section-cfg-btn" onclick="openSectionSettings('partner')">⚙️ إعدادات حساب الشريك</button>
+      </div>
       <!-- Cameras Partner (50/50) Profit Share & Settlement Ledger -->
       <div class="card" style="border-top:3px solid #0ea5e9;margin-bottom:16px;">
         <div class="card-title">
@@ -2119,6 +2300,9 @@
 
     <!-- TAB 2.5: Daily Journal / Staff Activity Log -->
     <div id="tab-journal" class="tab-view hidden">
+      <div class="section-cfg-bar admin-only">
+        <button type="button" class="section-cfg-btn" onclick="openSectionSettings('journal')">⚙️ إعدادات دفتر اليومية</button>
+      </div>
       <div class="card">
         <div class="card-title">
           <span class="title-with-ic"><span class="title-ic-badge"><svg class="svg-ic"><use href="#ic-journal"></use></svg></span><span>دفتر اليومية وحركة الموظفين</span></span>
@@ -2281,6 +2465,9 @@
 
     <!-- TAB 4: Custody & Advances Settlement -->
     <div id="tab-custody" class="tab-view hidden">
+      <div class="section-cfg-bar admin-only">
+        <button type="button" class="section-cfg-btn" onclick="openSectionSettings('custody')">⚙️ إعدادات العهدة والسُلف</button>
+      </div>
       <div class="card">
         <div class="card-title">تسجيل سُلفة جديدة على موظف</div>
         <div class="row-2">
@@ -2369,6 +2556,9 @@
 
     <!-- TAB: Internet Recharge Cards & Cash Drawer Inventory -->
     <div id="tab-cards" class="tab-view hidden">
+      <div class="section-cfg-bar admin-only">
+        <button type="button" class="section-cfg-btn" onclick="openSectionSettings('cards')">⚙️ إعدادات كروت الإنترنت</button>
+      </div>
       <div class="card" style="border-top:3px solid #0ea5e9;">
         <div class="card-title">
           <span class="title-with-ic">
@@ -2499,6 +2689,9 @@
 
     <!-- TAB: Charging Machine (Fawry / Masary / Aman / Etc.) -->
     <div id="tab-machine" class="tab-view hidden">
+      <div class="section-cfg-bar admin-only">
+        <button type="button" class="section-cfg-btn" onclick="openSectionSettings('machine')">⚙️ إعدادات ماكينة الشحن</button>
+      </div>
       <div class="card" style="border-top:3px solid #f59e0b;">
         <div class="card-title">
           <span class="title-with-ic">
@@ -2731,6 +2924,9 @@
     <!-- TAB 5: Statistics & Settings -->
     <!-- TAB 3.9: Dedicated Monthly & Annual Profit Reports Tab -->
     <div id="tab-profits" class="tab-view hidden">
+      <div class="section-cfg-bar admin-only">
+        <button type="button" class="section-cfg-btn" onclick="openSectionSettings('profits')">⚙️ إعدادات تقارير الأرباح</button>
+      </div>
       <div class="card" style="border-top:3px solid var(--accent);margin-bottom:16px;">
         <div class="card-title" style="flex-wrap:wrap;gap:10px;">
           <span class="title-with-ic">
@@ -2819,6 +3015,70 @@
       </div>
 
 
+
+      <!-- Admin Only: Unified Section Settings Center -->
+      <div class="card admin-only" id="sectionSettingsHubCard" style="border:1.5px solid var(--primary);margin-bottom:16px;">
+        <div class="card-title">
+          <span class="title-with-ic">
+            <span class="title-ic-badge"><svg class="svg-ic"><use href="#ic-settings"></use></svg></span>
+            <span>⚙️ مركز إعدادات الأقسام الموحد</span>
+          </span>
+          <span class="badge badge-info">قابل للتعديل في أي وقت</span>
+        </div>
+        <p style="font-size:12.5px;color:var(--muted);margin-top:0;margin-bottom:12px;">
+          عدّل قواعد وإعدادات كل قسم من أقسام القائمة الجانبية من مكان واحد أو عبر زر الترس (⚙️) أعلى كل قسم، مع الحفظ والمزامنة السحابية الفورية.
+        </p>
+        <div class="sec-hub-grid">
+          <button type="button" class="sec-hub-card" style="border-color:var(--warning);background:rgba(245,158,11,0.08);" onclick="openSectionSettings('license')">
+            <div class="sec-hub-title">🔑 الاشتراك والترخيص</div>
+            <div class="sec-hub-desc">حالة الباقة، تاريخ الانتهاء، وإدخال كود التجديد</div>
+          </button>
+          <button type="button" class="sec-hub-card" style="border-color:var(--accent);background:rgba(16,185,129,0.07);" onclick="openSectionSettings('brand')">
+            <div class="sec-hub-title">🏷️ هوية المتجر والأقسام</div>
+            <div class="sec-hub-desc">اسم المحل، الشعار، الهاتف، وإظهار/إخفاء الأقسام الإضافية</div>
+          </button>
+          <button type="button" class="sec-hub-card" onclick="openSectionSettings('contracts')">
+            <div class="sec-hub-title">👥 العملاء</div>
+            <div class="sec-hub-desc">فترة السماح، الترتيب الافتراضي، وتذييل رسائل واتساب</div>
+          </button>
+          <button type="button" class="sec-hub-card" onclick="openSectionSettings('new')">
+            <div class="sec-hub-title">➕ بيع جديد</div>
+            <div class="sec-hub-desc">نسب الفائدة للباقات، أقل مقدم، التقريب، والرقم القومي</div>
+          </button>
+          <button type="button" class="sec-hub-card" onclick="openSectionSettings('incoming')">
+            <div class="sec-hub-title">📥 التحويلات</div>
+            <div class="sec-hub-desc">المطابقة التلقائية، هامش الفرق، وبيانات المحافظ وإنستاباي</div>
+          </button>
+          <button type="button" class="sec-hub-card" onclick="openSectionSettings('products')">
+            <div class="sec-hub-title">📦 المنتجات والمخزن</div>
+            <div class="sec-hub-desc">حد إنذار النواقص وبادئة التوليد التلقائي للسيريال</div>
+          </button>
+          <button type="button" class="sec-hub-card" onclick="openSectionSettings('partner')">
+            <div class="sec-hub-title">🤝 حساب الشريك</div>
+            <div class="sec-hub-desc">اسم الشريك ونسبة الشراكة الافتراضية</div>
+          </button>
+          <button type="button" class="sec-hub-card" onclick="openSectionSettings('journal')">
+            <div class="sec-hub-title">📒 دفتر اليومية</div>
+            <div class="sec-hub-desc">وضع العرض الافتراضي (جدول محاسبي / كروت)</div>
+          </button>
+          <button type="button" class="sec-hub-card" onclick="openSectionSettings('profits')">
+            <div class="sec-hub-title">📈 تقارير الأرباح</div>
+            <div class="sec-hub-desc">تضمين العمولات والمصروفات الثابتة الشهرية</div>
+          </button>
+          <button type="button" class="sec-hub-card" onclick="openSectionSettings('custody')">
+            <div class="sec-hub-title">💼 العهدة والسُلف</div>
+            <div class="sec-hub-desc">احتساب عمولة الإلكتروني، الراتب الافتراضي، وسقف السلفة</div>
+          </button>
+          <button type="button" class="sec-hub-card" onclick="openSectionSettings('cards')">
+            <div class="sec-hub-title">📶 كروت الإنترنت</div>
+            <div class="sec-hub-desc">حد تنبيه انخفاض الكروت ونسبة عمولة المدير</div>
+          </button>
+          <button type="button" class="sec-hub-card" onclick="openSectionSettings('machine')">
+            <div class="sec-hub-title">⚡ ماكينة الشحن</div>
+            <div class="sec-hub-desc">اسم الماكينة وحد تنبيه انخفاض الرصيد</div>
+          </button>
+        </div>
+      </div>
 
       <!-- Admin Only: Barcode Label Printing Studio -->
       <div class="card admin-only" id="barcodeStudioCard" style="border:1.5px solid var(--primary);margin-bottom:16px;">
@@ -3293,9 +3553,9 @@
   <!-- Navigation (PC Sidebar / Clean 4-Item Mobile Bottom Bar) -->
   <div class="nav-bar" id="bottomNavBar">
     <div class="nav-sidebar-header">
-      <div class="logo-svg" style="width:40px;height:40px;font-size:17px;">PS</div>
+      <div class="logo-svg wl-logo-text" style="width:40px;height:40px;font-size:17px;">PS</div>
       <div>
-        <div style="font-weight:800;font-size:16px;line-height:1.2;">Pure Store</div>
+        <div class="wl-store-name" style="font-weight:800;font-size:16px;line-height:1.2;">Pure Store</div>
         <div style="font-size:11px;color:var(--muted);">لوحة إدارة الأقساط</div>
       </div>
     </div>
@@ -3372,7 +3632,7 @@
     </button>
 
     <div class="nav-sidebar-footer">
-      Pure Store PC &amp; Mobile Edition
+      <span class="wl-store-footer">نظام إدارة الأقساط والمبيعات</span>
     </div></div>
 </div>
 
@@ -4578,7 +4838,10 @@
     const interestAdded = Math.max(0, remaining - financedPrincipal);
     const totalWithInterest = down + remaining;
     const count = schedule === 'weekly' ? months * 4 : months;
-    const installmentVal = count > 0 ? Math.ceil(remaining / count) : 0;
+    const secNewCfg = typeof getSectionConfig === 'function' ? getSectionConfig('new') : { roundingStep: 1 };
+    const rStep = parseInt(secNewCfg.roundingStep, 10) || 1;
+    const rawInstVal = count > 0 ? (remaining / count) : 0;
+    const installmentVal = count > 0 ? (rStep > 1 ? Math.ceil(rawInstVal / rStep) * rStep : Math.ceil(rawInstVal)) : 0;
 
     document.getElementById('sumCash').textContent = cashTotal.toLocaleString() + ' ج.م';
     if (document.getElementById('sumRatePctLabel')) document.getElementById('sumRatePctLabel').textContent = interestPct + '%';
@@ -6079,6 +6342,10 @@
     const note = document.getElementById('advNote').value.trim();
 
     if (!amount || amount <= 0) return showToast('⚠️ أدخل مبلغ السلفة');
+    const secCustAdvCfg = typeof getSectionConfig === 'function' ? getSectionConfig('custody') : { maxAdvanceLimit: 0 };
+    if (Number(secCustAdvCfg.maxAdvanceLimit) > 0 && amount > Number(secCustAdvCfg.maxAdvanceLimit)) {
+      return showToast(`⛔ السلفة تتجاوز الحد الأقصى المسموح (${Number(secCustAdvCfg.maxAdvanceLimit).toLocaleString()} ج.م)`);
+    }
 
     state.advances.unshift({
       id: 'ADV_' + Date.now(),
@@ -6106,7 +6373,8 @@
   function getEmployeePayrollConfig(empId) {
     state.settings.payrollConfigs = state.settings.payrollConfigs || {};
     const saved = state.settings.payrollConfigs[empId] || {};
-    const defaultSalary = empId === 'internal' ? (parseFloat(state.settings.internalSalary) || 0) : 0;
+    const secCustDefCfg = typeof getSectionConfig === 'function' ? getSectionConfig('custody') : { defaultInternalSalary: 0 };
+    const defaultSalary = empId === 'internal' ? (parseFloat(state.settings.internalSalary) || Number(secCustDefCfg.defaultInternalSalary) || 0) : (Number(secCustDefCfg.defaultInternalSalary) || 0);
     const defaultCommType = empId === 'external' ? (state.settings.extCommType || 'percent') : 'percent';
     const defaultCommValue = empId === 'external' ? (parseFloat(state.settings.extCommValue) || 0) : 5;
     return {
@@ -6189,7 +6457,8 @@
       });
     });
 
-    const extTotalCollected = extCashCollected + extElectronicCollected;
+    const secCustCfg = typeof getSectionConfig === 'function' ? getSectionConfig('custody') : { includeElectronicInComm: true };
+    const extTotalCollected = secCustCfg.includeElectronicInComm !== false ? (extCashCollected + extElectronicCollected) : extCashCollected;
     const commType = extCfg.commType;
     const commVal = extCfg.commValue;
     const grossComm = commType === 'percent'
@@ -7218,6 +7487,7 @@
   }
 
   function renderAll() {
+    if (typeof applySectionConfigsRuntime === 'function') applySectionConfigsRuntime();
     populateCategorySelects();
     renderContracts();
     renderIncomingTransfers();
@@ -8522,7 +8792,8 @@
 
     state.products = state.products || [];
     const existingSerials = new Set(state.products.map(p => String(p.serial || '').toLowerCase()));
-    const baseAutoPrefix = 'PS-' + String(Date.now()).slice(-6);
+    const secProdCfg = typeof getSectionConfig === 'function' ? getSectionConfig('products') : { serialPrefix: 'PS-' };
+    const baseAutoPrefix = (secProdCfg.serialPrefix || 'PS-') + String(Date.now()).slice(-6);
     const serialsToAdd = [];
 
     for (let i = 0; i < qty; i++) {
@@ -12583,6 +12854,691 @@
 
 
   // =========================================================================
+  // 8B. UNIFIED SECTION SETTINGS ENGINE (مركز إعدادات الأقسام الموحد)
+  // =========================================================================
+  const DEFAULT_SECTION_CONFIGS = {
+    contracts: { graceDays: 0, defaultSort: 'overdue', waReminderFooter: 'Pure Store — نشكركم لالتزامكم بالسداد' },
+    new: {
+      rates: { 3: 10, 6: 20, 8: 27, 10: 35, 12: 40, 18: 60 },
+      minDownPct: 0,
+      roundingStep: 1,
+      requireNationalId: false
+    },
+    incoming: { autoMatchPhones: true, matchTolerance: 10, walletInfo: '' },
+    products: { lowStockThreshold: 2, serialPrefix: 'PS-' },
+    partner: { partnerName: 'الشريك', partnerSharePct: 50 },
+    journal: { defaultView: 'cards' },
+    profits: { includeCardsInProfit: true, monthlyOverhead: 0 },
+    custody: {
+      includeElectronicInComm: true,
+      defaultInternalSalary: 0,
+      defaultExtCommValue: 5,
+      maxAdvanceLimit: 0
+    },
+    cards: { lowCardThreshold: 5, managerCommPct: 3 },
+    machine: { lowBalanceAlert: 500, defaultMachineName: 'فوري / مصاري' },
+    brand: {
+      storeName: 'Pure Store',
+      logoText: 'PS',
+      storePhone: '',
+      storeAddress: '',
+      modules: { incoming: true, partner: true, assign: true, cards: true, machine: true }
+    }
+  };
+
+  let activeSectionCfgKey = null;
+
+  function getSectionConfig(key) {
+    const def = DEFAULT_SECTION_CONFIGS[key] || {};
+    const savedAll = (state.settings && state.settings.sectionConfigs) || {};
+    const saved = savedAll[key] || {};
+    const merged = Object.assign({}, def, saved);
+    if (key === 'new') {
+      merged.rates = Object.assign({}, def.rates, saved.rates || {});
+    }
+    if (key === 'products' && state.settings && state.settings.lowStockThreshold !== undefined) {
+      merged.lowStockThreshold = Math.max(1, parseInt(state.settings.lowStockThreshold, 10) || 2);
+    }
+    return merged;
+  }
+
+  // =========================================================================
+  // 8C. SUBSCRIPTION & LICENSE ENGINE (نظام الاشتراك والتراخيص)
+  // =========================================================================
+  const LIC_SALT = 'PS_WL_SUB_2026_V1';
+  const SELLER_MASTER_CODE = '999900'; // غيّر هذا الرمز السري قبل تسليم النسخ للعملاء
+
+  function computeLicenseChecksum(storeCode, expiryCompact, days) {
+    const raw = `${String(storeCode).toUpperCase()}|${expiryCompact}|${days}|${LIC_SALT}`;
+    let h = 2166136261;
+    for (let i = 0; i < raw.length; i++) {
+      h ^= raw.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(36).toUpperCase().padStart(6, '0').slice(-6);
+  }
+
+  function makeLicenseKey(storeCode, days) {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + Number(days || 30));
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const expiryCompact = `${y}${m}${day}`;
+    const sc = String(storeCode || 'ST-1001').trim().toUpperCase();
+    const sig = computeLicenseChecksum(sc, expiryCompact, days);
+    return `LIC-${sc}-${expiryCompact}-${days}-${sig}`;
+  }
+
+  function parseAndVerifyLicenseKey(rawKey, expectedStoreCode) {
+    const cleaned = String(rawKey || '').trim().toUpperCase();
+    const m = cleaned.match(/^LIC-([A-Z0-9_-]+)-(\d{8})-(\d+)-([A-Z0-9]{6})$/);
+    if (!m) return { ok: false, error: 'صيغة كود التفعيل غير صحيحة' };
+    const [, sc, expiryCompact, daysStr, sig] = m;
+    const days = parseInt(daysStr, 10);
+    const expectedSig = computeLicenseChecksum(sc, expiryCompact, days);
+    if (sig !== expectedSig) return { ok: false, error: 'كود التفعيل غير صالح أو تم تعديله' };
+    if (expectedStoreCode && sc !== String(expectedStoreCode).trim().toUpperCase()) {
+      return { ok: false, error: `هذا الكود مخصّص لمتجر آخر (${sc})` };
+    }
+    const isoExpiry = `${expiryCompact.slice(0,4)}-${expiryCompact.slice(4,6)}-${expiryCompact.slice(6,8)}`;
+    const planLabel = days >= 360 ? 'اشتراك سنوي' : (days >= 175 ? 'اشتراك نصف سنوي' : (days >= 85 ? 'اشتراك ربع سنوي' : (days >= 28 ? 'اشتراك شهري' : `باقة ${days} يوم`)));
+    return { ok: true, storeCode: sc, expiresAt: isoExpiry, days, planName: planLabel };
+  }
+
+  function getLicenseState() {
+    state.settings = state.settings || {};
+    if (!state.settings.license || typeof state.settings.license !== 'object') {
+      const randCode = 'ST-' + String(Math.floor(1000 + Math.random() * 9000));
+      const trialEnd = new Date();
+      trialEnd.setDate(trialEnd.getDate() + 14);
+      state.settings.license = {
+        storeCode: randCode,
+        expiresAt: trialEnd.toISOString().split('T')[0],
+        status: 'active',
+        planName: 'فترة تجريبية (14 يوم)',
+        supportPhone: ''
+      };
+    }
+    return state.settings.license;
+  }
+
+  function getLicenseDaysRemaining() {
+    const lic = getLicenseState();
+    if (!lic.expiresAt) return 9999;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const exp = new Date(lic.expiresAt + 'T00:00:00');
+    if (isNaN(exp.getTime())) return 9999;
+    return Math.round((exp - today) / 86400000);
+  }
+
+  function checkLicenseStatusAndUI() {
+    if (typeof isDedicatedCustomerPortalUrl === 'function' && isDedicatedCustomerPortalUrl()) return;
+    const lic = getLicenseState();
+    const daysLeft = getLicenseDaysRemaining();
+    const lockModal = document.getElementById('licenseLockModal');
+    const warnBanner = document.getElementById('licenseWarningBanner');
+    const warnText = document.getElementById('licenseWarningText');
+
+    const isLocked = lic.status === 'suspended' || daysLeft < 0;
+    if (lockModal) {
+      if (isLocked) {
+        document.getElementById('licLockStoreCode').textContent = lic.storeCode || '—';
+        document.getElementById('licLockExpiry').textContent = lic.expiresAt ? formatDateDMY(lic.expiresAt) : '—';
+        const titleEl = document.getElementById('licLockTitle');
+        const descEl = document.getElementById('licLockDesc');
+        if (lic.status === 'suspended') {
+          titleEl.textContent = 'تم إيقاف الحساب مؤقتاً';
+          descEl.textContent = 'تم تعليق اشتراك هذا المتجر من الإدارة. يرجى التواصل لتسوية الاشتراك أو إدخال كود تفعيل جديد.';
+        } else {
+          titleEl.textContent = 'انتهت صلاحية الاشتراك';
+          descEl.textContent = 'انتهت مدة اشتراك هذا المتجر. أدخل كود التجديد للمتابعة فوراً مع بقاء جميع بياناتك محفوظة بأمان.';
+        }
+        const waBtn = document.getElementById('licLockWaBtn');
+        if (waBtn) {
+          const phone = normalizePhone11(lic.supportPhone || '');
+          const msg = encodeURIComponent(`مرحباً، أرغب في تجديد اشتراك متجر (${lic.storeCode}).`);
+          waBtn.href = phone ? `https://wa.me/2${phone}?text=${msg}` : '#';
+          waBtn.style.display = phone ? 'inline-flex' : 'none';
+        }
+        lockModal.classList.remove('hidden');
+      } else {
+        lockModal.classList.add('hidden');
+      }
+    }
+
+    if (warnBanner && warnText) {
+      if (!isLocked && daysLeft <= 5) {
+        warnText.textContent = daysLeft === 0
+          ? '⚠️ ينتهي اشتراك المتجر اليوم! يرجى التجديد لتفادي إيقاف النظام.'
+          : `⚠️ متبقي ${daysLeft} يوم على انتهاء اشتراك المتجر (${formatDateDMY(lic.expiresAt)}).`;
+        warnBanner.classList.remove('hidden');
+      } else {
+        warnBanner.classList.add('hidden');
+      }
+    }
+  }
+
+  function activateLicenseFromInput(inputId) {
+    const inp = document.getElementById(inputId);
+    const keyVal = inp ? inp.value.trim() : '';
+    if (!keyVal) return showToast('⚠️ أدخل كود التفعيل أولاً');
+    const lic = getLicenseState();
+    const res = parseAndVerifyLicenseKey(keyVal, lic.storeCode);
+    if (!res.ok) return showToast(`⛔ ${res.error}`);
+    lic.expiresAt = res.expiresAt;
+    lic.status = 'active';
+    lic.planName = res.planName;
+    state.settings.license = lic;
+    if (inp) inp.value = '';
+    persistLocal(true);
+    syncWithCloud(true, true);
+    checkLicenseStatusAndUI();
+    if (activeSectionCfgKey === 'license') openSectionSettings('license');
+    showToast(`✅ تم تفعيل ${res.planName} حتى ${formatDateDMY(res.expiresAt)}`);
+  }
+
+  function generateSellerLicenseKey() {
+    const pin = (document.getElementById('sc_genMasterPin') && document.getElementById('sc_genMasterPin').value) || '';
+    if (pin !== SELLER_MASTER_CODE) return showToast('⛔ كلمة مرور البائع غير صحيحة');
+    const sc = (document.getElementById('sc_genStoreCode') && document.getElementById('sc_genStoreCode').value || '').trim().toUpperCase();
+    const days = parseInt((document.getElementById('sc_genDays') && document.getElementById('sc_genDays').value) || '30', 10);
+    if (!sc) return showToast('⚠️ أدخل كود المتجر');
+    const key = makeLicenseKey(sc, days);
+    const out = document.getElementById('sc_genResultCode');
+    const wrap = document.getElementById('sc_genResultWrap');
+    if (out) out.textContent = key;
+    if (wrap) wrap.classList.remove('hidden');
+    showToast('✅ تم توليد كود التفعيل بنجاح');
+  }
+
+  function copyGeneratedLicenseKey() {
+    const txt = (document.getElementById('sc_genResultCode') && document.getElementById('sc_genResultCode').textContent) || '';
+    if (!txt) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => showToast('✅ تم نسخ كود التفعيل')).catch(() => showToast('تعذر النسخ تلقائياً'));
+    }
+  }
+
+    function applyWhiteLabelBrandAndModules() {
+    const brand = getSectionConfig('brand');
+    const name = brand.storeName || 'Pure Store';
+    const logo = (brand.logoText || 'PS').toUpperCase().slice(0, 3);
+    document.title = `${name} | نظام إدارة الأقساط والمبيعات`;
+    document.querySelectorAll('.wl-store-name').forEach(el => { el.textContent = name; });
+    document.querySelectorAll('.wl-logo-text').forEach(el => { el.textContent = logo; });
+    document.querySelectorAll('.wl-store-footer').forEach(el => { el.textContent = `${name} • نظام إدارة الأقساط والمبيعات`; });
+    const bcTitle = document.getElementById('bcStoreTitleInput');
+    if (bcTitle && bcTitle.value === 'Pure Store' && name !== 'Pure Store') bcTitle.value = name;
+
+    const mods = brand.modules || {};
+    ['incoming', 'partner', 'assign', 'cards', 'machine'].forEach(tabKey => {
+      const enabled = mods[tabKey] !== false;
+      document.querySelectorAll(`.nav-item[data-tab="${tabKey}"]`).forEach(btn => {
+        btn.style.display = enabled ? '' : 'none';
+      });
+    });
+  }
+
+  function maybeShowFirstTimeSetup() {
+    if (isDedicatedCustomerPortalUrl && isDedicatedCustomerPortalUrl()) return;
+    const done = !!(state.settings && state.settings.setupCompleted);
+    const hasExistingData = (state.contracts && state.contracts.length > 0) || (state.products && state.products.length > 0);
+    if (!done && !hasExistingData) {
+      const m = document.getElementById('setupWizardModal');
+      if (m) m.classList.remove('hidden');
+    }
+  }
+
+  function completeFirstTimeSetup() {
+    const storeName = (document.getElementById('swStoreName').value || '').trim();
+    const logoText = ((document.getElementById('swLogoText').value || '').trim() || 'MS').toUpperCase().slice(0, 3);
+    const storePhone = normalizePhone11(document.getElementById('swStorePhone').value || '');
+    const storeAddress = (document.getElementById('swStoreAddress').value || '').trim();
+    const adminPin = (document.getElementById('swAdminPin').value || '').trim();
+
+    if (!storeName) return showToast('⚠️ يرجى إدخال اسم المتجر');
+    if (!adminPin || adminPin.length < 4) return showToast('⚠️ أدخل رقماً سرياً للمدير (4 أرقام على الأقل)');
+
+    state.settings = state.settings || {};
+    state.settings.adminPin = adminPin;
+    state.settings.setupCompleted = true;
+    getLicenseState();
+    state.settings.sectionConfigs = state.settings.sectionConfigs || {};
+    state.settings.sectionConfigs.brand = {
+      storeName,
+      logoText,
+      storePhone,
+      storeAddress,
+      modules: {
+        incoming: document.getElementById('swModIncoming').checked,
+        partner: document.getElementById('swModPartner').checked,
+        assign: document.getElementById('swModAssign').checked,
+        cards: document.getElementById('swModCards').checked,
+        machine: document.getElementById('swModMachine').checked
+      }
+    };
+
+    applyWhiteLabelBrandAndModules();
+    state.role = 'admin';
+    localStorage.setItem('ps_active_role', 'admin');
+    persistLocal(true);
+    syncWithCloud(true, true);
+
+    document.getElementById('setupWizardModal').classList.add('hidden');
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('mainApp').classList.remove('hidden');
+    applyRolePermissions('contracts');
+    renderAll();
+    showToast(`🎉 مرحباً بك في ${storeName}! تم إعداد نسختك بنجاح`);
+  }
+
+  async function prepareCleanWhiteLabelCopy() {
+    if (!await appConfirm('⚠️ سيتم مسح جميع العقود والمنتجات والدفعات والسُلف لتهيئة نسخة نظيفة لعميل جديد (مع فتح معالج الإعداد الأولي). هل أنت متأكد؟')) return;
+    state.contracts = [];
+    state.products = [];
+    state.cashSales = [];
+    state.returnLogs = [];
+    state.advances = [];
+    state.activityLog = [];
+    state.incomingTransfers = [];
+    state.settings = state.settings || {};
+    state.settings.setupCompleted = false;
+    persistLocal(true);
+    closeSectionSettingsModal();
+    localStorage.removeItem('ps_active_role');
+    showToast('🧹 تم تصفير البيانات وتجهيز النسخة للتسليم');
+    setTimeout(() => location.reload(), 600);
+  }
+
+  function applySectionConfigsRuntime() {
+    if (typeof applyWhiteLabelBrandAndModules === 'function') applyWhiteLabelBrandAndModules();
+    const newCfg = getSectionConfig('new');
+    if (newCfg && newCfg.rates) {
+      [3, 6, 8, 10, 12, 18].forEach(m => {
+        const pct = parseFloat(newCfg.rates[m]);
+        if (!isNaN(pct) && pct >= 0) {
+          INTEREST_RATES[m] = pct / 100;
+        }
+      });
+    }
+    const jCfg = getSectionConfig('journal');
+    if (jCfg && (jCfg.defaultView === 'table' || jCfg.defaultView === 'cards')) {
+      if (typeof journalViewMode !== 'undefined') journalViewMode = jCfg.defaultView;
+    }
+  }
+
+  const SECTION_META = {
+    contracts: { title: '⚙️ إعدادات قسم العملاء', sub: 'فترة السماح، الترتيب الافتراضي، وتذييل رسائل التذكير' },
+    new: { title: '⚙️ إعدادات البيع والتقسيط', sub: 'نسب الفائدة للباقات، أقل مقدم، التقريب، وشروط الحفظ' },
+    incoming: { title: '⚙️ إعدادات التحويلات الواردة', sub: 'قواعد المطابقة التلقائية وبيانات حسابات الاستقبال' },
+    products: { title: '⚙️ إعدادات المنتجات والمخزن', sub: 'حد الإنذار الافتراضي للنواقص وبادئة السيريال التلقائي' },
+    partner: { title: '⚙️ إعدادات حساب الشريك', sub: 'اسم الشريك ونسبة المشاركة الافتراضية' },
+    journal: { title: '⚙️ إعدادات دفتر اليومية', sub: 'تحديد وضع العرض الافتراضي لسجل الحركات' },
+    profits: { title: '⚙️ إعدادات تقارير الأرباح', sub: 'تضمين العمولات والمصروفات الثابتة الشهرية' },
+    custody: { title: '⚙️ إعدادات العهدة والسُلف', sub: 'سياسة احتساب عمولة المحصلين، الافتراضيات، وسقف السلفة' },
+    cards: { title: '⚙️ إعدادات كروت الإنترنت', sub: 'تنبيه انخفاض عدد الكروت ونسبة العمولة' },
+    machine: { title: '⚙️ إعدادات ماكينة الشحن', sub: 'اسم الماكينة الافتراضي وحد تنبيه الرصيد' },
+    brand: { title: '🏷️ هوية المتجر والأقسام المفعّلة', sub: 'تخصيص اسم المتجر والشعار وتفعيل أو إخفاء الأقسام الإضافية' },
+    license: { title: '🔑 الاشتراك والترخيص', sub: 'متابعة مدة الاشتراك، إدخال كود تجديد، أو توليد أكواد للعملاء (للبائع)' }
+  };
+
+  function openSectionSettings(key) {
+    if (state.role !== 'admin') return showToast('⛔ إعدادات الأقسام متاحة للمدير فقط');
+    if (!SECTION_META[key]) return;
+    activeSectionCfgKey = key;
+    const meta = SECTION_META[key];
+    const cfg = getSectionConfig(key);
+    document.getElementById('secCfgModalTitle').textContent = meta.title;
+    document.getElementById('secCfgModalSubtitle').textContent = meta.sub;
+
+    let bodyHtml = '';
+    if (key === 'contracts') {
+      bodyHtml = `
+        <label>فترة السماح قبل اعتبار القسط متأخراً (بالأيام)</label>
+        <input type="number" id="sc_graceDays" min="0" max="60" value="${Number(cfg.graceDays) || 0}" />
+        <label>الترتيب الافتراضي لقائمة العملاء</label>
+        <select id="sc_defaultSort">
+          <option value="overdue" ${cfg.defaultSort==='overdue'?'selected':''}>الأكثر تأخيراً أولاً</option>
+          <option value="nearest" ${cfg.defaultSort==='nearest'?'selected':''}>الأقرب استحقاقاً أولاً</option>
+          <option value="newest" ${cfg.defaultSort==='newest'?'selected':''}>الأحدث إضافة أولاً</option>
+        </select>
+        <label>تذييل رسالة تذكير واتساب</label>
+        <input type="text" id="sc_waReminderFooter" value="${escapeHtml(cfg.waReminderFooter || '')}" placeholder="مثال: Pure Store — شكراً لالتزامكم" />
+      `;
+    } else if (key === 'new') {
+      bodyHtml = `
+        <div style="font-weight:800;font-size:13px;color:var(--primary);margin-bottom:8px;">نسب الفائدة الافتراضية لكل باقة (%)</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">
+          ${[3,6,8,10,12,18].map(m => `
+            <div>
+              <label style="font-size:11.5px;">${m} شهور (%)</label>
+              <input type="number" step="0.5" min="0" id="sc_rate_${m}" value="${cfg.rates[m]}" style="margin-bottom:0;text-align:center;font-weight:700;" />
+            </div>
+          `).join('')}
+        </div>
+        <div class="row-2">
+          <div>
+            <label>أقل نسبة مقدم مقترحة (%)</label>
+            <input type="number" min="0" max="90" id="sc_minDownPct" value="${Number(cfg.minDownPct) || 0}" />
+          </div>
+          <div>
+            <label>تقريب قيمة القسط لأقرب</label>
+            <select id="sc_roundingStep">
+              <option value="1" ${Number(cfg.roundingStep)===1?'selected':''}>بدون تقريب (جنيه)</option>
+              <option value="5" ${Number(cfg.roundingStep)===5?'selected':''}>أقرب 5 جنيهات</option>
+              <option value="10" ${Number(cfg.roundingStep)===10?'selected':''}>أقرب 10 جنيهات</option>
+            </select>
+          </div>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13px;margin-top:6px;">
+          <input type="checkbox" id="sc_requireNationalId" ${cfg.requireNationalId?'checked':''} style="width:18px;height:18px;margin:0;" />
+          <span>جعل الرقم القومي إجبارياً عند حفظ عقد تقسيط جديد</span>
+        </label>
+      `;
+    } else if (key === 'incoming') {
+      bodyHtml = `
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13px;margin-bottom:12px;">
+          <input type="checkbox" id="sc_autoMatchPhones" ${cfg.autoMatchPhones!==false?'checked':''} style="width:18px;height:18px;margin:0;" />
+          <span>تفعيل المطابقة التلقائية بأرقام الهواتف المحفوظة</span>
+        </label>
+        <label>هامش فرق المبلغ للمطابقة التقريبية (ج.م)</label>
+        <input type="number" min="0" id="sc_matchTolerance" value="${Number(cfg.matchTolerance) || 0}" />
+        <label>أرقام المحافظ وحسابات إنستاباي المعتمدة (ملاحظة مرجعية)</label>
+        <input type="text" id="sc_walletInfo" value="${escapeHtml(cfg.walletInfo || '')}" placeholder="مثال: إنستاباي @purestore — كاش 010..." />
+      `;
+    } else if (key === 'products') {
+      bodyHtml = `
+        <label>حد التنبيه الافتراضي لنواقص المخزن (أقل من أو يساوي)</label>
+        <input type="number" min="1" max="50" id="sc_lowStockThreshold" value="${Number(cfg.lowStockThreshold) || 2}" />
+        <label>بادئة التوليد التلقائي للسيريال / QR</label>
+        <input type="text" id="sc_serialPrefix" value="${escapeHtml(cfg.serialPrefix || 'PS-')}" style="font-family:monospace;font-weight:700;" />
+      `;
+    } else if (key === 'partner') {
+      bodyHtml = `
+        <label>اسم الشريك</label>
+        <input type="text" id="sc_partnerName" value="${escapeHtml(cfg.partnerName || 'الشريك')}" />
+        <label>نسبة الشريك من صافي الربح (%)</label>
+        <input type="number" min="0" max="100" id="sc_partnerSharePct" value="${Number(cfg.partnerSharePct) || 50}" />
+      `;
+    } else if (key === 'journal') {
+      bodyHtml = `
+        <label>وضع العرض الافتراضي لدفتر اليومية</label>
+        <select id="sc_defaultView">
+          <option value="cards" ${cfg.defaultView==='cards'?'selected':''}>🗂️ كروت منظمة</option>
+          <option value="table" ${cfg.defaultView==='table'?'selected':''}>📊 جدول محاسبي</option>
+        </select>
+      `;
+    } else if (key === 'profits') {
+      bodyHtml = `
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13px;margin-bottom:12px;">
+          <input type="checkbox" id="sc_includeCardsInProfit" ${cfg.includeCardsInProfit!==false?'checked':''} style="width:18px;height:18px;margin:0;" />
+          <span>تضمين عمولات كروت الإنترنت وماكينة الشحن في الأرباح</span>
+        </label>
+        <label>المصروفات الشهرية الثابتة (إيجار / كهرباء / إنترنت — ج.م)</label>
+        <input type="number" min="0" id="sc_monthlyOverhead" value="${Number(cfg.monthlyOverhead) || 0}" />
+      `;
+    } else if (key === 'custody') {
+      bodyHtml = `
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13px;margin-bottom:12px;">
+          <input type="checkbox" id="sc_includeElectronicInComm" ${cfg.includeElectronicInComm!==false?'checked':''} style="width:18px;height:18px;margin:0;" />
+          <span>احتساب عمولة التحصيل على الكاش + الإلكتروني (إنستاباي/محفظة)</span>
+        </label>
+        <div class="row-2">
+          <div>
+            <label>الراتب الأساسي الافتراضي للموظف الجديد (ج.م)</label>
+            <input type="number" min="0" id="sc_defaultInternalSalary" value="${Number(cfg.defaultInternalSalary) || 0}" />
+          </div>
+          <div>
+            <label>العمولة الافتراضية للمحصّل الجديد</label>
+            <input type="number" min="0" step="0.5" id="sc_defaultExtCommValue" value="${Number(cfg.defaultExtCommValue) || 5}" />
+          </div>
+        </div>
+        <label>سقف السُلفة المسموح به للموظف (0 = بدون حد)</label>
+        <input type="number" min="0" id="sc_maxAdvanceLimit" value="${Number(cfg.maxAdvanceLimit) || 0}" />
+      `;
+    } else if (key === 'cards') {
+      bodyHtml = `
+        <label>حد تنبيه انخفاض عدد الكروت في الدرج</label>
+        <input type="number" min="1" id="sc_lowCardThreshold" value="${Number(cfg.lowCardThreshold) || 5}" />
+        <label>نسبة عمولة المدير الافتراضية (%)</label>
+        <input type="number" min="0" step="0.5" id="sc_managerCommPct" value="${Number(cfg.managerCommPct) || 3}" />
+      `;
+    } else if (key === 'license') {
+      const lic = getLicenseState();
+      const daysLeft = getLicenseDaysRemaining();
+      const statusBadge = lic.status === 'suspended'
+        ? `<span class="badge badge-late">⛔ موقوف</span>`
+        : (daysLeft < 0
+            ? `<span class="badge badge-late">🔴 منتهي</span>`
+            : (daysLeft <= 5
+                ? `<span class="badge" style="background:rgba(245,158,11,0.18);color:var(--warning);">⚠️ باقي ${daysLeft} يوم</span>`
+                : `<span class="badge badge-ok">🟢 مفعّل (باقي ${daysLeft} يوم)</span>`));
+      bodyHtml = `
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;font-size:13px;display:grid;gap:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;"><span>الحالة:</span>${statusBadge}</div>
+          <div style="display:flex;justify-content:space-between;"><span>كود المتجر:</span><b style="font-family:monospace;color:var(--primary);">${escapeHtml(lic.storeCode)}</b></div>
+          <div style="display:flex;justify-content:space-between;"><span>الباقة الحالية:</span><b>${escapeHtml(lic.planName || 'تجريبي')}</b></div>
+          <div style="display:flex;justify-content:space-between;"><span>تاريخ الانتهاء:</span><b>${lic.expiresAt ? formatDateDMY(lic.expiresAt) : 'غير محدد'}</b></div>
+        </div>
+        <label>إدخال كود تفعيل / تجديد جديد</label>
+        <div style="display:flex;gap:6px;margin-bottom:12px;">
+          <input type="text" id="sc_licActivateInput" placeholder="LIC-..." style="margin-bottom:0;flex:1;font-family:monospace;font-weight:700;" />
+          <button type="button" class="btn btn-success btn-sm" onclick="activateLicenseFromInput('sc_licActivateInput')">تفعيل</button>
+        </div>
+        <label>رقم واتساب الدعم للتجديد (يظهر في شاشة القفل)</label>
+        <input type="tel" id="sc_licSupportPhone" value="${escapeHtml(lic.supportPhone || '')}" placeholder="01xxxxxxxxx" onpaste="handlePhonePaste(event, this)" />
+        <div style="border-top:1px dashed var(--border);margin-top:12px;padding-top:12px;">
+          <div style="font-weight:800;font-size:13px;color:var(--warning);margin-bottom:8px;">🛠️ مولّد أكواد التفعيل (خاص بالبائع فقط)</div>
+          <div class="row-2">
+            <div>
+              <label style="font-size:11.5px;">كود المتجر المطلوب</label>
+              <input type="text" id="sc_genStoreCode" value="${escapeHtml(lic.storeCode)}" style="font-family:monospace;font-weight:700;text-transform:uppercase;" />
+            </div>
+            <div>
+              <label style="font-size:11.5px;">مدة الاشتراك</label>
+              <select id="sc_genDays">
+                <option value="30">شهري (30 يوم)</option>
+                <option value="90">ربع سنوي (90 يوم)</option>
+                <option value="180">نصف سنوي (180 يوم)</option>
+                <option value="365">سنوي (365 يوم)</option>
+              </select>
+            </div>
+          </div>
+          <label style="font-size:11.5px;">كلمة مرور البائع</label>
+          <div style="display:flex;gap:6px;">
+            <input type="password" id="sc_genMasterPin" placeholder="كلمة مرور البائع" style="margin-bottom:0;flex:1;" />
+            <button type="button" class="btn btn-primary btn-sm" onclick="generateSellerLicenseKey()">توليد الكود</button>
+          </div>
+          <div id="sc_genResultWrap" class="hidden" style="margin-top:8px;background:rgba(16,185,129,0.1);border:1px solid var(--accent);border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <code id="sc_genResultCode" style="font-weight:800;font-size:12.5px;word-break:break-all;color:var(--accent);"></code>
+            <button type="button" class="btn btn-outline btn-sm" onclick="copyGeneratedLicenseKey()">نسخ</button>
+          </div>
+        </div>
+      `;
+    } else if (key === 'brand') {
+      const mods = cfg.modules || { incoming: true, partner: true, assign: true, cards: true, machine: true };
+      bodyHtml = `
+        <div class="row-2">
+          <div>
+            <label>اسم المتجر</label>
+            <input type="text" id="sc_brandStoreName" value="${escapeHtml(cfg.storeName || 'Pure Store')}" />
+          </div>
+          <div>
+            <label>اختصار الشعار (حرفين)</label>
+            <input type="text" id="sc_brandLogoText" maxlength="3" value="${escapeHtml(cfg.logoText || 'PS')}" style="text-transform:uppercase;text-align:center;font-weight:800;" />
+          </div>
+        </div>
+        <div class="row-2">
+          <div>
+            <label>رقم هاتف / واتساب المتجر</label>
+            <input type="tel" id="sc_brandStorePhone" value="${escapeHtml(cfg.storePhone || '')}" onpaste="handlePhonePaste(event, this)" />
+          </div>
+          <div>
+            <label>عنوان المتجر</label>
+            <input type="text" id="sc_brandStoreAddress" value="${escapeHtml(cfg.storeAddress || '')}" />
+          </div>
+        </div>
+        <div style="font-weight:800;font-size:13px;color:var(--primary);margin:10px 0 8px;">إظهار / إخفاء الأقسام الإضافية من القائمة الجانبية:</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;font-size:13px;margin-bottom:14px;">
+          <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);">
+            <input type="checkbox" id="sc_mod_incoming" ${mods.incoming!==false?'checked':''} style="width:16px;height:16px;margin:0;" />
+            <span>📥 التحويلات</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);">
+            <input type="checkbox" id="sc_mod_partner" ${mods.partner!==false?'checked':''} style="width:16px;height:16px;margin:0;" />
+            <span>🤝 حساب الشريك</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);">
+            <input type="checkbox" id="sc_mod_assign" ${mods.assign!==false?'checked':''} style="width:16px;height:16px;margin:0;" />
+            <span>🛵 الموظف الخارجي</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);">
+            <input type="checkbox" id="sc_mod_cards" ${mods.cards!==false?'checked':''} style="width:16px;height:16px;margin:0;" />
+            <span>📶 كروت الإنترنت</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);">
+            <input type="checkbox" id="sc_mod_machine" ${mods.machine!==false?'checked':''} style="width:16px;height:16px;margin:0;" />
+            <span>⚡ ماكينة الشحن</span>
+          </label>
+        </div>
+        <div style="border-top:1px dashed var(--border);padding-top:10px;">
+          <button type="button" class="btn btn-danger btn-sm" onclick="prepareCleanWhiteLabelCopy()">🧹 تصفير البيانات لتسليم نسخة جديدة</button>
+        </div>
+      `;
+    } else if (key === 'machine') {
+      bodyHtml = `
+        <label>اسم ماكينة الشحن الافتراضي</label>
+        <input type="text" id="sc_defaultMachineName" value="${escapeHtml(cfg.defaultMachineName || 'فوري / مصاري')}" />
+        <label>حد تنبيه انخفاض رصيد الماكينة (ج.م)</label>
+        <input type="number" min="0" id="sc_lowBalanceAlert" value="${Number(cfg.lowBalanceAlert) || 500}" />
+      `;
+    }
+
+    document.getElementById('secCfgModalBody').innerHTML = bodyHtml;
+    document.getElementById('sectionSettingsModal').classList.remove('hidden');
+  }
+
+  function closeSectionSettingsModal() {
+    const m = document.getElementById('sectionSettingsModal');
+    if (m) m.classList.add('hidden');
+  }
+
+  function saveCurrentSectionSettings() {
+    const key = activeSectionCfgKey;
+    if (!key) return;
+    state.settings = state.settings || {};
+    state.settings.sectionConfigs = state.settings.sectionConfigs || {};
+    const val = id => document.getElementById(id) ? document.getElementById(id).value : '';
+    const num = (id, def = 0) => { const n = parseFloat(val(id)); return isNaN(n) ? def : n; };
+    const chk = (id, def = false) => document.getElementById(id) ? document.getElementById(id).checked : def;
+
+    if (key === 'contracts') {
+      state.settings.sectionConfigs.contracts = {
+        graceDays: Math.max(0, Math.round(num('sc_graceDays', 0))),
+        defaultSort: val('sc_defaultSort') || 'overdue',
+        waReminderFooter: val('sc_waReminderFooter').trim()
+      };
+    } else if (key === 'new') {
+      const rates = {};
+      [3,6,8,10,12,18].forEach(m => { rates[m] = Math.max(0, num('sc_rate_' + m, DEFAULT_SECTION_CONFIGS.new.rates[m])); });
+      state.settings.sectionConfigs.new = {
+        rates,
+        minDownPct: Math.max(0, Math.min(90, num('sc_minDownPct', 0))),
+        roundingStep: parseInt(val('sc_roundingStep'), 10) || 1,
+        requireNationalId: chk('sc_requireNationalId', false)
+      };
+      applySectionConfigsRuntime();
+      if (typeof recalcContract === 'function') recalcContract();
+    } else if (key === 'incoming') {
+      state.settings.sectionConfigs.incoming = {
+        autoMatchPhones: chk('sc_autoMatchPhones', true),
+        matchTolerance: Math.max(0, num('sc_matchTolerance', 10)),
+        walletInfo: val('sc_walletInfo').trim()
+      };
+    } else if (key === 'products') {
+      const thr = Math.min(50, Math.max(1, parseInt(val('sc_lowStockThreshold'), 10) || 2));
+      const pfx = (val('sc_serialPrefix').trim() || 'PS-');
+      state.settings.lowStockThreshold = thr;
+      state.settings.sectionConfigs.products = { lowStockThreshold: thr, serialPrefix: pfx };
+      if (typeof renderLowStockAlertBanner === 'function') renderLowStockAlertBanner();
+    } else if (key === 'partner') {
+      state.settings.sectionConfigs.partner = {
+        partnerName: val('sc_partnerName').trim() || 'الشريك',
+        partnerSharePct: Math.max(0, Math.min(100, num('sc_partnerSharePct', 50)))
+      };
+    } else if (key === 'journal') {
+      const dv = val('sc_defaultView') === 'table' ? 'table' : 'cards';
+      state.settings.sectionConfigs.journal = { defaultView: dv };
+      if (typeof setJournalViewMode === 'function') setJournalViewMode(dv);
+    } else if (key === 'profits') {
+      state.settings.sectionConfigs.profits = {
+        includeCardsInProfit: chk('sc_includeCardsInProfit', true),
+        monthlyOverhead: Math.max(0, num('sc_monthlyOverhead', 0))
+      };
+    } else if (key === 'custody') {
+      state.settings.sectionConfigs.custody = {
+        includeElectronicInComm: chk('sc_includeElectronicInComm', true),
+        defaultInternalSalary: Math.max(0, num('sc_defaultInternalSalary', 0)),
+        defaultExtCommValue: Math.max(0, num('sc_defaultExtCommValue', 5)),
+        maxAdvanceLimit: Math.max(0, num('sc_maxAdvanceLimit', 0))
+      };
+      if (typeof renderCustody === 'function') renderCustody();
+    } else if (key === 'cards') {
+      state.settings.sectionConfigs.cards = {
+        lowCardThreshold: Math.max(1, parseInt(val('sc_lowCardThreshold'), 10) || 5),
+        managerCommPct: Math.max(0, num('sc_managerCommPct', 3))
+      };
+    } else if (key === 'license') {
+      const lic = getLicenseState();
+      lic.supportPhone = normalizePhone11(val('sc_licSupportPhone'));
+      state.settings.license = lic;
+      checkLicenseStatusAndUI();
+    } else if (key === 'brand') {
+      state.settings.sectionConfigs.brand = {
+        storeName: val('sc_brandStoreName').trim() || 'Pure Store',
+        logoText: (val('sc_brandLogoText').trim() || 'PS').toUpperCase().slice(0, 3),
+        storePhone: normalizePhone11(val('sc_brandStorePhone')),
+        storeAddress: val('sc_brandStoreAddress').trim(),
+        modules: {
+          incoming: chk('sc_mod_incoming', true),
+          partner: chk('sc_mod_partner', true),
+          assign: chk('sc_mod_assign', true),
+          cards: chk('sc_mod_cards', true),
+          machine: chk('sc_mod_machine', true)
+        }
+      };
+      applyWhiteLabelBrandAndModules();
+    } else if (key === 'machine') {
+      state.settings.sectionConfigs.machine = {
+        defaultMachineName: val('sc_defaultMachineName').trim() || 'فوري / مصاري',
+        lowBalanceAlert: Math.max(0, num('sc_lowBalanceAlert', 500))
+      };
+    }
+
+    persistLocal(true);
+    syncWithCloud(true, true);
+    closeSectionSettingsModal();
+    showToast('✅ تم حفظ إعدادات القسم وتطبيقها فوراً');
+  }
+
+  function resetCurrentSectionSettings() {
+    const key = activeSectionCfgKey;
+    if (!key || !DEFAULT_SECTION_CONFIGS[key]) return;
+    state.settings = state.settings || {};
+    state.settings.sectionConfigs = state.settings.sectionConfigs || {};
+    state.settings.sectionConfigs[key] = JSON.parse(JSON.stringify(DEFAULT_SECTION_CONFIGS[key]));
+    if (key === 'products') state.settings.lowStockThreshold = DEFAULT_SECTION_CONFIGS.products.lowStockThreshold;
+    applySectionConfigsRuntime();
+    persistLocal(true);
+    syncWithCloud(true, true);
+    openSectionSettings(key);
+    showToast('↺ تمت استعادة الإعدادات الافتراضية للقسم');
+  }
+
+  // =========================================================================
   // 9. EARLY SETTLEMENT ENGINE (تسوية مبكرة للعقد حسب الشهور الفعلية)
   // =========================================================================
   let currentSettleContractId = null;
@@ -12811,6 +13767,9 @@
       }
     }
 
+    if (typeof applyWhiteLabelBrandAndModules === 'function') applyWhiteLabelBrandAndModules();
+    if (typeof maybeShowFirstTimeSetup === 'function') maybeShowFirstTimeSetup();
+    if (typeof checkLicenseStatusAndUI === 'function') checkLicenseStatusAndUI();
     syncWithCloud(false, state.pendingSync);
   })();
 </script>
