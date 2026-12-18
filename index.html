@@ -3181,6 +3181,15 @@
               </label>
             </div>
 
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:10px;flex-wrap:wrap;">
+              <label for="bcGlobalCopiesInput" style="margin:0;font-size:12.5px;font-weight:800;color:var(--text);">🔢 عدد النسخ المطلوب طباعتها (لكل منتج محدد):</label>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <button type="button" class="btn btn-outline btn-sm" style="padding:4px 10px;font-weight:900;" onclick="stepBcGlobalCopies(-1)">−</button>
+                <input type="number" id="bcGlobalCopiesInput" min="1" max="200" value="1" oninput="applyBcGlobalCopies(this.value)" style="width:68px;margin-bottom:0;padding:5px 6px;text-align:center;font-weight:900;font-size:14px;" />
+                <button type="button" class="btn btn-outline btn-sm" style="padding:4px 10px;font-weight:900;" onclick="stepBcGlobalCopies(1)">+</button>
+              </div>
+            </div>
+
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button type="button" class="btn btn-primary" style="flex:2;" onclick="printBarcodeLabels()">
                 <svg class="svg-ic"><use href="#ic-print"></use></svg><span>طباعة على ماكينة الباركود</span>
@@ -12881,10 +12890,28 @@
 
   function toggleBcProductSelect(productId, isChecked) {
     if (isChecked) {
-      bcSelectionMap[productId] = Math.max(1, bcSelectionMap[productId] || 1);
+      const globalDef = Math.min(200, Math.max(1, parseInt((document.getElementById('bcGlobalCopiesInput') && document.getElementById('bcGlobalCopiesInput').value) || '1', 10) || 1));
+      bcSelectionMap[productId] = Math.max(1, bcSelectionMap[productId] || globalDef);
     } else {
       delete bcSelectionMap[productId];
     }
+    renderBarcodeStudioList();
+    renderBarcodePreview();
+  }
+
+  function stepBcGlobalCopies(delta) {
+    const inp = document.getElementById('bcGlobalCopiesInput');
+    if (!inp) return;
+    const next = Math.min(200, Math.max(1, (parseInt(inp.value, 10) || 1) + delta));
+    inp.value = next;
+    applyBcGlobalCopies(next);
+  }
+
+  function applyBcGlobalCopies(val) {
+    const n = Math.min(200, Math.max(1, parseInt(val, 10) || 1));
+    Object.keys(bcSelectionMap).forEach(pid => {
+      if ((bcSelectionMap[pid] || 0) > 0) bcSelectionMap[pid] = n;
+    });
     renderBarcodeStudioList();
     renderBarcodePreview();
   }
