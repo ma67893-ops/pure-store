@@ -15,7 +15,7 @@
       document.head.appendChild(mLink);
     }
   </script>
-  <title id="wlPageTitle">نظام إدارة الأقساط والمبيعات</title>
+  <title>Pure Store | نظام إدارة الأقساط والمبيعات</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -1302,88 +1302,6 @@
   </div>
 </div>
 
-<!-- Subscription License Lock Modal -->
-<div id="licenseLockModal" class="modal-overlay hidden" style="z-index:11000;background:rgba(15,23,42,0.96);">
-  <div class="modal-card" style="max-width:470px;width:94%;border:2px solid var(--danger);text-align:center;">
-    <div style="font-size:42px;margin-bottom:8px;">🔒</div>
-    <h2 id="licLockTitle" style="margin:0 0 6px;font-size:20px;font-weight:800;color:var(--danger);">انتهت صلاحية الاشتراك</h2>
-    <p id="licLockDesc" style="margin:0 0 14px;font-size:13px;color:var(--muted);line-height:1.6;">
-      انتهت فترة الاشتراك لهذا المتجر. أدخل كود التفعيل / التجديد للمتابعة أو تواصل مع الدعم الفني.
-    </p>
-    <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:12px;font-size:12.5px;">
-      <div>كود المتجر: <b id="licLockStoreCode" style="font-family:monospace;color:var(--primary);">—</b></div>
-      <div style="margin-top:4px;">تاريخ الانتهاء: <b id="licLockExpiry">—</b></div>
-    </div>
-    <input type="text" id="licLockKeyInput" placeholder="ألصق كود التفعيل هنا (مثال: LIC-...)" style="text-align:center;font-family:monospace;font-weight:800;margin-bottom:10px;" />
-    <button type="button" class="btn btn-success" style="width:100%;padding:11px;font-size:14.5px;margin-bottom:8px;" onclick="activateLicenseFromInput('licLockKeyInput')">✅ تفعيل وتجديد الاشتراك الآن</button>
-    <a id="licLockWaBtn" class="btn btn-whatsapp" style="width:100%;display:inline-flex;justify-content:center;align-items:center;gap:6px;text-decoration:none;padding:10px;font-size:13.5px;" target="_blank" rel="noopener">💬 تواصل عبر واتساب للتجديد</a>
-  </div>
-</div>
-
-<!-- White-Label First-Time Setup Wizard Modal -->
-<div id="setupWizardModal" class="modal-overlay hidden" style="z-index:10000;background:rgba(15,23,42,0.92);">
-  <div class="modal-card" style="max-width:560px;width:94%;border:1.5px solid var(--primary);">
-    <div style="text-align:center;margin-bottom:14px;">
-      <div class="logo-svg" id="swLogoPreview" style="width:56px;height:56px;font-size:22px;margin:0 auto 8px;">MS</div>
-      <h2 style="margin:0;font-size:20px;font-weight:800;">✨ إعداد المتجر لأول مرة</h2>
-      <p style="margin:4px 0 0;font-size:12.5px;color:var(--muted);">أدخل بيانات محلك لتخصيص النسخة فوراً (يمكنك تعديلها في أي وقت من الإعدادات)</p>
-    </div>
-
-    <div class="row-2">
-      <div>
-        <label>اسم المتجر *</label>
-        <input type="text" id="swStoreName" placeholder="مثال: متجر النور للتقسيط" />
-      </div>
-      <div>
-        <label>اختصار الشعار (حرفين)</label>
-        <input type="text" id="swLogoText" maxlength="3" placeholder="MS" oninput="document.getElementById('swLogoPreview').textContent=(this.value||'MS').toUpperCase()" style="text-transform:uppercase;font-weight:800;text-align:center;" />
-      </div>
-    </div>
-
-    <div class="row-2">
-      <div>
-        <label>رقم هاتف / واتساب المتجر</label>
-        <input type="tel" id="swStorePhone" placeholder="01xxxxxxxxx" onpaste="handlePhonePaste(event, this)" />
-      </div>
-      <div>
-        <label>الرقم السري للمدير (PIN) *</label>
-        <input type="password" id="swAdminPin" inputmode="numeric" placeholder="مثال: 1234" />
-      </div>
-    </div>
-
-    <label>عنوان المتجر (اختياري)</label>
-    <input type="text" id="swStoreAddress" placeholder="المدينة / الشارع" />
-
-    <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:6px;margin-bottom:14px;">
-      <div style="font-weight:800;font-size:13px;color:var(--primary);margin-bottom:8px;">الأقسام الإضافية المفعّلة في هذا المتجر:</div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;font-size:13px;">
-        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);">
-          <input type="checkbox" id="swModIncoming" checked style="width:16px;height:16px;margin:0;" />
-          <span>📥 التحويلات الواردة</span>
-        </label>
-        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);">
-          <input type="checkbox" id="swModPartner" checked style="width:16px;height:16px;margin:0;" />
-          <span>🤝 حساب الشريك (50/50)</span>
-        </label>
-        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);">
-          <input type="checkbox" id="swModAssign" checked style="width:16px;height:16px;margin:0;" />
-          <span>🛵 الموظف الخارجي</span>
-        </label>
-        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);">
-          <input type="checkbox" id="swModCards" checked style="width:16px;height:16px;margin:0;" />
-          <span>📶 كروت الإنترنت والدرج</span>
-        </label>
-        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);">
-          <input type="checkbox" id="swModMachine" checked style="width:16px;height:16px;margin:0;" />
-          <span>⚡ ماكينة الشحن</span>
-        </label>
-      </div>
-    </div>
-
-    <button type="button" class="btn btn-success" style="width:100%;padding:12px;font-size:15px;" onclick="completeFirstTimeSetup()">🚀 حفظ البيانات وبدء الاستخدام</button>
-  </div>
-</div>
-
 <!-- Unified Section Settings Modal -->
 <div id="sectionSettingsModal" class="modal-overlay hidden" onclick="if(event.target===this) closeSectionSettingsModal()">
   <div class="modal-card" style="max-width:560px;">
@@ -1443,6 +1361,43 @@
     </div>
 
     <div id="lowStockReportTableWrap" style="overflow-x:auto;max-height:52vh;border:1px solid var(--border);border-radius:12px;"></div>
+  </div>
+</div>
+
+<!-- Manager Confirm Partner Cash Receipt Modal (Full / Partial / None) -->
+<div id="managerConfirmPartnerCashModal" class="modal-overlay hidden" style="z-index:10600;" onclick="if(event.target===this) closeManagerConfirmPartnerCashModal()">
+  <div class="modal-card" style="max-width:720px;width:95%;border:1.5px solid var(--warning);">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;gap:8px;flex-wrap:wrap;">
+      <div>
+        <h3 style="margin:0;font-size:17px;font-weight:800;">🔔 تأكيد استلام مبالغ مبيعات الشريك</h3>
+        <span style="font-size:12px;color:var(--muted);">أكد لكل عملية: استلمت كامل المبلغ، أم جزءاً منه (والباقي يُضاف لذمة الشريك)، أم لم تستلم شيئاً.</span>
+      </div>
+      <button type="button" class="icon-btn" onclick="closeManagerConfirmPartnerCashModal()">✕</button>
+    </div>
+
+    <div class="stat-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:12px;">
+      <div class="stat-box" style="background:var(--bg);"><div class="val" id="mpcStatCount" style="color:var(--warning);font-size:19px;">0</div><div class="lbl">عمليات بانتظار التأكيد</div></div>
+      <div class="stat-box" style="background:var(--bg);"><div class="val" id="mpcStatTotal" style="color:var(--primary);font-size:19px;">0 ج.م</div><div class="lbl">إجمالي المبالغ المعلّقة</div></div>
+    </div>
+
+    <div id="mpcListWrap" style="max-height:58vh;overflow-y:auto;"></div>
+  </div>
+</div>
+
+<!-- Partner Cash Holder Choice Modal -->
+<div id="partnerCashHolderModal" class="modal-overlay hidden" style="z-index:10500;" onclick="if(event.target===this) resolvePartnerCashHolder(null)">
+  <div class="modal-card" style="max-width:440px;width:94%;border:1.5px solid var(--accent);text-align:center;">
+    <div style="font-size:36px;margin-bottom:6px;">💰</div>
+    <h3 style="margin:0 0 6px;font-size:18px;font-weight:800;">تحديد جهة استلام المبلغ</h3>
+    <p id="pchModalDesc" style="margin:0 0 14px;font-size:13px;color:var(--muted);line-height:1.6;">
+      اختر ما تم بخصوص مبلغ هذه البيعة:
+    </p>
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:14px;font-size:15px;font-weight:800;color:var(--accent);" id="pchModalAmount">0 ج.م</div>
+    <div style="display:grid;gap:8px;">
+      <button type="button" class="btn btn-success" style="padding:12px;font-size:14px;" onclick="resolvePartnerCashHolder('manager')">💵 تسليم المبلغ للمدير (الخزينة)</button>
+      <button type="button" class="btn btn-warning" style="padding:12px;font-size:14px;" onclick="resolvePartnerCashHolder('partner')">🤝 الاحتفاظ بالمبلغ لدى الشريك (يُخصم من حسابه)</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="resolvePartnerCashHolder(null)">إلغاء</button>
+    </div>
   </div>
 </div>
 
@@ -1651,8 +1606,8 @@
 <div id="loginScreen" class="login-overlay">
   <div class="login-card">
     <div style="text-align:center; margin-bottom:18px;">
-      <div class="logo-svg wl-logo-text" style="width:60px;height:60px;font-size:25px;margin:0 auto 10px;">PS</div>
-      <h2 class="wl-store-name" style="margin:0;font-size:22px;font-weight:800;">Pure Store</h2>
+      <div class="logo-svg" style="width:60px;height:60px;font-size:25px;margin:0 auto 10px;">PS</div>
+      <h2 style="margin:0;font-size:22px;font-weight:800;">Pure Store</h2>
       <p id="loginSubtitleText" style="margin:4px 0 0;font-size:13px;color:var(--muted);">إدارة الأقساط والمبيعات وبوابة العملاء</p>
       <span id="loginOfflineIndicator" class="pending-sync-pill hidden" style="margin-top:8px;display:inline-block;">📴 وضع الأوفلاين جاهز</span>
     </div>
@@ -1688,15 +1643,15 @@
 
 <!-- Main App Shell -->
 <div id="mainApp" class="app-shell hidden">
-  <div id="licenseWarningBanner" class="hidden" style="background:rgba(245,158,11,0.16);border:1.5px solid var(--warning);color:var(--text);padding:9px 14px;border-radius:12px;margin:8px 12px 0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:13px;">
-    <span id="licenseWarningText">⚠️ اشتراكك أوشك على الانتهاء.</span>
-    <button type="button" class="btn btn-warning btn-sm" onclick="openSectionSettings('license')">🔑 إدخال كود تجديد</button>
+  <div id="managerPartnerCashAlertBar" class="hidden admin-only" style="background:rgba(245,158,11,0.16);border:1.5px solid var(--warning);color:var(--text);padding:9px 14px;border-radius:12px;margin:8px 12px 0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:13px;">
+    <span id="managerPartnerCashAlertText">🔔 توجد مبيعات للشريك بانتظار تأكيد استلام المبلغ.</span>
+    <button type="button" class="btn btn-warning btn-sm" onclick="openManagerConfirmPartnerCashModal()">✅ مراجعة وتأكيد الاستلام</button>
   </div>
   <div class="topbar">
     <div class="brand">
-      <div class="logo-svg wl-logo-text">PS</div>
+      <div class="logo-svg">PS</div>
       <div>
-        <h1 class="wl-store-name">Pure Store</h1>
+        <h1>Pure Store</h1>
         <span id="syncStatusText">متصل وجاهز</span>
       </div>
     </div>
@@ -2294,6 +2249,56 @@
         <!-- Partner Payouts History -->
         <div style="font-weight:800;font-size:13px;margin-bottom:6px;">🧾 سجل المبالغ المسلمة للشريك (التصفيات):</div>
         <div id="camPartnerPayoutsList" style="max-height:180px;overflow-y:auto;"></div>
+      </div>
+
+      <div id="partnerConfirmQueueBanner" class="hidden admin-only" style="background:rgba(245,158,11,0.12);border:1.5px solid var(--warning);border-radius:12px;padding:12px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div style="font-size:13.5px;font-weight:700;" id="partnerConfirmQueueBannerText">🔔 يوجد عمليات بيع للشريك بانتظار تأكيد استلام الفلوس</div>
+        <button type="button" class="btn btn-warning btn-sm" onclick="openManagerConfirmPartnerCashModal()">✅ تأكيد الاستلام (كامل / جزئي / لا)</button>
+      </div>
+
+      <!-- Partner Pending / Consignment Sale ("بيع تحت المراجعة") -->
+      <div class="card" id="partnerPendingCard" style="border-top:3px solid var(--warning);margin-bottom:16px;">
+        <div class="card-title">
+          <span class="title-with-ic">
+            <span class="title-ic-badge amber"><svg class="svg-ic"><use href="#ic-package"></use></svg></span>
+            <span>🔄 بيع تحت المراجعة (سحب وإرجاع بضاعة الشريك)</span>
+          </span>
+          <span class="badge" id="ppOpenCountBadge" style="background:rgba(245,158,11,0.16);color:var(--warning);">0 قطعة مع الشريك</span>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-top:0;margin-bottom:12px;">
+          يسحب الشريك البضاعة من المخزن تحت المراجعة (تُحجز مؤقتاً فلا تُباع بالخطأ)، وفي آخر اليوم تؤكد لكل قطعة: <b>تم البيع</b> (تُرحّل لحساب الشراكة 50/50 تلقائياً) أو <b>إرجاع للمخزن</b> (تعود متاحة فوراً).
+        </p>
+
+        <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px;">
+          <div class="stat-box" style="background:var(--bg);"><div class="val" id="ppStatBatches" style="color:var(--primary);font-size:19px;">0</div><div class="lbl">سحبات مفتوحة</div></div>
+          <div class="stat-box" style="background:var(--bg);"><div class="val" id="ppStatItems" style="color:var(--warning);font-size:19px;">0</div><div class="lbl">قطع مع الشريك</div></div>
+          <div class="stat-box" style="background:var(--bg);"><div class="val" id="ppStatValue" style="color:var(--accent);font-size:19px;">0</div><div class="lbl">قيمة البضاعة (ج.م)</div></div>
+        </div>
+
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;">
+          <div style="font-weight:800;font-size:13px;margin-bottom:8px;">📤 تسجيل سحب بضاعة جديدة للشريك (تحت المراجعة):</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <input type="text" id="ppScanInput" placeholder="امسح QR / السيريال..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); addPartnerPendingCartBySerial(this.value); this.value=''; }" style="margin-bottom:0;flex:1;min-width:140px;font-family:monospace;font-weight:700;" />
+            <button type="button" class="btn btn-primary btn-sm" onclick="openQrCameraScanner('ppScanInput')" title="مسح بكاميرا الموبايل">📷 كاميرا</button>
+            <select id="ppStockDropdown" onchange="if(this.value){ addPartnerPendingCartBySerial(this.value); this.value=''; }" style="margin-bottom:0;flex:1.4;min-width:190px;">
+              <option value="">-- اختر قطعة متاحة من المخزن --</option>
+            </select>
+          </div>
+          <div id="ppCartList" style="margin-bottom:8px;"></div>
+          <div class="row-2" style="gap:8px;">
+            <input type="text" id="ppBatchNote" placeholder="بيان / موقع العمل (مثال: تركيب فيلا أ/ محمد)" style="margin-bottom:0;" />
+            <button type="button" class="btn btn-warning" onclick="submitPartnerPendingBatch()">📤 خروج بضاعة تحت المراجعة</button>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <div class="filter-pills" style="margin:0;">
+            <button type="button" class="pill active" onclick="setPartnerPendingFilter('open', this)">قيد المراجعة (مفتوحة)</button>
+            <button type="button" class="pill" onclick="setPartnerPendingFilter('closed', this)">تمت تسويتها</button>
+          </div>
+        </div>
+
+        <div id="ppBatchesList" style="max-height:420px;overflow-y:auto;"></div>
       </div>
 
     </div>
@@ -3029,14 +3034,6 @@
           عدّل قواعد وإعدادات كل قسم من أقسام القائمة الجانبية من مكان واحد أو عبر زر الترس (⚙️) أعلى كل قسم، مع الحفظ والمزامنة السحابية الفورية.
         </p>
         <div class="sec-hub-grid">
-          <button type="button" class="sec-hub-card" style="border-color:var(--warning);background:rgba(245,158,11,0.08);" onclick="openSectionSettings('license')">
-            <div class="sec-hub-title">🔑 الاشتراك والترخيص</div>
-            <div class="sec-hub-desc">حالة الباقة، تاريخ الانتهاء، وإدخال كود التجديد</div>
-          </button>
-          <button type="button" class="sec-hub-card" style="border-color:var(--accent);background:rgba(16,185,129,0.07);" onclick="openSectionSettings('brand')">
-            <div class="sec-hub-title">🏷️ هوية المتجر والأقسام</div>
-            <div class="sec-hub-desc">اسم المحل، الشعار، الهاتف، وإظهار/إخفاء الأقسام الإضافية</div>
-          </button>
           <button type="button" class="sec-hub-card" onclick="openSectionSettings('contracts')">
             <div class="sec-hub-title">👥 العملاء</div>
             <div class="sec-hub-desc">فترة السماح، الترتيب الافتراضي، وتذييل رسائل واتساب</div>
@@ -3553,9 +3550,9 @@
   <!-- Navigation (PC Sidebar / Clean 4-Item Mobile Bottom Bar) -->
   <div class="nav-bar" id="bottomNavBar">
     <div class="nav-sidebar-header">
-      <div class="logo-svg wl-logo-text" style="width:40px;height:40px;font-size:17px;">PS</div>
+      <div class="logo-svg" style="width:40px;height:40px;font-size:17px;">PS</div>
       <div>
-        <div class="wl-store-name" style="font-weight:800;font-size:16px;line-height:1.2;">Pure Store</div>
+        <div style="font-weight:800;font-size:16px;line-height:1.2;">Pure Store</div>
         <div style="font-size:11px;color:var(--muted);">لوحة إدارة الأقساط</div>
       </div>
     </div>
@@ -3632,7 +3629,7 @@
     </button>
 
     <div class="nav-sidebar-footer">
-      <span class="wl-store-footer">نظام إدارة الأقساط والمبيعات</span>
+      Pure Store PC &amp; Mobile Edition
     </div></div>
 </div>
 
@@ -4882,7 +4879,7 @@
     return saveNewContract();
   }
 
-  function saveUnifiedCashSale() {
+  async function saveUnifiedCashSale() {
     const products = [];
     let totalAmount = 0;
     let totalCost = 0;
@@ -4945,6 +4942,25 @@
       soldBy: state.role
     };
 
+    if (state.role !== 'admin' && hasPerm('partnerLedger')) {
+      const chosen = await promptPartnerCashHolder(totalAmount, `فاتورة كاش: ${clientName}`);
+      if (!chosen) return;
+      saleRecord.cashHolder = chosen;
+      if (chosen === 'partner') {
+        saleRecord.cashConfirmStatus = 'confirmed_none';
+        saleRecord.managerReceivedAmount = 0;
+        saleRecord.partnerKeptAmount = totalAmount;
+        saleRecord.note = (saleRecord.note ? saleRecord.note + ' • ' : '') + 'الفلوس مع الشريك';
+        if (totalAmount > 0) {
+          recordPartnerKeptCashPayout(totalAmount, `احتفاظ الشريك بثمن فاتورة كاش: ${clientName}`, saleDate);
+        }
+      } else {
+        saleRecord.cashConfirmStatus = 'pending';
+        saleRecord.managerReceivedAmount = 0;
+        saleRecord.partnerKeptAmount = 0;
+        saleRecord.note = (saleRecord.note ? saleRecord.note + ' • ' : '') + 'بانتظار تأكيد استلام المدير';
+      }
+    }
     pushUndoSnapshot('فاتورة بيع كاش');
     state.cashSales = state.cashSales || [];
     state.cashSales.unshift(saleRecord);
@@ -7487,6 +7503,7 @@
   }
 
   function renderAll() {
+    if (typeof updateManagerPartnerCashAlertUI === 'function') updateManagerPartnerCashAlertUI();
     if (typeof applySectionConfigsRuntime === 'function') applySectionConfigsRuntime();
     populateCategorySelects();
     renderContracts();
@@ -7732,14 +7749,21 @@
         populateLoginAccountsSelect();
         if (state.role) {
           const isAdmin = state.role === 'admin';
-          const canNew = hasPerm('newContract');
+          const canNewInst = hasPerm('newContract');
+          const canCashSale = isAdmin || hasPerm('cashSale');
+          const canNewTab = canNewInst || canCashSale;
           const canCollect = hasPerm('collect');
           const canProducts = isAdmin || hasPerm('products');
           const canCards = isAdmin || hasPerm('cards');
-          document.querySelectorAll('.perm-new-contract').forEach(el => el.classList.toggle('hidden', !canNew));
+          const canPartner = isAdmin || hasPerm('partnerLedger');
+          const canViewClients = isAdmin || hasPerm('viewClients');
+          const canMachine = isAdmin || hasPerm('chargingMachine');
+          document.querySelectorAll('.perm-clients-tab').forEach(el => el.classList.toggle('hidden', !canViewClients));
+          document.querySelectorAll('.perm-new-contract').forEach(el => el.classList.toggle('hidden', !canNewTab));
+          document.querySelectorAll('.perm-cash-sale').forEach(el => el.classList.toggle('hidden', !canCashSale));
           document.querySelectorAll('.perm-collect-tab').forEach(el => el.classList.toggle('hidden', !canCollect));
           document.querySelectorAll('.perm-products-tab').forEach(el => el.classList.toggle('hidden', !canProducts));
-          const canMachine = isAdmin || hasPerm('chargingMachine');
+          document.querySelectorAll('.perm-partner-tab').forEach(el => el.classList.toggle('hidden', !canPartner));
           document.querySelectorAll('.perm-cards-tab').forEach(el => el.classList.toggle('hidden', !canCards));
           document.querySelectorAll('.perm-machine-tab').forEach(el => el.classList.toggle('hidden', !canMachine));
         }
@@ -9312,6 +9336,7 @@
       let statusBadge = `<span class="badge badge-ok">🟢 متاح</span>`;
       if (p.status === 'sold_installment') statusBadge = `<span class="badge badge-info">🔵 مباع قسط (${p.soldTo || ''})</span>`;
       else if (p.status === 'sold_cash') statusBadge = `<span class="badge" style="background:rgba(245,158,11,0.15);color:var(--warning);">🟡 مباع كاش (${p.soldTo || 'نقدي'})</span>`;
+      else if (p.status === 'partner_pending') statusBadge = `<span class="badge" style="background:rgba(249,115,22,0.16);color:#f97316;">🔄 تحت المراجعة (الشريك)</span>`;
 
       const costLine = canSeeCost
         ? `<span>التكلفة: <b>${(Number(p.costPrice) || 0).toLocaleString()}</b></span> • <span>الربح: <b style="color:var(--accent);">${((Number(p.price) || 0) - (Number(p.costPrice) || 0)).toLocaleString()}</b></span> • `
@@ -9876,7 +9901,536 @@
     return { entries, totalGoodsProfit, totalPartnerShare, totalManagerShare };
   }
 
+  // =========================================================================
+  // PARTNER PENDING / CONSIGNMENT SALE ("بيع تحت المراجعة")
+  // =========================================================================
+  let partnerPendingCart = [];
+  let partnerPendingFilter = 'open';
+
+  function getPartnerPendingBatches() {
+    state.settings = state.settings || {};
+    state.settings.partnerPendingSales = state.settings.partnerPendingSales || [];
+    return state.settings.partnerPendingSales;
+  }
+
+  function setPartnerPendingFilter(f, btn) {
+    partnerPendingFilter = f;
+    if (btn && btn.parentElement) {
+      btn.parentElement.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    renderPartnerPendingSection();
+  }
+
+  function refreshPartnerPendingStockDropdown() {
+    const sel = document.getElementById('ppStockDropdown');
+    if (!sel) return;
+    const cartIds = new Set(partnerPendingCart.map(x => x.productId));
+    const avail = (state.products || []).filter(p => p.status === 'available' && !cartIds.has(p.id));
+    sel.innerHTML = `<option value="">-- اختر قطعة متاحة من المخزن (${avail.length}) --</option>` +
+      avail.map(p => `<option value="${escapeHtml(p.serial || p.id)}">${escapeHtml(p.name)} — ${escapeHtml(p.serial || '')} (${(Number(p.price) || 0).toLocaleString()} ج.م)</option>`).join('');
+  }
+
+  function addPartnerPendingCartBySerial(rawVal) {
+    const q = String(rawVal || '').trim().toLowerCase();
+    if (!q) return;
+    const item = (state.products || []).find(p =>
+      p.status === 'available' && (String(p.serial || '').toLowerCase() === q || String(p.id || '').toLowerCase() === q)
+    );
+    if (!item) return showToast('⚠️ القطعة غير موجودة أو غير متاحة بالمخزن');
+    if (partnerPendingCart.some(x => x.productId === item.id)) {
+      return showToast('⚠️ هذه القطعة مضافة بالفعل في قائمة السحب');
+    }
+    partnerPendingCart.push({
+      productId: item.id,
+      serial: item.serial || '',
+      name: item.name || '',
+      category: item.category || 'cameras',
+      costPrice: Number(item.costPrice) || 0,
+      price: Number(item.price) || 0
+    });
+    renderPartnerPendingCart();
+    refreshPartnerPendingStockDropdown();
+  }
+
+  function removePartnerPendingCartItem(productId) {
+    partnerPendingCart = partnerPendingCart.filter(x => x.productId !== productId);
+    renderPartnerPendingCart();
+    refreshPartnerPendingStockDropdown();
+  }
+
+  function renderPartnerPendingCart() {
+    const wrap = document.getElementById('ppCartList');
+    if (!wrap) return;
+    if (partnerPendingCart.length === 0) {
+      wrap.innerHTML = '';
+      return;
+    }
+    const total = partnerPendingCart.reduce((s, x) => s + (Number(x.price) || 0), 0);
+    wrap.innerHTML = `
+      <div style="border:1px dashed var(--warning);border-radius:10px;padding:8px;background:rgba(245,158,11,0.06);">
+        <div style="font-size:12px;font-weight:800;color:var(--warning);margin-bottom:6px;">
+          القطع المختارة للسحب (${partnerPendingCart.length}) — الإجمالي: ${total.toLocaleString()} ج.م
+        </div>
+        ${partnerPendingCart.map(it => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-size:12.5px;gap:8px;">
+            <div><b>${escapeHtml(it.name)}</b> <span style="color:var(--muted);font-family:monospace;font-size:11px;">(${escapeHtml(it.serial)})</span></div>
+            <div style="display:flex;align-items:center;gap:8px;white-space:nowrap;">
+              <b style="color:var(--accent);">${it.price.toLocaleString()} ج.م</b>
+              <button type="button" class="btn btn-danger btn-sm" style="padding:2px 7px;font-size:11px;" onclick="removePartnerPendingCartItem('${escapeHtml(it.productId)}')">✕</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function submitPartnerPendingBatch() {
+    if (partnerPendingCart.length === 0) return showToast('⚠️ أضف قطعة واحدة على الأقل للسحبة');
+    const note = (document.getElementById('ppBatchNote') && document.getElementById('ppBatchNote').value.trim()) || 'سحب بضاعة للشريك';
+    const now = new Date();
+    const todayIso = now.toISOString().split('T')[0];
+    const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true });
+
+    const batchItems = [];
+    partnerPendingCart.forEach(it => {
+      const sp = (state.products || []).find(p => p.id === it.productId);
+      if (sp && sp.status === 'available') {
+        sp.status = 'partner_pending';
+        sp.soldTo = note;
+        batchItems.push({
+          productId: sp.id,
+          serial: sp.serial || '',
+          name: sp.name || '',
+          category: sp.category || 'cameras',
+          costPrice: Number(sp.costPrice) || 0,
+          price: Number(sp.price) || 0,
+          itemStatus: 'pending' // pending | sold | returned
+        });
+      }
+    });
+
+    if (batchItems.length === 0) return showToast('⚠️ لم تعد القطع المختارة متاحة بالمخزن');
+
+    const batches = getPartnerPendingBatches();
+    batches.unshift({
+      id: 'PP_' + Date.now(),
+      date: todayIso,
+      time: timeStr,
+      note: note,
+      createdBy: state.role,
+      items: batchItems
+    });
+
+    logActivity('advance', `بيع تحت المراجعة للشريك (${batchItems.length} قطعة)`, `${note} • ${batchItems.map(x => x.name).join(' + ')}`, 0);
+    partnerPendingCart = [];
+    if (document.getElementById('ppBatchNote')) document.getElementById('ppBatchNote').value = '';
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderPartnerPendingSection();
+    if (typeof renderProductsTab === 'function') renderProductsTab();
+    if (typeof refreshStockDropdowns === 'function') refreshStockDropdowns();
+    showToast(`✅ تم تسجيل خروج ${batchItems.length} قطعة تحت المراجعة`);
+  }
+
+  let _pchResolver = null;
+  function promptPartnerCashHolder(amount, itemLabel) {
+    return new Promise(resolve => {
+      const m = document.getElementById('partnerCashHolderModal');
+      if (!m) { resolve('manager'); return; }
+      _pchResolver = resolve;
+      const desc = document.getElementById('pchModalDesc');
+      if (desc) desc.textContent = itemLabel ? `عملية بيع: ${itemLabel} — هل تم تسليم الفلوس للمدير أم الاحتفاظ بها لدى الشريك؟` : 'هل تم تسليم الفلوس للمدير أم الاحتفاظ بها لدى الشريك؟';
+      const amtEl = document.getElementById('pchModalAmount');
+      if (amtEl) amtEl.textContent = `${(Number(amount) || 0).toLocaleString()} ج.م`;
+      m.classList.remove('hidden');
+    });
+  }
+
+  function resolvePartnerCashHolder(choice) {
+    const m = document.getElementById('partnerCashHolderModal');
+    if (m) m.classList.add('hidden');
+    const r = _pchResolver;
+    _pchResolver = null;
+    if (r) r(choice);
+  }
+
+  function recordPartnerKeptCashPayout(amount, noteText, dateStr) {
+    const payouts = getCameraPartnerPayouts();
+    payouts.unshift({
+      id: 'PAY_KEPT_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      date: dateStr || new Date().toISOString().split('T')[0],
+      amount: Number(amount) || 0,
+      note: noteText || 'مبلغ بيعة محتفظ به لدى الشريك'
+    });
+  }
+
+  async function settlePartnerPendingItem(batchId, productId, action) {
+    const batches = getPartnerPendingBatches();
+    const b = batches.find(x => x.id === batchId);
+    if (!b) return;
+    const it = (b.items || []).find(x => x.productId === productId);
+    if (!it || it.itemStatus !== 'pending') return;
+
+    const sp = (state.products || []).find(p => p.id === productId);
+    const now = new Date();
+    const todayIso = now.toISOString().split('T')[0];
+    const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true });
+
+    if (action === 'sold') {
+      const holder = await promptPartnerCashHolder(Number(it.price) || 0, it.name);
+      if (!holder) return;
+      const isAdminNow = state.role === 'admin';
+      const needsMgrConfirm = (holder === 'manager' && !isAdminNow);
+      const confirmStatus = holder === 'partner' ? 'confirmed_none' : (needsMgrConfirm ? 'pending' : 'confirmed_full');
+      const holderLabel = holder === 'partner'
+        ? 'الفلوس مع الشريك (يُخصم من حسابه)'
+        : (needsMgrConfirm ? 'بانتظار تأكيد استلام المدير' : 'تم تسليم الفلوس للمدير (مؤكد)');
+      it.itemStatus = 'sold';
+      it.cashHolder = holder;
+      it.cashConfirmStatus = confirmStatus;
+      it.settledDate = todayIso;
+      if (sp) {
+        sp.status = 'sold_cash';
+        sp.soldDate = todayIso;
+        sp.soldTo = `بيع تحت المراجعة — ${b.note}`;
+      }
+      state.cashSales = state.cashSales || [];
+      state.cashSales.unshift({
+        id: 'CS_PP_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        date: todayIso,
+        time: timeStr,
+        clientName: `شريك (${b.note})`,
+        clientPhone: '',
+        products: [{
+          name: it.name,
+          price: Number(it.price) || 0,
+          serial: it.serial || '',
+          costPrice: Number(it.costPrice) || 0,
+          category: it.category || 'cameras',
+          stockId: it.productId
+        }],
+        totalAmount: Number(it.price) || 0,
+        totalCost: Number(it.costPrice) || 0,
+        profit: (Number(it.price) || 0) - (Number(it.costPrice) || 0),
+        payMethod: 'cash',
+        soldBy: state.role,
+        cashHolder: holder,
+        cashConfirmStatus: confirmStatus,
+        managerReceivedAmount: confirmStatus === 'confirmed_full' ? (Number(it.price) || 0) : 0,
+        partnerKeptAmount: confirmStatus === 'confirmed_none' ? (Number(it.price) || 0) : 0,
+        partnerBatchId: b.id,
+        partnerProductId: it.productId,
+        note: `تم تأكيد بيع تحت المراجعة (${b.note}) — ${holderLabel}`
+      });
+      if (holder === 'partner' && Number(it.price) > 0) {
+        recordPartnerKeptCashPayout(Number(it.price), `احتفاظ الشريك بثمن بيع: ${it.name} (${b.note})`, todayIso);
+      }
+      logActivity('payment', `تأكيد بيع تحت المراجعة: ${it.name}`, `${b.note} • ${holderLabel} • السعر: ${(Number(it.price) || 0).toLocaleString()} ج.م`, Number(it.price) || 0);
+      showToast(`✅ تم تأكيد بيع "${it.name}" (${holderLabel})`);
+    } else if (action === 'returned') {
+      it.itemStatus = 'returned';
+      it.settledDate = todayIso;
+      if (sp) {
+        sp.status = 'available';
+        sp.soldTo = '';
+        sp.soldDate = '';
+      }
+      logActivity('advance', `إرجاع للمخزن من تحت المراجعة: ${it.name}`, `${b.note}`, 0);
+      showToast(`↩️ تم إرجاع "${it.name}" إلى المخزن بنجاح`);
+    }
+
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderCameraPartnerReport();
+    if (typeof renderProductsTab === 'function') renderProductsTab();
+    if (typeof refreshStockDropdowns === 'function') refreshStockDropdowns();
+  }
+
+  async function returnAllPendingInBatch(batchId) {
+    const batches = getPartnerPendingBatches();
+    const b = batches.find(x => x.id === batchId);
+    if (!b) return;
+    const pendingItems = (b.items || []).filter(x => x.itemStatus === 'pending');
+    if (pendingItems.length === 0) return;
+    if (!await appConfirm(`هل تريد إرجاع باقي القطع (${pendingItems.length}) في هذه السحبة إلى المخزن؟`)) return;
+    pendingItems.forEach(it => settlePartnerPendingItem(batchId, it.productId, 'returned'));
+  }
+
+  // =========================================================================
+  // MANAGER CONFIRMATION OF PARTNER SALE CASH (FULL / PARTIAL / NONE)
+  // =========================================================================
+  function getPendingPartnerCashSales() {
+    return (state.cashSales || []).filter(cs => cs && cs.cashConfirmStatus === 'pending');
+  }
+
+  function updateManagerPartnerCashAlertUI() {
+    const isAdmin = state.role === 'admin';
+    const pending = isAdmin ? getPendingPartnerCashSales() : [];
+    const totalAmt = pending.reduce((s, cs) => s + (Number(cs.totalAmount) || 0), 0);
+
+    const gBar = document.getElementById('managerPartnerCashAlertBar');
+    const gTxt = document.getElementById('managerPartnerCashAlertText');
+    if (gBar && gTxt) {
+      if (isAdmin && pending.length > 0) {
+        gTxt.textContent = `🔔 يوجد (${pending.length}) عملية بيع للشريك بانتظار تأكيد استلام المبلغ — الإجمالي: ${totalAmt.toLocaleString()} ج.م`;
+        gBar.classList.remove('hidden');
+      } else {
+        gBar.classList.add('hidden');
+      }
+    }
+
+    const pBar = document.getElementById('partnerConfirmQueueBanner');
+    const pTxt = document.getElementById('partnerConfirmQueueBannerText');
+    if (pBar && pTxt) {
+      if (isAdmin && pending.length > 0) {
+        pTxt.textContent = `🔔 يوجد (${pending.length}) عملية بيع للشريك بانتظار تأكيد الاستلام (${totalAmt.toLocaleString()} ج.م)`;
+        pBar.classList.remove('hidden');
+      } else {
+        pBar.classList.add('hidden');
+      }
+    }
+  }
+
+  function openManagerConfirmPartnerCashModal() {
+    if (state.role !== 'admin') return showToast('⛔ هذه الشاشة مخصصة للمدير فقط');
+    renderManagerConfirmPartnerCashModal();
+    const m = document.getElementById('managerConfirmPartnerCashModal');
+    if (m) m.classList.remove('hidden');
+  }
+
+  function closeManagerConfirmPartnerCashModal() {
+    const m = document.getElementById('managerConfirmPartnerCashModal');
+    if (m) m.classList.add('hidden');
+  }
+
+  function updatePartialPreview(saleId, totalAmt) {
+    const inp = document.getElementById('mpc_part_' + saleId);
+    const prev = document.getElementById('mpc_prev_' + saleId);
+    if (!inp || !prev) return;
+    const rec = Math.max(0, Math.min(totalAmt, parseFloat(inp.value) || 0));
+    const rem = Math.max(0, totalAmt - rec);
+    prev.innerHTML = `للمدير: <b style="color:var(--accent);">${rec.toLocaleString()} ج.م</b> • على الشريك: <b style="color:var(--warning);">${rem.toLocaleString()} ج.م</b>`;
+  }
+
+  function togglePartialReceiptRow(saleId) {
+    const box = document.getElementById('mpc_part_box_' + saleId);
+    if (box) box.classList.toggle('hidden');
+  }
+
+  function renderManagerConfirmPartnerCashModal() {
+    const pending = getPendingPartnerCashSales();
+    const totalSum = pending.reduce((s, cs) => s + (Number(cs.totalAmount) || 0), 0);
+    const cEl = document.getElementById('mpcStatCount');
+    const tEl = document.getElementById('mpcStatTotal');
+    if (cEl) cEl.textContent = pending.length;
+    if (tEl) tEl.textContent = totalSum.toLocaleString() + ' ج.م';
+
+    const wrap = document.getElementById('mpcListWrap');
+    if (!wrap) return;
+    if (pending.length === 0) {
+      wrap.innerHTML = `<div style="padding:28px 16px;text-align:center;color:var(--accent);font-weight:700;font-size:14px;">✅ ممتاز! لا توجد أي مبالغ معلّقة بانتظار تأكيد المدير حالياً.</div>`;
+      return;
+    }
+
+    wrap.innerHTML = pending.map(cs => {
+      const amt = Number(cs.totalAmount) || 0;
+      const itemsTxt = (cs.products || cs.items || []).map(p => p.name).filter(Boolean).join(' + ') || cs.clientName || 'عملية بيع';
+      const dateTxt = cs.date ? formatDateDMY(cs.date) : '—';
+      const timeTxt = cs.time || '';
+      const safeId = escapeHtml(cs.id);
+      return `
+        <div style="background:var(--bg);border:1px solid var(--warning);border-radius:12px;padding:12px;margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <div>
+              <div style="font-weight:800;font-size:14px;">${escapeHtml(itemsTxt)}</div>
+              <div style="font-size:11.5px;color:var(--muted);">${escapeHtml(cs.clientName || '')} • ${escapeHtml(dateTxt)} ${escapeHtml(timeTxt)}</div>
+            </div>
+            <div style="font-weight:900;font-size:16px;color:var(--primary);white-space:nowrap;">${amt.toLocaleString()} ج.م</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-success btn-sm" style="flex:1;min-width:130px;" onclick="confirmPartnerCashReceipt('${safeId}', 'full')">✅ نعم، استلمت كامل المبلغ</button>
+            <button type="button" class="btn btn-primary btn-sm" style="flex:1;min-width:120px;" onclick="togglePartialReceiptRow('${safeId}')">➗ استلام جزء</button>
+            <button type="button" class="btn btn-danger btn-sm" style="flex:1;min-width:120px;" onclick="confirmPartnerCashReceipt('${safeId}', 'none')">❌ لم أستلم (مع الشريك)</button>
+          </div>
+          <div id="mpc_part_box_${safeId}" class="hidden" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <input type="number" id="mpc_part_${safeId}" min="1" max="${amt}" placeholder="المبلغ الذي استلمته فعلياً" oninput="updatePartialPreview('${safeId}', ${amt})" style="margin-bottom:0;flex:1;min-width:160px;font-weight:800;" />
+              <button type="button" class="btn btn-warning btn-sm" onclick="confirmPartnerCashReceipt('${safeId}', 'partial')">💾 تأكيد التقسيم</button>
+            </div>
+            <div id="mpc_prev_${safeId}" style="margin-top:6px;font-size:12.5px;color:var(--muted);">
+              للمدير: <b style="color:var(--accent);">0 ج.م</b> • على الشريك: <b style="color:var(--warning);">${amt.toLocaleString()} ج.م</b>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function confirmPartnerCashReceipt(saleId, mode) {
+    if (state.role !== 'admin') return showToast('⛔ هذه العملية للمدير فقط');
+    const cs = (state.cashSales || []).find(x => x.id === saleId);
+    if (!cs || cs.cashConfirmStatus !== 'pending') return;
+
+    const totalAmt = Number(cs.totalAmount) || 0;
+    const todayIso = new Date().toISOString().split('T')[0];
+    const itemsTxt = (cs.products || cs.items || []).map(p => p.name).filter(Boolean).join(' + ') || cs.clientName || 'بيع شريك';
+
+    let mgrAmt = 0;
+    let partnerAmt = 0;
+    let statusCode = 'confirmed_full';
+    let summaryMsg = '';
+
+    if (mode === 'full') {
+      mgrAmt = totalAmt;
+      partnerAmt = 0;
+      statusCode = 'confirmed_full';
+      summaryMsg = `تأكيد استلام كامل المبلغ للمدير (${mgrAmt.toLocaleString()} ج.م)`;
+    } else if (mode === 'none') {
+      mgrAmt = 0;
+      partnerAmt = totalAmt;
+      statusCode = 'confirmed_none';
+      summaryMsg = `لم يستلم المدير — كامل المبلغ على الشريك (${partnerAmt.toLocaleString()} ج.م)`;
+    } else if (mode === 'partial') {
+      const inp = document.getElementById('mpc_part_' + saleId);
+      const val = parseFloat(inp ? inp.value : '');
+      if (!val || val <= 0 || val >= totalAmt) {
+        return showToast(`⚠️ أدخل مبلغاً جزئياً أكبر من 0 وأقل من ${totalAmt.toLocaleString()} ج.م`);
+      }
+      mgrAmt = val;
+      partnerAmt = totalAmt - val;
+      statusCode = 'confirmed_partial';
+      summaryMsg = `استلام جزئي: ${mgrAmt.toLocaleString()} للمدير / ${partnerAmt.toLocaleString()} على الشريك`;
+    } else {
+      return;
+    }
+
+    cs.cashConfirmStatus = statusCode;
+    cs.managerReceivedAmount = mgrAmt;
+    cs.partnerKeptAmount = partnerAmt;
+    cs.confirmedDate = todayIso;
+    cs.note = (cs.note || '').replace('بانتظار تأكيد استلام المدير', summaryMsg);
+
+    // Sync status back to matching partner pending batch item if linked
+    if (cs.partnerBatchId && cs.partnerProductId) {
+      const b = getPartnerPendingBatches().find(x => x.id === cs.partnerBatchId);
+      const it = b ? (b.items || []).find(x => x.productId === cs.partnerProductId) : null;
+      if (it) {
+        it.cashConfirmStatus = statusCode;
+        it.managerReceivedAmount = mgrAmt;
+        it.partnerKeptAmount = partnerAmt;
+      }
+    }
+
+    // Automatically record partner deduction for the unreceived amount ONLY
+    if (partnerAmt > 0) {
+      recordPartnerKeptCashPayout(
+        partnerAmt,
+        mode === 'partial'
+          ? `متبقي بيع جزئي مع الشريك: ${itemsTxt} (الإجمالي ${totalAmt.toLocaleString()} - استلم المدير ${mgrAmt.toLocaleString()})`
+          : `مبلغ بيع لم يُسلّم للمدير (مع الشريك): ${itemsTxt}`,
+        cs.date || todayIso
+      );
+    }
+
+    logActivity('expense', `تأكيد استلام مبيعات الشريك: ${itemsTxt}`, summaryMsg, mgrAmt, cs.clientName || 'الشريك', '');
+    persistLocal(true);
+    syncWithCloud(false, true);
+    updateManagerPartnerCashAlertUI();
+    renderManagerConfirmPartnerCashModal();
+    renderCameraPartnerReport();
+    showToast(`✅ ${summaryMsg}`);
+  }
+
+  function renderPartnerPendingSection() {
+    if (typeof updateManagerPartnerCashAlertUI === 'function') updateManagerPartnerCashAlertUI();
+    refreshPartnerPendingStockDropdown();
+    renderPartnerPendingCart();
+
+    const batches = getPartnerPendingBatches();
+    let openBatchesCount = 0;
+    let pendingItemsCount = 0;
+    let pendingValueSum = 0;
+    batches.forEach(b => {
+      const pend = (b.items || []).filter(it => it.itemStatus === 'pending');
+      if (pend.length > 0) {
+        openBatchesCount++;
+        pendingItemsCount += pend.length;
+        pendingValueSum += pend.reduce((s, it) => s + (Number(it.price) || 0), 0);
+      }
+    });
+
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    setTxt('ppStatBatches', openBatchesCount);
+    setTxt('ppStatItems', pendingItemsCount);
+    setTxt('ppStatValue', pendingValueSum.toLocaleString());
+    setTxt('ppOpenCountBadge', `${pendingItemsCount} قطعة مع الشريك`);
+
+    const wrap = document.getElementById('ppBatchesList');
+    if (!wrap) return;
+
+    const list = batches.filter(b => {
+      const hasPending = (b.items || []).some(it => it.itemStatus === 'pending');
+      return partnerPendingFilter === 'open' ? hasPending : !hasPending;
+    });
+
+    if (list.length === 0) {
+      wrap.innerHTML = `<div style="text-align:center;color:var(--muted);padding:18px;font-size:13px;">${partnerPendingFilter === 'open' ? 'لا توجد بضاعة مفتوحة تحت المراجعة مع الشريك حالياً.' : 'لا توجد سحبات تمت تسويتها بعد.'}</div>`;
+      return;
+    }
+
+    wrap.innerHTML = list.map(b => {
+      const pendingInBatch = (b.items || []).filter(it => it.itemStatus === 'pending').length;
+      const itemsHtml = (b.items || []).map(it => {
+        let rightHtml = '';
+        if (it.itemStatus === 'pending') {
+          rightHtml = `
+            <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
+              <button type="button" class="btn btn-success btn-sm" style="padding:3px 9px;font-size:11.5px;" onclick="settlePartnerPendingItem('${escapeHtml(b.id)}','${escapeHtml(it.productId)}','sold')">✅ تم البيع</button>
+              <button type="button" class="btn btn-outline btn-sm" style="padding:3px 9px;font-size:11.5px;" onclick="settlePartnerPendingItem('${escapeHtml(b.id)}','${escapeHtml(it.productId)}','returned')">↩️ إرجاع</button>
+            </div>
+          `;
+        } else if (it.itemStatus === 'sold') {
+          if (it.cashConfirmStatus === 'pending') {
+            rightHtml = `<span class="badge" style="background:rgba(245,158,11,0.18);color:var(--warning);">⏳ بانتظار تأكيد المدير</span>`;
+          } else if (it.cashConfirmStatus === 'confirmed_partial') {
+            rightHtml = `<span class="badge badge-info">➗ مدير ${(Number(it.managerReceivedAmount)||0).toLocaleString()} / شريك ${(Number(it.partnerKeptAmount)||0).toLocaleString()}</span>`;
+          } else if (it.cashConfirmStatus === 'confirmed_none') {
+            rightHtml = `<span class="badge" style="background:rgba(239,68,68,0.16);color:var(--danger);">🤝 مع الشريك بالكامل</span>`;
+          } else {
+            rightHtml = `<span class="badge badge-ok">✅ مستلم للمدير</span>`;
+          }
+        } else {
+          rightHtml = `<span class="badge" style="background:rgba(148,163,184,0.16);color:var(--muted);">↩️ أُرجعت للمخزن</span>`;
+        }
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;font-size:13px;">
+            <div>
+              <b>${escapeHtml(it.name)}</b>
+              <div style="font-size:11px;color:var(--muted);">${escapeHtml(it.serial || '')} • ${(Number(it.price) || 0).toLocaleString()} ج.م</div>
+            </div>
+            ${rightHtml}
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div style="background:var(--bg);border:1px solid ${pendingInBatch>0?'var(--warning)':'var(--border)'};border-radius:12px;padding:11px;margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <div>
+              <b style="font-size:13.5px;">📋 ${escapeHtml(b.note)}</b>
+              <div style="font-size:11px;color:var(--muted);">${formatDateDMY(b.date)} ${b.time ? '• ' + escapeHtml(b.time) : ''}</div>
+            </div>
+            ${pendingInBatch > 0 ? `<button type="button" class="btn btn-outline btn-sm" style="font-size:11.5px;" onclick="returnAllPendingInBatch('${escapeHtml(b.id)}')">↩️ إرجاع المتبقي (${pendingInBatch})</button>` : `<span class="badge badge-ok">مُغلقة</span>`}
+          </div>
+          ${itemsHtml}
+        </div>
+      `;
+    }).join('');
+  }
+
   function renderCameraPartnerReport() {
+    if (typeof renderPartnerPendingSection === 'function') renderPartnerPendingSection();
     const yearSel = document.getElementById('camPartnerYearSelect');
     const monthSel = document.getElementById('camPartnerMonthSelect');
     const catSel = document.getElementById('camPartnerCategorySelect');
@@ -12876,14 +13430,7 @@
       maxAdvanceLimit: 0
     },
     cards: { lowCardThreshold: 5, managerCommPct: 3 },
-    machine: { lowBalanceAlert: 500, defaultMachineName: 'فوري / مصاري' },
-    brand: {
-      storeName: 'Pure Store',
-      logoText: 'PS',
-      storePhone: '',
-      storeAddress: '',
-      modules: { incoming: true, partner: true, assign: true, cards: true, machine: true }
-    }
+    machine: { lowBalanceAlert: 500, defaultMachineName: 'فوري / مصاري' }
   };
 
   let activeSectionCfgKey = null;
@@ -12902,259 +13449,7 @@
     return merged;
   }
 
-  // =========================================================================
-  // 8C. SUBSCRIPTION & LICENSE ENGINE (نظام الاشتراك والتراخيص)
-  // =========================================================================
-  const LIC_SALT = 'PS_WL_SUB_2026_V1';
-  const SELLER_MASTER_CODE = '999900'; // غيّر هذا الرمز السري قبل تسليم النسخ للعملاء
-
-  function computeLicenseChecksum(storeCode, expiryCompact, days) {
-    const raw = `${String(storeCode).toUpperCase()}|${expiryCompact}|${days}|${LIC_SALT}`;
-    let h = 2166136261;
-    for (let i = 0; i < raw.length; i++) {
-      h ^= raw.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return (h >>> 0).toString(36).toUpperCase().padStart(6, '0').slice(-6);
-  }
-
-  function makeLicenseKey(storeCode, days) {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    d.setDate(d.getDate() + Number(days || 30));
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    const expiryCompact = `${y}${m}${day}`;
-    const sc = String(storeCode || 'ST-1001').trim().toUpperCase();
-    const sig = computeLicenseChecksum(sc, expiryCompact, days);
-    return `LIC-${sc}-${expiryCompact}-${days}-${sig}`;
-  }
-
-  function parseAndVerifyLicenseKey(rawKey, expectedStoreCode) {
-    const cleaned = String(rawKey || '').trim().toUpperCase();
-    const m = cleaned.match(/^LIC-([A-Z0-9_-]+)-(\d{8})-(\d+)-([A-Z0-9]{6})$/);
-    if (!m) return { ok: false, error: 'صيغة كود التفعيل غير صحيحة' };
-    const [, sc, expiryCompact, daysStr, sig] = m;
-    const days = parseInt(daysStr, 10);
-    const expectedSig = computeLicenseChecksum(sc, expiryCompact, days);
-    if (sig !== expectedSig) return { ok: false, error: 'كود التفعيل غير صالح أو تم تعديله' };
-    if (expectedStoreCode && sc !== String(expectedStoreCode).trim().toUpperCase()) {
-      return { ok: false, error: `هذا الكود مخصّص لمتجر آخر (${sc})` };
-    }
-    const isoExpiry = `${expiryCompact.slice(0,4)}-${expiryCompact.slice(4,6)}-${expiryCompact.slice(6,8)}`;
-    const planLabel = days >= 360 ? 'اشتراك سنوي' : (days >= 175 ? 'اشتراك نصف سنوي' : (days >= 85 ? 'اشتراك ربع سنوي' : (days >= 28 ? 'اشتراك شهري' : `باقة ${days} يوم`)));
-    return { ok: true, storeCode: sc, expiresAt: isoExpiry, days, planName: planLabel };
-  }
-
-  function getLicenseState() {
-    state.settings = state.settings || {};
-    if (!state.settings.license || typeof state.settings.license !== 'object') {
-      const randCode = 'ST-' + String(Math.floor(1000 + Math.random() * 9000));
-      const trialEnd = new Date();
-      trialEnd.setDate(trialEnd.getDate() + 14);
-      state.settings.license = {
-        storeCode: randCode,
-        expiresAt: trialEnd.toISOString().split('T')[0],
-        status: 'active',
-        planName: 'فترة تجريبية (14 يوم)',
-        supportPhone: ''
-      };
-    }
-    return state.settings.license;
-  }
-
-  function getLicenseDaysRemaining() {
-    const lic = getLicenseState();
-    if (!lic.expiresAt) return 9999;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const exp = new Date(lic.expiresAt + 'T00:00:00');
-    if (isNaN(exp.getTime())) return 9999;
-    return Math.round((exp - today) / 86400000);
-  }
-
-  function checkLicenseStatusAndUI() {
-    if (typeof isDedicatedCustomerPortalUrl === 'function' && isDedicatedCustomerPortalUrl()) return;
-    const lic = getLicenseState();
-    const daysLeft = getLicenseDaysRemaining();
-    const lockModal = document.getElementById('licenseLockModal');
-    const warnBanner = document.getElementById('licenseWarningBanner');
-    const warnText = document.getElementById('licenseWarningText');
-
-    const isLocked = lic.status === 'suspended' || daysLeft < 0;
-    if (lockModal) {
-      if (isLocked) {
-        document.getElementById('licLockStoreCode').textContent = lic.storeCode || '—';
-        document.getElementById('licLockExpiry').textContent = lic.expiresAt ? formatDateDMY(lic.expiresAt) : '—';
-        const titleEl = document.getElementById('licLockTitle');
-        const descEl = document.getElementById('licLockDesc');
-        if (lic.status === 'suspended') {
-          titleEl.textContent = 'تم إيقاف الحساب مؤقتاً';
-          descEl.textContent = 'تم تعليق اشتراك هذا المتجر من الإدارة. يرجى التواصل لتسوية الاشتراك أو إدخال كود تفعيل جديد.';
-        } else {
-          titleEl.textContent = 'انتهت صلاحية الاشتراك';
-          descEl.textContent = 'انتهت مدة اشتراك هذا المتجر. أدخل كود التجديد للمتابعة فوراً مع بقاء جميع بياناتك محفوظة بأمان.';
-        }
-        const waBtn = document.getElementById('licLockWaBtn');
-        if (waBtn) {
-          const phone = normalizePhone11(lic.supportPhone || '');
-          const msg = encodeURIComponent(`مرحباً، أرغب في تجديد اشتراك متجر (${lic.storeCode}).`);
-          waBtn.href = phone ? `https://wa.me/2${phone}?text=${msg}` : '#';
-          waBtn.style.display = phone ? 'inline-flex' : 'none';
-        }
-        lockModal.classList.remove('hidden');
-      } else {
-        lockModal.classList.add('hidden');
-      }
-    }
-
-    if (warnBanner && warnText) {
-      if (!isLocked && daysLeft <= 5) {
-        warnText.textContent = daysLeft === 0
-          ? '⚠️ ينتهي اشتراك المتجر اليوم! يرجى التجديد لتفادي إيقاف النظام.'
-          : `⚠️ متبقي ${daysLeft} يوم على انتهاء اشتراك المتجر (${formatDateDMY(lic.expiresAt)}).`;
-        warnBanner.classList.remove('hidden');
-      } else {
-        warnBanner.classList.add('hidden');
-      }
-    }
-  }
-
-  function activateLicenseFromInput(inputId) {
-    const inp = document.getElementById(inputId);
-    const keyVal = inp ? inp.value.trim() : '';
-    if (!keyVal) return showToast('⚠️ أدخل كود التفعيل أولاً');
-    const lic = getLicenseState();
-    const res = parseAndVerifyLicenseKey(keyVal, lic.storeCode);
-    if (!res.ok) return showToast(`⛔ ${res.error}`);
-    lic.expiresAt = res.expiresAt;
-    lic.status = 'active';
-    lic.planName = res.planName;
-    state.settings.license = lic;
-    if (inp) inp.value = '';
-    persistLocal(true);
-    syncWithCloud(true, true);
-    checkLicenseStatusAndUI();
-    if (activeSectionCfgKey === 'license') openSectionSettings('license');
-    showToast(`✅ تم تفعيل ${res.planName} حتى ${formatDateDMY(res.expiresAt)}`);
-  }
-
-  function generateSellerLicenseKey() {
-    const pin = (document.getElementById('sc_genMasterPin') && document.getElementById('sc_genMasterPin').value) || '';
-    if (pin !== SELLER_MASTER_CODE) return showToast('⛔ كلمة مرور البائع غير صحيحة');
-    const sc = (document.getElementById('sc_genStoreCode') && document.getElementById('sc_genStoreCode').value || '').trim().toUpperCase();
-    const days = parseInt((document.getElementById('sc_genDays') && document.getElementById('sc_genDays').value) || '30', 10);
-    if (!sc) return showToast('⚠️ أدخل كود المتجر');
-    const key = makeLicenseKey(sc, days);
-    const out = document.getElementById('sc_genResultCode');
-    const wrap = document.getElementById('sc_genResultWrap');
-    if (out) out.textContent = key;
-    if (wrap) wrap.classList.remove('hidden');
-    showToast('✅ تم توليد كود التفعيل بنجاح');
-  }
-
-  function copyGeneratedLicenseKey() {
-    const txt = (document.getElementById('sc_genResultCode') && document.getElementById('sc_genResultCode').textContent) || '';
-    if (!txt) return;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(txt).then(() => showToast('✅ تم نسخ كود التفعيل')).catch(() => showToast('تعذر النسخ تلقائياً'));
-    }
-  }
-
-    function applyWhiteLabelBrandAndModules() {
-    const brand = getSectionConfig('brand');
-    const name = brand.storeName || 'Pure Store';
-    const logo = (brand.logoText || 'PS').toUpperCase().slice(0, 3);
-    document.title = `${name} | نظام إدارة الأقساط والمبيعات`;
-    document.querySelectorAll('.wl-store-name').forEach(el => { el.textContent = name; });
-    document.querySelectorAll('.wl-logo-text').forEach(el => { el.textContent = logo; });
-    document.querySelectorAll('.wl-store-footer').forEach(el => { el.textContent = `${name} • نظام إدارة الأقساط والمبيعات`; });
-    const bcTitle = document.getElementById('bcStoreTitleInput');
-    if (bcTitle && bcTitle.value === 'Pure Store' && name !== 'Pure Store') bcTitle.value = name;
-
-    const mods = brand.modules || {};
-    ['incoming', 'partner', 'assign', 'cards', 'machine'].forEach(tabKey => {
-      const enabled = mods[tabKey] !== false;
-      document.querySelectorAll(`.nav-item[data-tab="${tabKey}"]`).forEach(btn => {
-        btn.style.display = enabled ? '' : 'none';
-      });
-    });
-  }
-
-  function maybeShowFirstTimeSetup() {
-    if (isDedicatedCustomerPortalUrl && isDedicatedCustomerPortalUrl()) return;
-    const done = !!(state.settings && state.settings.setupCompleted);
-    const hasExistingData = (state.contracts && state.contracts.length > 0) || (state.products && state.products.length > 0);
-    if (!done && !hasExistingData) {
-      const m = document.getElementById('setupWizardModal');
-      if (m) m.classList.remove('hidden');
-    }
-  }
-
-  function completeFirstTimeSetup() {
-    const storeName = (document.getElementById('swStoreName').value || '').trim();
-    const logoText = ((document.getElementById('swLogoText').value || '').trim() || 'MS').toUpperCase().slice(0, 3);
-    const storePhone = normalizePhone11(document.getElementById('swStorePhone').value || '');
-    const storeAddress = (document.getElementById('swStoreAddress').value || '').trim();
-    const adminPin = (document.getElementById('swAdminPin').value || '').trim();
-
-    if (!storeName) return showToast('⚠️ يرجى إدخال اسم المتجر');
-    if (!adminPin || adminPin.length < 4) return showToast('⚠️ أدخل رقماً سرياً للمدير (4 أرقام على الأقل)');
-
-    state.settings = state.settings || {};
-    state.settings.adminPin = adminPin;
-    state.settings.setupCompleted = true;
-    getLicenseState();
-    state.settings.sectionConfigs = state.settings.sectionConfigs || {};
-    state.settings.sectionConfigs.brand = {
-      storeName,
-      logoText,
-      storePhone,
-      storeAddress,
-      modules: {
-        incoming: document.getElementById('swModIncoming').checked,
-        partner: document.getElementById('swModPartner').checked,
-        assign: document.getElementById('swModAssign').checked,
-        cards: document.getElementById('swModCards').checked,
-        machine: document.getElementById('swModMachine').checked
-      }
-    };
-
-    applyWhiteLabelBrandAndModules();
-    state.role = 'admin';
-    localStorage.setItem('ps_active_role', 'admin');
-    persistLocal(true);
-    syncWithCloud(true, true);
-
-    document.getElementById('setupWizardModal').classList.add('hidden');
-    document.getElementById('loginScreen').classList.add('hidden');
-    document.getElementById('mainApp').classList.remove('hidden');
-    applyRolePermissions('contracts');
-    renderAll();
-    showToast(`🎉 مرحباً بك في ${storeName}! تم إعداد نسختك بنجاح`);
-  }
-
-  async function prepareCleanWhiteLabelCopy() {
-    if (!await appConfirm('⚠️ سيتم مسح جميع العقود والمنتجات والدفعات والسُلف لتهيئة نسخة نظيفة لعميل جديد (مع فتح معالج الإعداد الأولي). هل أنت متأكد؟')) return;
-    state.contracts = [];
-    state.products = [];
-    state.cashSales = [];
-    state.returnLogs = [];
-    state.advances = [];
-    state.activityLog = [];
-    state.incomingTransfers = [];
-    state.settings = state.settings || {};
-    state.settings.setupCompleted = false;
-    persistLocal(true);
-    closeSectionSettingsModal();
-    localStorage.removeItem('ps_active_role');
-    showToast('🧹 تم تصفير البيانات وتجهيز النسخة للتسليم');
-    setTimeout(() => location.reload(), 600);
-  }
-
   function applySectionConfigsRuntime() {
-    if (typeof applyWhiteLabelBrandAndModules === 'function') applyWhiteLabelBrandAndModules();
     const newCfg = getSectionConfig('new');
     if (newCfg && newCfg.rates) {
       [3, 6, 8, 10, 12, 18].forEach(m => {
@@ -13180,9 +13475,7 @@
     profits: { title: '⚙️ إعدادات تقارير الأرباح', sub: 'تضمين العمولات والمصروفات الثابتة الشهرية' },
     custody: { title: '⚙️ إعدادات العهدة والسُلف', sub: 'سياسة احتساب عمولة المحصلين، الافتراضيات، وسقف السلفة' },
     cards: { title: '⚙️ إعدادات كروت الإنترنت', sub: 'تنبيه انخفاض عدد الكروت ونسبة العمولة' },
-    machine: { title: '⚙️ إعدادات ماكينة الشحن', sub: 'اسم الماكينة الافتراضي وحد تنبيه الرصيد' },
-    brand: { title: '🏷️ هوية المتجر والأقسام المفعّلة', sub: 'تخصيص اسم المتجر والشعار وتفعيل أو إخفاء الأقسام الإضافية' },
-    license: { title: '🔑 الاشتراك والترخيص', sub: 'متابعة مدة الاشتراك، إدخال كود تجديد، أو توليد أكواد للعملاء (للبائع)' }
+    machine: { title: '⚙️ إعدادات ماكينة الشحن', sub: 'اسم الماكينة الافتراضي وحد تنبيه الرصيد' }
   };
 
   function openSectionSettings(key) {
@@ -13306,108 +13599,6 @@
         <label>نسبة عمولة المدير الافتراضية (%)</label>
         <input type="number" min="0" step="0.5" id="sc_managerCommPct" value="${Number(cfg.managerCommPct) || 3}" />
       `;
-    } else if (key === 'license') {
-      const lic = getLicenseState();
-      const daysLeft = getLicenseDaysRemaining();
-      const statusBadge = lic.status === 'suspended'
-        ? `<span class="badge badge-late">⛔ موقوف</span>`
-        : (daysLeft < 0
-            ? `<span class="badge badge-late">🔴 منتهي</span>`
-            : (daysLeft <= 5
-                ? `<span class="badge" style="background:rgba(245,158,11,0.18);color:var(--warning);">⚠️ باقي ${daysLeft} يوم</span>`
-                : `<span class="badge badge-ok">🟢 مفعّل (باقي ${daysLeft} يوم)</span>`));
-      bodyHtml = `
-        <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;font-size:13px;display:grid;gap:6px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;"><span>الحالة:</span>${statusBadge}</div>
-          <div style="display:flex;justify-content:space-between;"><span>كود المتجر:</span><b style="font-family:monospace;color:var(--primary);">${escapeHtml(lic.storeCode)}</b></div>
-          <div style="display:flex;justify-content:space-between;"><span>الباقة الحالية:</span><b>${escapeHtml(lic.planName || 'تجريبي')}</b></div>
-          <div style="display:flex;justify-content:space-between;"><span>تاريخ الانتهاء:</span><b>${lic.expiresAt ? formatDateDMY(lic.expiresAt) : 'غير محدد'}</b></div>
-        </div>
-        <label>إدخال كود تفعيل / تجديد جديد</label>
-        <div style="display:flex;gap:6px;margin-bottom:12px;">
-          <input type="text" id="sc_licActivateInput" placeholder="LIC-..." style="margin-bottom:0;flex:1;font-family:monospace;font-weight:700;" />
-          <button type="button" class="btn btn-success btn-sm" onclick="activateLicenseFromInput('sc_licActivateInput')">تفعيل</button>
-        </div>
-        <label>رقم واتساب الدعم للتجديد (يظهر في شاشة القفل)</label>
-        <input type="tel" id="sc_licSupportPhone" value="${escapeHtml(lic.supportPhone || '')}" placeholder="01xxxxxxxxx" onpaste="handlePhonePaste(event, this)" />
-        <div style="border-top:1px dashed var(--border);margin-top:12px;padding-top:12px;">
-          <div style="font-weight:800;font-size:13px;color:var(--warning);margin-bottom:8px;">🛠️ مولّد أكواد التفعيل (خاص بالبائع فقط)</div>
-          <div class="row-2">
-            <div>
-              <label style="font-size:11.5px;">كود المتجر المطلوب</label>
-              <input type="text" id="sc_genStoreCode" value="${escapeHtml(lic.storeCode)}" style="font-family:monospace;font-weight:700;text-transform:uppercase;" />
-            </div>
-            <div>
-              <label style="font-size:11.5px;">مدة الاشتراك</label>
-              <select id="sc_genDays">
-                <option value="30">شهري (30 يوم)</option>
-                <option value="90">ربع سنوي (90 يوم)</option>
-                <option value="180">نصف سنوي (180 يوم)</option>
-                <option value="365">سنوي (365 يوم)</option>
-              </select>
-            </div>
-          </div>
-          <label style="font-size:11.5px;">كلمة مرور البائع</label>
-          <div style="display:flex;gap:6px;">
-            <input type="password" id="sc_genMasterPin" placeholder="كلمة مرور البائع" style="margin-bottom:0;flex:1;" />
-            <button type="button" class="btn btn-primary btn-sm" onclick="generateSellerLicenseKey()">توليد الكود</button>
-          </div>
-          <div id="sc_genResultWrap" class="hidden" style="margin-top:8px;background:rgba(16,185,129,0.1);border:1px solid var(--accent);border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <code id="sc_genResultCode" style="font-weight:800;font-size:12.5px;word-break:break-all;color:var(--accent);"></code>
-            <button type="button" class="btn btn-outline btn-sm" onclick="copyGeneratedLicenseKey()">نسخ</button>
-          </div>
-        </div>
-      `;
-    } else if (key === 'brand') {
-      const mods = cfg.modules || { incoming: true, partner: true, assign: true, cards: true, machine: true };
-      bodyHtml = `
-        <div class="row-2">
-          <div>
-            <label>اسم المتجر</label>
-            <input type="text" id="sc_brandStoreName" value="${escapeHtml(cfg.storeName || 'Pure Store')}" />
-          </div>
-          <div>
-            <label>اختصار الشعار (حرفين)</label>
-            <input type="text" id="sc_brandLogoText" maxlength="3" value="${escapeHtml(cfg.logoText || 'PS')}" style="text-transform:uppercase;text-align:center;font-weight:800;" />
-          </div>
-        </div>
-        <div class="row-2">
-          <div>
-            <label>رقم هاتف / واتساب المتجر</label>
-            <input type="tel" id="sc_brandStorePhone" value="${escapeHtml(cfg.storePhone || '')}" onpaste="handlePhonePaste(event, this)" />
-          </div>
-          <div>
-            <label>عنوان المتجر</label>
-            <input type="text" id="sc_brandStoreAddress" value="${escapeHtml(cfg.storeAddress || '')}" />
-          </div>
-        </div>
-        <div style="font-weight:800;font-size:13px;color:var(--primary);margin:10px 0 8px;">إظهار / إخفاء الأقسام الإضافية من القائمة الجانبية:</div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;font-size:13px;margin-bottom:14px;">
-          <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);">
-            <input type="checkbox" id="sc_mod_incoming" ${mods.incoming!==false?'checked':''} style="width:16px;height:16px;margin:0;" />
-            <span>📥 التحويلات</span>
-          </label>
-          <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);">
-            <input type="checkbox" id="sc_mod_partner" ${mods.partner!==false?'checked':''} style="width:16px;height:16px;margin:0;" />
-            <span>🤝 حساب الشريك</span>
-          </label>
-          <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);">
-            <input type="checkbox" id="sc_mod_assign" ${mods.assign!==false?'checked':''} style="width:16px;height:16px;margin:0;" />
-            <span>🛵 الموظف الخارجي</span>
-          </label>
-          <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);">
-            <input type="checkbox" id="sc_mod_cards" ${mods.cards!==false?'checked':''} style="width:16px;height:16px;margin:0;" />
-            <span>📶 كروت الإنترنت</span>
-          </label>
-          <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);">
-            <input type="checkbox" id="sc_mod_machine" ${mods.machine!==false?'checked':''} style="width:16px;height:16px;margin:0;" />
-            <span>⚡ ماكينة الشحن</span>
-          </label>
-        </div>
-        <div style="border-top:1px dashed var(--border);padding-top:10px;">
-          <button type="button" class="btn btn-danger btn-sm" onclick="prepareCleanWhiteLabelCopy()">🧹 تصفير البيانات لتسليم نسخة جديدة</button>
-        </div>
-      `;
     } else if (key === 'machine') {
       bodyHtml = `
         <label>اسم ماكينة الشحن الافتراضي</label>
@@ -13491,26 +13682,6 @@
         lowCardThreshold: Math.max(1, parseInt(val('sc_lowCardThreshold'), 10) || 5),
         managerCommPct: Math.max(0, num('sc_managerCommPct', 3))
       };
-    } else if (key === 'license') {
-      const lic = getLicenseState();
-      lic.supportPhone = normalizePhone11(val('sc_licSupportPhone'));
-      state.settings.license = lic;
-      checkLicenseStatusAndUI();
-    } else if (key === 'brand') {
-      state.settings.sectionConfigs.brand = {
-        storeName: val('sc_brandStoreName').trim() || 'Pure Store',
-        logoText: (val('sc_brandLogoText').trim() || 'PS').toUpperCase().slice(0, 3),
-        storePhone: normalizePhone11(val('sc_brandStorePhone')),
-        storeAddress: val('sc_brandStoreAddress').trim(),
-        modules: {
-          incoming: chk('sc_mod_incoming', true),
-          partner: chk('sc_mod_partner', true),
-          assign: chk('sc_mod_assign', true),
-          cards: chk('sc_mod_cards', true),
-          machine: chk('sc_mod_machine', true)
-        }
-      };
-      applyWhiteLabelBrandAndModules();
     } else if (key === 'machine') {
       state.settings.sectionConfigs.machine = {
         defaultMachineName: val('sc_defaultMachineName').trim() || 'فوري / مصاري',
@@ -13767,9 +13938,6 @@
       }
     }
 
-    if (typeof applyWhiteLabelBrandAndModules === 'function') applyWhiteLabelBrandAndModules();
-    if (typeof maybeShowFirstTimeSetup === 'function') maybeShowFirstTimeSetup();
-    if (typeof checkLicenseStatusAndUI === 'function') checkLicenseStatusAndUI();
     syncWithCloud(false, state.pendingSync);
   })();
 </script>
