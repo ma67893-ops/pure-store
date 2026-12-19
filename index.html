@@ -1364,6 +1364,90 @@
   </div>
 </div>
 
+<!-- Edit Product Modal -->
+<div id="editProductModal" class="modal-overlay hidden" style="z-index:10650;" onclick="if(event.target===this) closeEditProductModal()">
+  <div class="modal-card" style="max-width:520px;width:95%;border:1.5px solid var(--primary);">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;">
+      <h3 style="margin:0;font-size:17px;font-weight:800;">✏️ تعديل بيانات المنتج</h3>
+      <button type="button" class="icon-btn" onclick="closeEditProductModal()">✕</button>
+    </div>
+    <input type="hidden" id="epId" />
+    <label>اسم الجهاز / المنتج *</label>
+    <input type="text" id="epName" placeholder="اسم المنتج" />
+    <div class="row-2">
+      <div>
+        <label>قسم المنتج</label>
+        <select id="epCategory">
+          <option value="appliances">🔌 أجهزة كهربائية</option>
+          <option value="mobiles">📱 موبايلات</option>
+          <option value="electrical_tools">⚡ أدوات كهرباء</option>
+          <option value="satellite">📡 دش وأقمار صناعية</option>
+          <option value="network">🌐 شبكات (Network)</option>
+          <option value="cameras">📹 كاميرات مراقبة (شراكة 50/50)</option>
+          <option value="accessories">🎧 إكسسوارات</option>
+        </select>
+      </div>
+      <div>
+        <label>السيريال / QR</label>
+        <input type="text" id="epSerial" style="font-family:monospace;font-weight:700;" />
+      </div>
+    </div>
+    <div class="row-2">
+      <div>
+        <label>سعر التكلفة (ج.م)</label>
+        <input type="number" id="epCost" inputmode="numeric" />
+      </div>
+      <div>
+        <label>سعر البيع كاش (ج.م) *</label>
+        <input type="number" id="epPrice" inputmode="numeric" />
+      </div>
+    </div>
+    <div class="row-2">
+      <div>
+        <label>الحالة</label>
+        <select id="epStatus">
+          <option value="available">🟢 متاح بالمخزن</option>
+          <option value="partner_pending">🔄 تحت المراجعة (الشريك)</option>
+          <option value="sold_cash">🟡 مباع كاش</option>
+          <option value="sold_installment">🔵 مباع تقسيط</option>
+        </select>
+      </div>
+      <div>
+        <label>ملاحظة / ضمان / لون</label>
+        <input type="text" id="epNote" placeholder="اختياري" />
+      </div>
+    </div>
+    <div id="epBulkWrap" class="hidden" style="margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(56,189,248,0.10);border:1px solid rgba(56,189,248,0.35);">
+      <label style="display:flex;align-items:flex-start;gap:8px;margin:0;cursor:pointer;font-size:12.5px;line-height:1.5;font-weight:700;">
+        <input type="checkbox" id="epApplyAllSame" style="width:18px;height:18px;min-height:18px;margin-top:2px;flex-shrink:0;" />
+        <span id="epApplyAllLabel">تطبيق التعديلات (الاسم، القسم، التكلفة، السعر، الملاحظة) على باقي القطع المتاحة من نفس المنتج — دون تغيير السيريال</span>
+      </label>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeEditProductModal()">إلغاء</button>
+      <button type="button" class="btn btn-success btn-sm" onclick="saveEditedProductItem()">💾 حفظ التعديلات</button>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Product Lookup Modal (للمدير والموظفين) -->
+<div id="quickProductLookupModal" class="modal-overlay hidden" style="z-index:10640;" onclick="if(event.target===this) closeQuickProductLookupModal()">
+  <div class="modal-card" style="max-width:680px;width:95%;border:1.5px solid var(--accent);">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;gap:8px;">
+      <div>
+        <h3 style="margin:0;font-size:17px;font-weight:800;">🔍 الاستعلام السريع عن المنتجات</h3>
+        <span style="font-size:12px;color:var(--muted);">ابحث باسم المنتج أو السيريال لمعرفة التوفر وسعر الكاش فوراً</span>
+      </div>
+      <button type="button" class="icon-btn" onclick="closeQuickProductLookupModal()">✕</button>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;">
+      <input type="text" id="qplSearchInput" placeholder="اكتب اسم المنتج أو السيريال / QR..." oninput="renderQuickProductLookupResults()" style="margin-bottom:0;flex:1;min-width:180px;" />
+      <button type="button" class="btn btn-primary btn-sm" onclick="openQrCameraScanner('qplSearchInput')" title="مسح بكاميرا الموبايل">📷 كاميرا</button>
+    </div>
+    <div id="qplResultsWrap" style="max-height:58vh;overflow-y:auto;"></div>
+  </div>
+</div>
+
 <!-- Manager Confirm Partner Cash Receipt Modal (Full / Partial / None) -->
 <div id="managerConfirmPartnerCashModal" class="modal-overlay hidden" style="z-index:10600;" onclick="if(event.target===this) closeManagerConfirmPartnerCashModal()">
   <div class="modal-card" style="max-width:720px;width:95%;border:1.5px solid var(--warning);">
@@ -3122,6 +3206,9 @@
                   <option value="50x30" selected>50 × 30 مم</option>
                   <option value="58x40">58 × 40 مم</option>
                   <option value="60x40">60 × 40 مم</option>
+                  <option value="split_2x_38x25">مقسوم (ملصقان بالصف) — 38 × 25 مم</option>
+                  <option value="split_2x_50x25">مقسوم (ملصقان بالصف) — 50 × 25 مم</option>
+                  <option value="split_2x_30x20">مقسوم (ملصقان بالصف) — 30 × 20 مم</option>
                   <option value="a4_3x8">ورق A4 (ملصقات متعددة)</option>
                   <option value="custom">مقاس مخصص (مم)</option>
                 </select>
@@ -3566,6 +3653,9 @@
       </div>
     </div>
 
+    <button type="button" class="nav-item" id="navQuickLookupBtn" onclick="openQuickProductLookupModal()" style="border:1px dashed rgba(16,185,129,0.5);">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-search"></use></svg></span><span class="nav-label-txt">استعلام سريع</span>
+    </button>
     <button class="nav-item perm-clients-tab active" data-tab="contracts" onclick="switchTab('contracts', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-users"></use></svg></span><span class="nav-label-txt">العملاء</span>
     </button>
@@ -7653,6 +7743,12 @@
         const combinedDeleted = Array.from(new Set([...(state.settings.deletedContractIds || []), ...cloudDeleted]));
         state.settings.deletedContractIds = combinedDeleted;
 
+        const cloudDeletedProducts = (pullData.settings && Array.isArray(pullData.settings.deletedProductIds))
+          ? pullData.settings.deletedProductIds
+          : [];
+        const combinedDeletedProducts = Array.from(new Set([...(state.settings.deletedProductIds || []), ...cloudDeletedProducts]));
+        state.settings.deletedProductIds = combinedDeletedProducts;
+
         if (Array.isArray(pullData.contracts)) {
           state.contracts = shouldPush
             ? mergeContracts(state.contracts, pullData.contracts, combinedDeleted)
@@ -7680,12 +7776,24 @@
             .slice(0, 1500);
         }
         if (Array.isArray(pullData.products)) {
+          const deletedProdSet = new Set(combinedDeletedProducts);
           const pMap = {};
-          pullData.products.forEach(p => { if (p && p.id) pMap[p.id] = p; });
+          pullData.products.forEach(p => {
+            if (p && p.id && !deletedProdSet.has(p.id)) pMap[p.id] = p;
+          });
           (state.products || []).forEach(p => {
-            if (!p || !p.id) return;
-            if (!pMap[p.id] || (p.status !== 'available' && pMap[p.id].status === 'available')) {
+            if (!p || !p.id || deletedProdSet.has(p.id)) return;
+            const remoteP = pMap[p.id];
+            if (!remoteP) {
               pMap[p.id] = p;
+            } else {
+              const localTime = p.updatedAt ? new Date(p.updatedAt).getTime() : 0;
+              const cloudTime = remoteP.updatedAt ? new Date(remoteP.updatedAt).getTime() : 0;
+              if (localTime > cloudTime) {
+                pMap[p.id] = p;
+              } else if (cloudTime === 0 && localTime === 0 && p.status !== 'available' && remoteP.status === 'available') {
+                pMap[p.id] = p;
+              }
             }
           });
           state.products = Object.values(pMap);
@@ -7732,6 +7840,7 @@
             state.settings.employees = localEmps;
           }
           state.settings.deletedContractIds = combinedDeleted;
+          state.settings.deletedProductIds = combinedDeletedProducts;
           if (!state.settings.portalUrl || state.settings.portalUrl === 'https://ln.run/purestore') {
             state.settings.portalUrl = DEFAULT_PORTAL_URL;
           }
@@ -9164,12 +9273,198 @@
 
   async function deleteProductItem(id) {
     if (!await appConfirm('هل تريد حذف هذه القطعة من المخزن؟')) return;
+    if (!Array.isArray(state.settings.deletedProductIds)) state.settings.deletedProductIds = [];
+    if (!state.settings.deletedProductIds.includes(id)) state.settings.deletedProductIds.push(id);
     state.products = (state.products || []).filter(p => p.id !== id);
     persistLocal(true);
     syncWithCloud(false, true);
     renderProductsTab();
     refreshStockDropdowns();
-    showToast('🗑️ تم حذف المنتج');
+    showToast('🗑️ تم حذف المنتج نهائياً');
+  }
+
+  function openEditProductModal(productId) {
+    if (state.role !== 'admin') return showToast('⛔ تعديل بيانات المنتج متاح للمدير فقط');
+    const p = (state.products || []).find(x => x.id === productId);
+    if (!p) return;
+    document.getElementById('epId').value = p.id;
+    document.getElementById('epName').value = p.name || '';
+    document.getElementById('epCategory').value = p.category || 'appliances';
+    document.getElementById('epSerial').value = p.serial || '';
+    document.getElementById('epCost').value = Number(p.costPrice) || 0;
+    document.getElementById('epPrice').value = Number(p.price) || 0;
+    document.getElementById('epStatus').value = p.status || 'available';
+    document.getElementById('epNote').value = p.note || '';
+
+    const bulkWrap = document.getElementById('epBulkWrap');
+    const bulkCb = document.getElementById('epApplyAllSame');
+    const bulkLbl = document.getElementById('epApplyAllLabel');
+    if (bulkCb) bulkCb.checked = false;
+    const origNameKey = (p.name || '').trim().toLowerCase();
+    const origCat = p.category || 'appliances';
+    const siblingCount = (state.products || []).filter(x =>
+      x.id !== p.id &&
+      x.status === 'available' &&
+      (x.name || '').trim().toLowerCase() === origNameKey &&
+      (x.category || 'appliances') === origCat
+    ).length;
+    if (bulkWrap && bulkLbl) {
+      if (siblingCount > 0) {
+        bulkWrap.classList.remove('hidden');
+        bulkLbl.textContent = `تطبيق التعديلات (الاسم، القسم، التكلفة، السعر، الملاحظة) على باقي القطع المتاحة من نفس المنتج (${siblingCount} قطعة أخرى) — مع الحفاظ على سيريال كل قطعة`;
+      } else {
+        bulkWrap.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('editProductModal').classList.remove('hidden');
+  }
+
+  function closeEditProductModal() {
+    const m = document.getElementById('editProductModal');
+    if (m) m.classList.add('hidden');
+  }
+
+  function saveEditedProductItem() {
+    const id = document.getElementById('epId').value;
+    const p = (state.products || []).find(x => x.id === id);
+    if (!p) return;
+    const newName = (document.getElementById('epName').value || '').trim();
+    const newPrice = parseFloat(document.getElementById('epPrice').value) || 0;
+    if (!newName) return showToast('⚠️ أدخل اسم المنتج');
+    if (newPrice <= 0) return showToast('⚠️ أدخل سعر بيع صحيح');
+
+    const origNameKey = (p.name || '').trim().toLowerCase();
+    const origCat = p.category || 'appliances';
+    const newCat = document.getElementById('epCategory').value || 'appliances';
+    const newCost = parseFloat(document.getElementById('epCost').value) || 0;
+    const newStatus = document.getElementById('epStatus').value || 'available';
+    const newNote = (document.getElementById('epNote').value || '').trim();
+    const nowIso = new Date().toISOString();
+
+    const applyAll = !!(document.getElementById('epApplyAllSame') && document.getElementById('epApplyAllSame').checked);
+
+    p.name = newName;
+    p.baseName = newName;
+    p.category = newCat;
+    p.serial = (document.getElementById('epSerial').value || '').trim() || p.serial;
+    p.costPrice = newCost;
+    p.price = newPrice;
+    p.status = newStatus;
+    p.note = newNote;
+    p.updatedAt = nowIso;
+
+    let bulkUpdated = 0;
+    if (applyAll) {
+      (state.products || []).forEach(x => {
+        if (
+          x.id !== p.id &&
+          x.status === 'available' &&
+          (x.name || '').trim().toLowerCase() === origNameKey &&
+          (x.category || 'appliances') === origCat
+        ) {
+          x.name = newName;
+          x.baseName = newName;
+          x.category = newCat;
+          x.costPrice = newCost;
+          x.price = newPrice;
+          x.note = newNote;
+          x.updatedAt = nowIso;
+          bulkUpdated++;
+        }
+      });
+    }
+
+    closeEditProductModal();
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderProductsTab();
+    refreshStockDropdowns();
+    showToast(bulkUpdated > 0
+      ? `✅ تم تحديث بيانات "${newName}" وتطبيقها على ${bulkUpdated + 1} قطعة بنجاح`
+      : `✅ تم تحديث بيانات "${newName}" بنجاح`);
+  }
+
+  function openQuickProductLookupModal() {
+    const m = document.getElementById('quickProductLookupModal');
+    if (!m) return;
+    m.classList.remove('hidden');
+    renderQuickProductLookupResults();
+    setTimeout(() => {
+      const inp = document.getElementById('qplSearchInput');
+      if (inp) inp.focus();
+    }, 80);
+  }
+
+  function closeQuickProductLookupModal() {
+    const m = document.getElementById('quickProductLookupModal');
+    if (m) m.classList.add('hidden');
+  }
+
+  function renderQuickProductLookupResults() {
+    const wrap = document.getElementById('qplResultsWrap');
+    if (!wrap) return;
+    const q = ((document.getElementById('qplSearchInput') && document.getElementById('qplSearchInput').value) || '').trim().toLowerCase();
+    const all = state.products || [];
+    const isAdmin = state.role === 'admin';
+
+    const matched = q
+      ? all.filter(p => `${p.name || ''} ${p.serial || ''} ${p.note || ''}`.toLowerCase().includes(q))
+      : all;
+
+    if (matched.length === 0) {
+      wrap.innerHTML = `<div style="padding:28px 16px;text-align:center;color:var(--muted);font-size:13.5px;">لا توجد منتجات مطابقة لبحثك.</div>`;
+      return;
+    }
+
+    // Group by name so staff immediately see total available count
+    const groups = {};
+    matched.forEach(p => {
+      const key = (p.name || '').trim().toLowerCase();
+      if (!groups[key]) {
+        groups[key] = {
+          sample: p,
+          name: p.name || '',
+          price: Number(p.price) || 0,
+          costPrice: Number(p.costPrice) || 0,
+          category: p.category || 'appliances',
+          avail: 0,
+          pending: 0,
+          sold: 0,
+          serials: []
+        };
+      }
+      const g = groups[key];
+      if (p.status === 'available') { g.avail++; g.serials.push(p.serial); }
+      else if (p.status === 'partner_pending') g.pending++;
+      else g.sold++;
+    });
+
+    const list = Object.values(groups).sort((a, b) => b.avail - a.avail);
+    wrap.innerHTML = list.map(g => {
+      const badge = g.avail > 0
+        ? `<span class="badge badge-ok">🟢 متاح: ${g.avail} قطعة</span>`
+        : (g.pending > 0
+            ? `<span class="badge" style="background:rgba(245,158,11,0.16);color:var(--warning);">🔄 تحت المراجعة (${g.pending})</span>`
+            : `<span class="badge badge-late">🔴 غير متاح (مباع: ${g.sold})</span>`);
+      const costTxt = isAdmin ? ` • التكلفة: <b>${g.costPrice.toLocaleString()}</b>` : '';
+      const catLabel = typeof getLowStockCatLabel === 'function' ? getLowStockCatLabel(g.category) : g.category;
+      return `
+        <div style="background:var(--bg);border:1px solid ${g.avail>0?'var(--accent)':'var(--border)'};border-radius:12px;padding:11px;margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+            <div style="flex:1;min-width:180px;">
+              <div style="font-weight:800;font-size:14px;">${escapeHtml(g.name)}</div>
+              <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${escapeHtml(catLabel)} • سعر الكاش: <b style="color:var(--accent);">${g.price.toLocaleString()} ج.م</b>${costTxt}</div>
+              ${g.sample.note ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;">📝 ${escapeHtml(g.sample.note)}</div>` : ''}
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+              ${badge}
+              ${(isAdmin && g.sample) ? `<button type="button" class="btn btn-outline btn-sm" style="padding:3px 9px;font-size:11px;" onclick="closeQuickProductLookupModal(); openEditProductModal('${escapeHtml(g.sample.id)}')">✏️ تعديل</button>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
   }
 
   const DEFAULT_PRODUCT_CATEGORIES = [
@@ -9364,14 +9659,15 @@
             </div>
             <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
               ${statusBadge}
-              ${p.status === 'available' ? `
-                <div style="display:flex;gap:4px;">
+              <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
+                ${p.status === 'available' ? `
                   <button type="button" class="btn btn-success btn-sm" style="padding:4px 8px;font-size:11px;" onclick="quickSellProductCash('${p.serial}')">كاش</button>
                   <button type="button" class="btn btn-primary btn-sm" style="padding:4px 8px;font-size:11px;" onclick="quickSellProductInstallment('${p.serial}')">قسط</button>
                   ${canSeeCost ? `<button type="button" class="btn btn-outline btn-sm" style="padding:4px 7px;font-size:11px;" onclick="jumpToPrintBarcodeForProduct('${p.id}')" title="طباعة باركود">🏷️</button>` : ''}
-                  ${canSeeCost ? `<button type="button" class="btn btn-outline btn-sm" style="padding:4px 7px;font-size:11px;" onclick="deleteProductItem('${p.id}')">🗑️</button>` : ''}
-                </div>
-              ` : ''}
+                ` : ''}
+                ${canSeeCost ? `<button type="button" class="btn btn-outline btn-sm" style="padding:4px 7px;font-size:11px;" onclick="openEditProductModal('${p.id}')" title="تعديل المنتج">✏️</button>` : ''}
+                ${(canSeeCost && p.status === 'available') ? `<button type="button" class="btn btn-outline btn-sm" style="padding:4px 7px;font-size:11px;" onclick="deleteProductItem('${p.id}')" title="حذف">🗑️</button>` : ''}
+              </div>
             </div>
           </div>
         </div>
@@ -12806,6 +13102,7 @@
     const presetsMap = {
       '38x25': [38, 25], '40x30': [40, 30], '50x25': [50, 25],
       '50x30': [50, 30], '58x40': [58, 40], '60x40': [60, 40],
+      'split_2x_38x25': [38, 25], 'split_2x_50x25': [50, 25], 'split_2x_30x20': [30, 20],
       'a4_3x8': [64, 34]
     };
     if (presetsMap[preset]) {
@@ -12956,6 +13253,28 @@
       : `width:${Math.round(wMm * 3.78)}px;min-height:${Math.round(hMm * 3.78)}px;padding:6px 8px;`;
     const breakStyle = (forPrint && cfg.preset !== 'a4_3x8') ? 'page-break-after:always;break-after:page;' : '';
 
+    const isSplitPreset = String(cfg.preset || '').startsWith('split_2x_');
+    if (isSplitPreset) {
+      const halfStyle = forPrint
+        ? `width:${wMm}mm;height:${hMm}mm;padding:1mm;display:grid;grid-template-columns:1fr 1fr;gap:1mm;align-items:stretch;box-sizing:border-box;`
+        : `width:${Math.round(wMm * 3.78)}px;min-height:${Math.round(hMm * 3.78)}px;padding:4px;display:grid;grid-template-columns:1fr 1fr;gap:4px;box-sizing:border-box;`;
+      const miniSvg = buildCode128SvgMarkup(product.serial || 'PS-000', Math.max(18, Math.round((cfg.barHeight || 34) * 0.72)), Math.max(1, (cfg.barWidth || 1.6) * 0.65));
+      const miniFs = Math.max(6, fs - 2);
+      const halfInner = `
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;text-align:center;">
+          ${cfg.showName ? `<div style="font-size:${miniFs}px;font-weight:800;line-height:1.1;max-height:2.2em;overflow:hidden;">${product.name || ''}</div>` : ''}
+          ${miniSvg}
+          ${cfg.showSerial ? `<div style="font-family:monospace;font-weight:700;font-size:${Math.max(5.5, miniFs - 1)}px;line-height:1.05;">${product.serial || ''}</div>` : ''}
+          ${cfg.showPrice ? `<div style="font-size:${miniFs}px;font-weight:900;">${(Number(product.price) || 0).toLocaleString()} ج.م</div>` : ''}
+        </div>
+      `;
+      return `
+        <div class="bc-label-card" style="${halfStyle}${breakStyle}">
+          ${halfInner}
+          <div style="border-right:0.3mm dashed #94a3b8;padding-right:1mm;display:flex;flex-direction:column;align-items:center;justify-content:center;">${halfInner}</div>
+        </div>
+      `;
+    }
     return `
       <div class="bc-label-card" style="${sizeStyle}${breakStyle}">
         ${cfg.showStore ? `<div class="bc-label-store" style="font-size:${Math.max(7, fs - 1)}px;">${cfg.storeTitle || 'Pure Store'}</div>` : ''}
