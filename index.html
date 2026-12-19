@@ -1430,6 +1430,78 @@
   </div>
 </div>
 
+<!-- Bulk Price Adjustment Modal (للمدير فقط) -->
+<div id="bulkPriceAdjustModal" class="modal-overlay hidden" style="z-index:10660;" onclick="if(event.target===this) closeBulkPriceAdjustModal()">
+  <div class="modal-card" style="max-width:600px;width:95%;border:1.5px solid var(--accent);">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;gap:8px;">
+      <div>
+        <h3 style="margin:0;font-size:17px;font-weight:800;">📈 تعديل الأسعار الجماعي للأقسام</h3>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">يطبق على القطع المتاحة بالمخزن فقط (لا يغيّر الفواتير أو المبيعات السابقة)</div>
+      </div>
+      <button type="button" class="icon-btn" onclick="closeBulkPriceAdjustModal()">✕</button>
+    </div>
+
+    <div class="row-2">
+      <div>
+        <label>القسم المستهدف</label>
+        <select id="bpaCategory" onchange="renderBulkPricePreview()"></select>
+      </div>
+      <div>
+        <label>الأسعار المطلوب تعديلها</label>
+        <select id="bpaTargetField" onchange="renderBulkPricePreview()">
+          <option value="price">💰 سعر البيع كاش فقط</option>
+          <option value="costPrice">🧾 سعر التكلفة فقط</option>
+          <option value="both">🔁 سعر البيع + التكلفة معاً</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div>
+        <label>اتجاه التعديل</label>
+        <select id="bpaDirection" onchange="renderBulkPricePreview()">
+          <option value="increase">📈 زيادة أسعار (+)</option>
+          <option value="decrease">📉 تخفيض أسعار (-)</option>
+        </select>
+      </div>
+      <div>
+        <label>طريقة الحساب</label>
+        <select id="bpaMode" onchange="updateBpaModeLabel();renderBulkPricePreview()">
+          <option value="percent">نسبة مئوية (%)</option>
+          <option value="fixed">مبلغ ثابت يدوي (ج.م)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div>
+        <label id="bpaValueLabel">نسبة الزيادة / التخفيض (%)</label>
+        <input type="number" id="bpaValue" step="any" min="0" placeholder="مثال: 10" oninput="renderBulkPricePreview()" />
+      </div>
+      <div>
+        <label>تقريب السعر الجديد</label>
+        <select id="bpaRound" onchange="renderBulkPricePreview()">
+          <option value="1">بدون تقريب (لأقرب 1 ج.م)</option>
+          <option value="5">لأقرب 5 ج.م</option>
+          <option value="10">لأقرب 10 ج.م</option>
+          <option value="50">لأقرب 50 ج.م</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="bpaSummaryBox" style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--border);font-size:12.5px;line-height:1.6;"></div>
+    <div id="bpaPreviewList" style="margin-top:8px;max-height:210px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;background:var(--bg);padding:8px;"></div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px;">
+      <button type="button" id="bpaUndoBtn" class="btn btn-outline btn-sm hidden" style="color:var(--warning);border-color:rgba(245,158,11,0.5);" onclick="undoLastBulkPriceAdjust()">↩️ تراجع عن آخر تعديل</button>
+      <div style="display:flex;gap:8px;margin-right:auto;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeBulkPriceAdjustModal()">إلغاء</button>
+        <button type="button" id="bpaApplyBtn" class="btn btn-success btn-sm" onclick="applyBulkPriceAdjust()">✅ تطبيق التعديل على المنتجات</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Quick Product Lookup Modal (للمدير والموظفين) -->
 <div id="quickProductLookupModal" class="modal-overlay hidden" style="z-index:10640;" onclick="if(event.target===this) closeQuickProductLookupModal()">
   <div class="modal-card" style="max-width:680px;width:95%;border:1.5px solid var(--accent);">
@@ -1873,14 +1945,54 @@
 
     <!-- TAB: Products & Inventory Management (QR / Serial + Cost + Profit) -->
     <div id="tab-products" class="tab-view hidden">
-      <div class="section-cfg-bar admin-only">
+      <div class="section-cfg-bar admin-only" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="section-cfg-btn" onclick="openBulkPriceAdjustModal()" style="background:rgba(34,197,94,0.14);border-color:rgba(34,197,94,0.45);color:var(--accent);font-weight:800;">📈 تعديل الأسعار الجماعي</button>
         <button type="button" class="section-cfg-btn" onclick="openSectionSettings('products')">⚙️ إعدادات المخزون والمنتجات</button>
       </div>
-      <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);">
-        <div class="stat-box"><div class="val" id="prodStatAvailable" style="color:var(--accent);">0</div><div class="lbl">قطع متاحة بالمخزن</div></div>
-        <div class="stat-box"><div class="val" id="prodStatStockCost" style="color:var(--primary);">0</div><div class="lbl">تكلفة المخزون المتاح (ج.م)</div></div>
-        <div class="stat-box"><div class="val" id="prodStatSoldInstallment" style="color:#8b5cf6;">0</div><div class="lbl">مباع تقسيط</div></div>
-        <div class="stat-box"><div class="val" id="prodStatSoldCash" style="color:var(--warning);">0</div><div class="lbl">مباع كاش</div></div>
+      <div class="stat-grid" style="grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-bottom:10px;">
+        <div class="stat-box">
+          <div class="val" id="prodStatAvailable" style="color:var(--accent);">0</div>
+          <div class="lbl">قطع متاحة بالمخزن</div>
+          <div id="prodStatAvailableSub" style="font-size:11px;color:var(--muted);margin-top:4px;">0 صنف مختلف</div>
+        </div>
+        <div class="stat-box admin-only">
+          <div class="val" id="prodStatStockCost" style="color:var(--primary);">0</div>
+          <div class="lbl">تكلفة المخزون المتاح (ج.م)</div>
+          <div id="prodStatStockCostSub" style="font-size:11px;color:var(--muted);margin-top:4px;">رأس المال بالمخزن</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" id="prodStatStockRetail" style="color:#38bdf8;">0</div>
+          <div class="lbl">قيمة البيع المتوقعة (ج.م)</div>
+          <div id="prodStatStockRetailSub" style="font-size:11px;color:var(--muted);margin-top:4px;">بسعر الكاش الحالي</div>
+        </div>
+        <div class="stat-box admin-only" style="border:1.5px solid rgba(34,197,94,0.45);background:rgba(34,197,94,0.06);">
+          <div class="val" id="prodStatExpectedProfit" style="color:var(--accent);">0</div>
+          <div class="lbl" style="font-weight:800;color:var(--text);">إجمالي الربح المتوقع (ج.م)</div>
+          <div id="prodStatExpectedProfitSub" style="font-size:11px;color:var(--accent);font-weight:700;margin-top:4px;">هامش الربح: 0%</div>
+        </div>
+      </div>
+      <div class="stat-grid" style="grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-bottom:12px;">
+        <div class="stat-box" style="padding:10px 12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <span class="lbl" style="margin:0;">مباع تقسيط</span>
+            <span class="val" id="prodStatSoldInstallment" style="color:#8b5cf6;font-size:19px;margin:0;">0</span>
+          </div>
+          <div id="prodStatSoldInstallmentSub" style="font-size:11px;color:var(--muted);margin-top:4px;text-align:right;">قيمة/ربح القطع المباعة</div>
+        </div>
+        <div class="stat-box" style="padding:10px 12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <span class="lbl" style="margin:0;">مباع كاش</span>
+            <span class="val" id="prodStatSoldCash" style="color:var(--warning);font-size:19px;margin:0;">0</span>
+          </div>
+          <div id="prodStatSoldCashSub" style="font-size:11px;color:var(--muted);margin-top:4px;text-align:right;">قيمة/ربح القطع المباعة</div>
+        </div>
+        <div class="stat-box admin-only" style="padding:10px 12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <span class="lbl" style="margin:0;">متوسط الربح / القطعة</span>
+            <span class="val" id="prodStatAvgProfit" style="color:#10b981;font-size:19px;margin:0;">0</span>
+          </div>
+          <div id="prodStatMissingCostNote" style="font-size:11px;color:var(--muted);margin-top:4px;text-align:right;">محسوب من القطع المسعّرة بالكامل</div>
+        </div>
       </div>
 
       <div id="lowStockAlertBanner" class="card" style="margin-bottom:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border:1.5px solid var(--border);"></div>
@@ -2383,6 +2495,66 @@
         </div>
 
         <div id="ppBatchesList" style="max-height:420px;overflow-y:auto;"></div>
+      </div>
+
+      <!-- Partner Add New Product (إضافة فقط بدون عرض باقي المخزن أو تعديل) -->
+      <div class="card" id="partnerAddProductCard" style="border-top:3px solid var(--accent);margin-bottom:16px;">
+        <div class="card-title">
+          <span class="title-with-ic">
+            <span class="title-ic-badge"><svg class="svg-ic"><use href="#ic-qr"></use></svg></span>
+            <span>➕ إضافة بضاعة / منتجات جديدة للمخزن (إضافة فقط)</span>
+          </span>
+          <span class="badge badge-ok">لا يعرض باقي منتجات المحل</span>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-top:0;margin-bottom:12px;">
+          عند شراء بضاعة جديدة يمكنك إضافتها هنا مباشرة لتظهر في المخزن واستوديو الباركود، بدون عرض باقي بضاعة المحل أو صلاحية التعديل.
+        </p>
+
+        <div class="row-2">
+          <div>
+            <label>اسم المنتج / الجهاز *</label>
+            <input type="text" id="paNewName" placeholder="مثال: كاميرا هيك فيجن 2 ميجا" />
+          </div>
+          <div>
+            <label>قسم المنتج</label>
+            <select id="paNewCategory"></select>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div>
+            <label>الكمية (عدد القطع)</label>
+            <input type="number" id="paNewQty" min="1" max="500" value="1" inputmode="numeric" />
+          </div>
+          <div>
+            <label>السيريال / QR (اختياري — يُولّد تلقائياً)</label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input type="text" id="paNewSerial" placeholder="اتركه فارغاً للتوليد التلقائي" style="margin-bottom:0;font-family:monospace;font-weight:700;flex:1;" />
+              <button type="button" class="btn btn-primary btn-sm" onclick="openQrCameraScanner('paNewSerial')" title="مسح بكاميرا الموبايل">📷</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="generatePartnerAutoSerial()" title="توليد كود عشوائي">🎲</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div>
+            <label>سعر الشراء / التكلفة للقطعة (ج.م)</label>
+            <input type="number" id="paNewCost" min="0" inputmode="numeric" placeholder="مثال: 650" />
+          </div>
+          <div>
+            <label>سعر البيع كاش للقطعة (ج.م) *</label>
+            <input type="number" id="paNewPrice" min="0" inputmode="numeric" placeholder="مثال: 850" />
+          </div>
+        </div>
+
+        <label>ملاحظة / المورد / الضمان (اختياري)</label>
+        <input type="text" id="paNewNote" placeholder="مثال: شراء نقدي من الموزع - ضمان سنة" />
+
+        <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+          <button type="button" class="btn btn-success" onclick="submitPartnerNewProduct()">➕ إضافة البضاعة للمخزن</button>
+        </div>
+
+        <div id="paRecentAddedWrap" style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px;"></div>
       </div>
 
     </div>
@@ -3186,9 +3358,15 @@
                 <option value="all">جميع المنتجات</option>
               </select>
             </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-              <button type="button" class="btn btn-outline btn-sm" onclick="bcSelectAllVisible(true)">☑️ تحديد الظاهر</button>
-              <button type="button" class="btn btn-outline btn-sm" onclick="bcSelectAllVisible(false)">⬜ إلغاء التحديد</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:8px;">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="bcSelectAllVisible(true)">☑️ تحديد الظاهر</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="bcSelectAllVisible(false)">⬜ إلغاء التحديد</button>
+              </div>
+              <div style="display:flex;gap:4px;">
+                <button type="button" id="bcModeGroupedBtn" class="btn btn-primary btn-sm" style="padding:4px 9px;font-size:11.5px;" onclick="setBcGroupViewMode('grouped')">📦 مجمّع بالصنف</button>
+                <button type="button" id="bcModeIndivBtn" class="btn btn-outline btn-sm" style="padding:4px 9px;font-size:11.5px;" onclick="setBcGroupViewMode('individual')">🔢 فردي بالسيريال</button>
+              </div>
             </div>
             <div id="bcProductsPickerList" style="max-height:300px;overflow-y:auto;"></div>
           </div>
@@ -9385,6 +9563,329 @@
       : `✅ تم تحديث بيانات "${newName}" بنجاح`);
   }
 
+  function openBulkPriceAdjustModal() {
+    if (state.role !== 'admin') return showToast('⛔ تعديل الأسعار الجماعي متاح للمدير فقط');
+    const sel = document.getElementById('bpaCategory');
+    if (sel) {
+      const cats = getProductCategories();
+      const avail = (state.products || []).filter(p => p.status === 'available');
+      const allOpts = [`<option value="all">📦 جميع الأقسام (${avail.length} قطعة متاحة)</option>`];
+      cats.forEach(c => {
+        const cnt = avail.filter(p => (p.category || 'appliances') === c.id).length;
+        allOpts.push(`<option value="${c.id}">${c.icon || '📦'} ${c.name} (${cnt} قطعة)</option>`);
+      });
+      sel.innerHTML = allOpts.join('');
+    }
+    const valEl = document.getElementById('bpaValue');
+    if (valEl) valEl.value = '';
+    updateBpaModeLabel();
+    const undoBtn = document.getElementById('bpaUndoBtn');
+    const hasBackup = state.settings && state.settings.lastBulkPriceBackup && Array.isArray(state.settings.lastBulkPriceBackup.items) && state.settings.lastBulkPriceBackup.items.length > 0;
+    if (undoBtn) undoBtn.classList.toggle('hidden', !hasBackup);
+    renderBulkPricePreview();
+    document.getElementById('bulkPriceAdjustModal').classList.remove('hidden');
+  }
+
+  function closeBulkPriceAdjustModal() {
+    const m = document.getElementById('bulkPriceAdjustModal');
+    if (m) m.classList.add('hidden');
+  }
+
+  function updateBpaModeLabel() {
+    const mode = (document.getElementById('bpaMode') && document.getElementById('bpaMode').value) || 'percent';
+    const lbl = document.getElementById('bpaValueLabel');
+    const inp = document.getElementById('bpaValue');
+    if (lbl) lbl.textContent = mode === 'percent' ? 'النسبة المئوية (%)' : 'المبلغ الثابت (ج.م)';
+    if (inp) inp.placeholder = mode === 'percent' ? 'مثال: 10' : 'مثال: 150';
+  }
+
+  function computeAdjustedPrice(oldVal, mode, direction, amount, roundStep) {
+    const base = Number(oldVal) || 0;
+    if (base <= 0) return 0;
+    let next = base;
+    const sign = direction === 'decrease' ? -1 : 1;
+    if (mode === 'percent') {
+      next = base * (1 + (sign * (amount / 100)));
+    } else {
+      next = base + (sign * amount);
+    }
+    const step = Number(roundStep) || 1;
+    if (step > 1) {
+      next = Math.round(next / step) * step;
+    } else {
+      next = Math.round(next);
+    }
+    return Math.max(1, next);
+  }
+
+  function getBulkPriceMatchedProducts() {
+    const cat = (document.getElementById('bpaCategory') && document.getElementById('bpaCategory').value) || 'all';
+    return (state.products || []).filter(p => {
+      if (p.status !== 'available') return false;
+      if (cat !== 'all' && (p.category || 'appliances') !== cat) return false;
+      return true;
+    });
+  }
+
+  function renderBulkPricePreview() {
+    const sumBox = document.getElementById('bpaSummaryBox');
+    const listBox = document.getElementById('bpaPreviewList');
+    const applyBtn = document.getElementById('bpaApplyBtn');
+    if (!sumBox || !listBox) return;
+
+    const matched = getBulkPriceMatchedProducts();
+    const field = (document.getElementById('bpaTargetField') && document.getElementById('bpaTargetField').value) || 'price';
+    const dir = (document.getElementById('bpaDirection') && document.getElementById('bpaDirection').value) || 'increase';
+    const mode = (document.getElementById('bpaMode') && document.getElementById('bpaMode').value) || 'percent';
+    const roundStep = Number((document.getElementById('bpaRound') && document.getElementById('bpaRound').value) || 1);
+    const amount = parseFloat((document.getElementById('bpaValue') && document.getElementById('bpaValue').value) || '') || 0;
+
+    if (matched.length === 0) {
+      sumBox.innerHTML = `<span style="color:var(--warning);font-weight:700;">لا توجد قطع متاحة في القسم المحدد.</span>`;
+      listBox.innerHTML = `<div style="text-align:center;color:var(--muted);padding:14px;font-size:12.5px;">اختر قسماً آخر يحتوي على قطع متاحة.</div>`;
+      if (applyBtn) applyBtn.disabled = true;
+      return;
+    }
+
+    let oldRetail = 0, newRetail = 0, oldCost = 0, newCost = 0;
+    const uniqueMap = new Map();
+    matched.forEach(p => {
+      const oP = Number(p.price) || 0;
+      const oC = Number(p.costPrice) || 0;
+      const nP = (field === 'price' || field === 'both') && amount > 0 ? computeAdjustedPrice(oP, mode, dir, amount, roundStep) : oP;
+      const nC = (field === 'costPrice' || field === 'both') && amount > 0 ? computeAdjustedPrice(oC, mode, dir, amount, roundStep) : oC;
+      oldRetail += oP;
+      newRetail += nP;
+      oldCost += oC;
+      newCost += nC;
+      const key = `${(p.name || '').trim().toLowerCase()}__${p.category || ''}__${oP}__${oC}`;
+      if (!uniqueMap.has(key)) {
+        uniqueMap.set(key, { name: p.name, cat: p.category, oP, nP, oC, nC, count: 1 });
+      } else {
+        uniqueMap.get(key).count++;
+      }
+    });
+
+    const diffRetail = Math.round(newRetail - oldRetail);
+    const diffCost = Math.round(newCost - oldCost);
+    const actionTxt = dir === 'decrease' ? 'تخفيض' : 'زيادة';
+    const amtTxt = amount > 0 ? (mode === 'percent' ? `${amount}%` : `${amount.toLocaleString()} ج.م`) : 'لم تدخل قيمة بعد';
+
+    sumBox.innerHTML = `
+      <div>عدد القطع المتأثرة: <b>${matched.length.toLocaleString()} قطعة</b> (${uniqueMap.size.toLocaleString()} صنف) • التعديل: <b>${actionTxt} ${amtTxt}</b></div>
+      ${(field === 'price' || field === 'both') ? `<div>إجمالي قيمة البيع: <b>${Math.round(oldRetail).toLocaleString()}</b> ← <b style="color:var(--accent);">${Math.round(newRetail).toLocaleString()} ج.م</b> <span style="color:${diffRetail >= 0 ? 'var(--accent)' : 'var(--danger)'};font-weight:700;">(${diffRetail >= 0 ? '+' : ''}${diffRetail.toLocaleString()})</span></div>` : ''}
+      ${(field === 'costPrice' || field === 'both') ? `<div>إجمالي التكلفة: <b>${Math.round(oldCost).toLocaleString()}</b> ← <b style="color:var(--primary);">${Math.round(newCost).toLocaleString()} ج.م</b> <span style="color:var(--muted);font-weight:700;">(${diffCost >= 0 ? '+' : ''}${diffCost.toLocaleString()})</span></div>` : ''}
+    `;
+
+    const samples = Array.from(uniqueMap.values()).slice(0, 12);
+    listBox.innerHTML = samples.map(s => {
+      const pLine = (field === 'price' || field === 'both')
+        ? `<span>بيع: <b>${Math.round(s.oP).toLocaleString()}</b> ← <b style="color:var(--accent);">${Math.round(s.nP).toLocaleString()}</b></span>`
+        : '';
+      const cLine = (field === 'costPrice' || field === 'both')
+        ? `<span>تكلفة: <b>${Math.round(s.oC).toLocaleString()}</b> ← <b style="color:var(--primary);">${Math.round(s.nC).toLocaleString()}</b></span>`
+        : '';
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 8px;border-bottom:1px solid var(--border);font-size:12px;">
+          <div style="font-weight:700;">${s.name} <span style="color:var(--muted);font-weight:400;">(×${s.count})</span></div>
+          <div style="display:flex;gap:10px;white-space:nowrap;">${pLine}${cLine}</div>
+        </div>
+      `;
+    }).join('') + (uniqueMap.size > 12 ? `<div style="text-align:center;color:var(--muted);font-size:11px;padding:6px;">+ ${uniqueMap.size - 12} صنف آخر سيتعدل بنفس القاعدة</div>` : '');
+
+    if (applyBtn) applyBtn.disabled = amount <= 0;
+  }
+
+  async function applyBulkPriceAdjust() {
+    if (state.role !== 'admin') return showToast('⛔ متاح للمدير فقط');
+    const matched = getBulkPriceMatchedProducts();
+    const field = document.getElementById('bpaTargetField').value || 'price';
+    const dir = document.getElementById('bpaDirection').value || 'increase';
+    const mode = document.getElementById('bpaMode').value || 'percent';
+    const roundStep = Number(document.getElementById('bpaRound').value || 1);
+    const amount = parseFloat(document.getElementById('bpaValue').value) || 0;
+    const cat = document.getElementById('bpaCategory').value || 'all';
+    if (matched.length === 0) return showToast('⚠️ لا توجد قطع متاحة في هذا القسم');
+    if (amount <= 0) return showToast('⚠️ أدخل قيمة زيادة أو تخفيض صحيحة');
+
+    const dirLabel = dir === 'decrease' ? 'تخفيض' : 'زيادة';
+    const amtLabel = mode === 'percent' ? `${amount}%` : `${amount.toLocaleString()} ج.م`;
+    const catLabel = cat === 'all' ? 'جميع الأقسام' : getProductCategoryLabel(cat);
+    const ok = await appConfirm(`تأكيد ${dirLabel} الأسعار بمقدار (${amtLabel}) على ${matched.length} قطعة متاحة في (${catLabel})؟`);
+    if (!ok) return;
+
+    const nowIso = new Date().toISOString();
+    const backupItems = matched.map(p => ({ id: p.id, price: p.price, costPrice: p.costPrice }));
+    state.settings.lastBulkPriceBackup = {
+      at: nowIso,
+      desc: `${dirLabel} ${amtLabel} - ${catLabel}`,
+      items: backupItems
+    };
+
+    matched.forEach(p => {
+      if ((field === 'price' || field === 'both') && (Number(p.price) || 0) > 0) {
+        p.price = computeAdjustedPrice(p.price, mode, dir, amount, roundStep);
+      }
+      if ((field === 'costPrice' || field === 'both') && (Number(p.costPrice) || 0) > 0) {
+        p.costPrice = computeAdjustedPrice(p.costPrice, mode, dir, amount, roundStep);
+      }
+      p.updatedAt = nowIso;
+    });
+
+    if (typeof logActivity === 'function') {
+      logActivity('تعديل أسعار جماعي', `${dirLabel} ${amtLabel} على ${matched.length} قطعة في ${catLabel}`);
+    }
+
+    closeBulkPriceAdjustModal();
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderProductsTab();
+    refreshStockDropdowns();
+    showToast(`✅ تم تحديث أسعار ${matched.length} قطعة بنجاح (ويمكنك التراجع من نفس النافذة)`);
+  }
+
+  async function undoLastBulkPriceAdjust() {
+    if (state.role !== 'admin') return;
+    const backup = state.settings && state.settings.lastBulkPriceBackup;
+    if (!backup || !Array.isArray(backup.items) || backup.items.length === 0) {
+      return showToast('لا يوجد تعديل جماعي سابق للتراجع عنه');
+    }
+    const ok = await appConfirm(`هل تريد التراجع عن آخر تعديل جماعي (${backup.desc || ''}) واسترجاع الأسعار السابقة لعدد ${backup.items.length} قطعة؟`);
+    if (!ok) return;
+    const bMap = new Map(backup.items.map(i => [i.id, i]));
+    const nowIso = new Date().toISOString();
+    let restored = 0;
+    (state.products || []).forEach(p => {
+      const old = bMap.get(p.id);
+      if (old) {
+        p.price = old.price;
+        p.costPrice = old.costPrice;
+        p.updatedAt = nowIso;
+        restored++;
+      }
+    });
+    delete state.settings.lastBulkPriceBackup;
+    closeBulkPriceAdjustModal();
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderProductsTab();
+    refreshStockDropdowns();
+    showToast(`↩️ تم استرجاع الأسعار السابقة لعدد ${restored} قطعة`);
+  }
+
+  function generatePartnerAutoSerial() {
+    const code = 'PS-' + Math.floor(100000 + Math.random() * 900000);
+    const el = document.getElementById('paNewSerial');
+    if (el) el.value = code;
+  }
+
+  function renderPartnerRecentAdded() {
+    const wrap = document.getElementById('paRecentAddedWrap');
+    if (!wrap) return;
+    const recent = (state.products || []).filter(p => p && p.addedByPartner).slice(0, 20);
+    if (recent.length === 0) {
+      wrap.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;padding:6px;">لم تُضف بضاعة من قسم الشريك مؤخراً. (عرض للتحقق فقط بدون تعديل أو حذف)</div>`;
+      return;
+    }
+    // Group by name + addedDate + category + price for clean compact readout
+    const gMap = new Map();
+    recent.forEach(p => {
+      const key = `${(p.name || '').trim().toLowerCase()}__${p.addedDate || ''}__${p.category || ''}__${Number(p.price) || 0}`;
+      if (!gMap.has(key)) {
+        gMap.set(key, { name: p.name, date: p.addedDate || '', category: p.category, price: Number(p.price) || 0, count: 1 });
+      } else {
+        gMap.get(key).count++;
+      }
+    });
+    const rows = Array.from(gMap.values()).slice(0, 8);
+    wrap.innerHTML = `
+      <div style="font-size:12px;font-weight:800;color:var(--muted);margin-bottom:6px;">آخر ما تم إضافته من قسم الشريك (عرض فقط):</div>
+      ${rows.map(r => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:9px;background:var(--bg);margin-bottom:5px;font-size:12px;">
+          <div>
+            <b>${r.name}</b>
+            <span class="badge badge-info" style="font-size:10px;margin-right:4px;">${getProductCategoryLabel(r.category)}</span>
+            <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">تاريخ الإضافة: ${r.date || 'اليوم'}</div>
+          </div>
+          <div style="text-align:left;white-space:nowrap;">
+            <span class="badge badge-ok" style="font-size:10.5px;">+${r.count} قطعة</span>
+            <div style="font-size:10.5px;color:var(--muted);margin-top:2px;">بيع: ${r.price.toLocaleString()} ج.م</div>
+          </div>
+        </div>
+      `).join('')}
+    `;
+  }
+
+  function submitPartnerNewProduct() {
+    const name = (document.getElementById('paNewName').value || '').trim();
+    const category = (document.getElementById('paNewCategory') && document.getElementById('paNewCategory').value) || 'cameras';
+    const qty = Math.min(500, Math.max(1, parseInt((document.getElementById('paNewQty') && document.getElementById('paNewQty').value) || '1', 10) || 1));
+    const rawSerial = (document.getElementById('paNewSerial').value || '').trim();
+    const costPrice = parseFloat(document.getElementById('paNewCost').value) || 0;
+    const price = parseFloat(document.getElementById('paNewPrice').value) || 0;
+    const note = (document.getElementById('paNewNote').value || '').trim();
+
+    if (!name) return showToast('⚠️ يرجى إدخال اسم المنتج');
+    if (!price || price <= 0) return showToast('⚠️ يرجى إدخال سعر البيع كاش');
+
+    state.products = state.products || [];
+    const existingSerials = new Set(state.products.map(p => String(p.serial || '').toLowerCase()));
+    const secProdCfg = typeof getSectionConfig === 'function' ? getSectionConfig('products') : { serialPrefix: 'PS-' };
+    const baseAutoPrefix = (secProdCfg.serialPrefix || 'PS-') + String(Date.now()).slice(-6);
+    const todayIso = new Date().toISOString().split('T')[0];
+    const nowIso = new Date().toISOString();
+
+    for (let i = 0; i < qty; i++) {
+      let candidate = rawSerial
+        ? (qty === 1 ? rawSerial : `${rawSerial}-${i + 1}`)
+        : `${baseAutoPrefix}-${String(i + 1).padStart(2, '0')}`;
+      let suffix = 1;
+      let uniqueSerial = candidate;
+      while (existingSerials.has(uniqueSerial.toLowerCase())) {
+        uniqueSerial = `${candidate}_${suffix++}`;
+      }
+      existingSerials.add(uniqueSerial.toLowerCase());
+
+      state.products.unshift({
+        id: 'PRD_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 1000),
+        serial: uniqueSerial,
+        name: name,
+        baseName: name,
+        category: category,
+        costPrice: costPrice,
+        price: price,
+        note: note,
+        status: 'available',
+        addedDate: todayIso,
+        updatedAt: nowIso,
+        addedBy: state.role || 'partner',
+        addedByPartner: true,
+        soldDate: '',
+        soldTo: '',
+        contractId: ''
+      });
+    }
+
+    if (typeof logActivity === 'function') {
+      logActivity('إضافة بضاعة من الشريك', `إضافة ${qty} قطعة من "${name}" (${getProductCategoryLabel(category)}) بسعر بيع ${price.toLocaleString()} ج.م`);
+    }
+
+    document.getElementById('paNewName').value = '';
+    document.getElementById('paNewQty').value = '1';
+    document.getElementById('paNewSerial').value = '';
+    document.getElementById('paNewCost').value = '';
+    document.getElementById('paNewPrice').value = '';
+    document.getElementById('paNewNote').value = '';
+
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderPartnerRecentAdded();
+    refreshStockDropdowns();
+    if (typeof renderProductsTab === 'function') renderProductsTab();
+    if (typeof renderBarcodeStudioList === 'function') renderBarcodeStudioList();
+    showToast(`✅ تم إضافة ${qty} قطعة من "${name}" إلى المخزن بنجاح`);
+  }
+
   function openQuickProductLookupModal() {
     const m = document.getElementById('quickProductLookupModal');
     if (!m) return;
@@ -9510,6 +10011,17 @@
       pNewCat.innerHTML = optsHtml;
       if (cur && cats.some(c => c.id === cur)) pNewCat.value = cur;
     }
+    const paNewCat = document.getElementById('paNewCategory');
+    if (paNewCat) {
+      const cur = paNewCat.value;
+      paNewCat.innerHTML = optsHtml;
+      if (cur && cats.some(c => c.id === cur)) {
+        paNewCat.value = cur;
+      } else {
+        const firstPartner = cats.find(c => c.isPartner || c.id === 'cameras');
+        if (firstPartner) paNewCat.value = firstPartner.id;
+      }
+    }
     document.querySelectorAll('select.p-category').forEach(sel => {
       const cur = sel.value;
       sel.innerHTML = optsHtml;
@@ -9599,14 +10111,73 @@
 
     const all = state.products || [];
     const avail = all.filter(p => p.status === 'available');
-    const stockCostSum = avail.reduce((s, p) => s + (Number(p.costPrice) || 0), 0);
-    const soldInstCount = all.filter(p => p.status === 'sold_installment').length;
-    const soldCashCount = all.filter(p => p.status === 'sold_cash').length;
+    const pendingPartner = all.filter(p => p.status === 'partner_pending');
+    const soldInst = all.filter(p => p.status === 'sold_installment');
+    const soldCash = all.filter(p => p.status === 'sold_cash');
 
-    if (document.getElementById('prodStatAvailable')) document.getElementById('prodStatAvailable').textContent = avail.length;
-    if (document.getElementById('prodStatStockCost')) document.getElementById('prodStatStockCost').textContent = stockCostSum.toLocaleString();
-    if (document.getElementById('prodStatSoldInstallment')) document.getElementById('prodStatSoldInstallment').textContent = soldInstCount;
-    if (document.getElementById('prodStatSoldCash')) document.getElementById('prodStatSoldCash').textContent = soldCashCount;
+    const uniqueAvailModels = new Set(avail.map(p => `${(p.name || '').trim().toLowerCase()}__${p.category || ''}`)).size;
+    const stockCostSum = avail.reduce((s, p) => s + (Number(p.costPrice) || 0), 0);
+    const stockRetailSum = avail.reduce((s, p) => s + (Number(p.price) || 0), 0);
+    const costedAvail = avail.filter(p => (Number(p.costPrice) || 0) > 0 && (Number(p.price) || 0) > 0);
+    const missingCostCount = avail.filter(p => (Number(p.costPrice) || 0) <= 0).length;
+    const expectedProfitSum = costedAvail.reduce((s, p) => s + ((Number(p.price) || 0) - (Number(p.costPrice) || 0)), 0);
+    const costedRetailSum = costedAvail.reduce((s, p) => s + (Number(p.price) || 0), 0);
+    const costedCostSum = costedAvail.reduce((s, p) => s + (Number(p.costPrice) || 0), 0);
+    const marginOnCostPct = costedCostSum > 0 ? ((expectedProfitSum / costedCostSum) * 100) : 0;
+    const marginOnSalesPct = costedRetailSum > 0 ? ((expectedProfitSum / costedRetailSum) * 100) : 0;
+    const avgProfitPerUnit = costedAvail.length > 0 ? Math.round(expectedProfitSum / costedAvail.length) : 0;
+
+    const pendingRetailSum = pendingPartner.reduce((s, p) => s + (Number(p.price) || 0), 0);
+    const soldInstVal = soldInst.reduce((s, p) => s + (Number(p.price) || 0), 0);
+    const soldInstProfit = soldInst.reduce((s, p) => ((Number(p.costPrice) || 0) > 0 ? s + ((Number(p.price) || 0) - (Number(p.costPrice) || 0)) : s), 0);
+    const soldCashVal = soldCash.reduce((s, p) => s + (Number(p.price) || 0), 0);
+    const soldCashProfit = soldCash.reduce((s, p) => ((Number(p.costPrice) || 0) > 0 ? s + ((Number(p.price) || 0) - (Number(p.costPrice) || 0)) : s), 0);
+
+    const canSeeStatsCost = state.role === 'admin';
+    if (document.getElementById('prodStatAvailable')) document.getElementById('prodStatAvailable').textContent = avail.length.toLocaleString();
+    if (document.getElementById('prodStatAvailableSub')) {
+      document.getElementById('prodStatAvailableSub').textContent = pendingPartner.length > 0
+        ? `${uniqueAvailModels.toLocaleString()} صنف • ${pendingPartner.length} تحت المراجعة`
+        : `${uniqueAvailModels.toLocaleString()} صنف مختلف`;
+    }
+    if (document.getElementById('prodStatStockCost')) document.getElementById('prodStatStockCost').textContent = Math.round(stockCostSum).toLocaleString();
+    if (document.getElementById('prodStatStockCostSub')) {
+      document.getElementById('prodStatStockCostSub').textContent = missingCostCount > 0
+        ? `${costedAvail.length.toLocaleString()} قطعة لها تكلفة مسجلة`
+        : 'رأس المال الحالي بالمخزن';
+    }
+    if (document.getElementById('prodStatStockRetail')) document.getElementById('prodStatStockRetail').textContent = Math.round(stockRetailSum).toLocaleString();
+    if (document.getElementById('prodStatStockRetailSub')) {
+      document.getElementById('prodStatStockRetailSub').textContent = pendingPartner.length > 0
+        ? `+ ${Math.round(pendingRetailSum).toLocaleString()} ج.م تحت المراجعة`
+        : 'إجمالي البيع بسعر الكاش';
+    }
+    if (document.getElementById('prodStatExpectedProfit')) {
+      document.getElementById('prodStatExpectedProfit').textContent = Math.round(expectedProfitSum).toLocaleString();
+    }
+    if (document.getElementById('prodStatExpectedProfitSub')) {
+      document.getElementById('prodStatExpectedProfitSub').textContent = `هامش ربح: ${marginOnSalesPct.toFixed(1)}% (زيادة ${marginOnCostPct.toFixed(1)}% على التكلفة)`;
+    }
+    if (document.getElementById('prodStatSoldInstallment')) document.getElementById('prodStatSoldInstallment').textContent = soldInst.length.toLocaleString();
+    if (document.getElementById('prodStatSoldInstallmentSub')) {
+      document.getElementById('prodStatSoldInstallmentSub').textContent = canSeeStatsCost
+        ? `مبيعات: ${Math.round(soldInstVal).toLocaleString()} • ربح: ${Math.round(soldInstProfit).toLocaleString()} ج.م`
+        : `قيمة البيع: ${Math.round(soldInstVal).toLocaleString()} ج.م`;
+    }
+    if (document.getElementById('prodStatSoldCash')) document.getElementById('prodStatSoldCash').textContent = soldCash.length.toLocaleString();
+    if (document.getElementById('prodStatSoldCashSub')) {
+      document.getElementById('prodStatSoldCashSub').textContent = canSeeStatsCost
+        ? `مبيعات: ${Math.round(soldCashVal).toLocaleString()} • ربح: ${Math.round(soldCashProfit).toLocaleString()} ج.م`
+        : `قيمة البيع: ${Math.round(soldCashVal).toLocaleString()} ج.م`;
+    }
+    if (document.getElementById('prodStatAvgProfit')) document.getElementById('prodStatAvgProfit').textContent = avgProfitPerUnit.toLocaleString() + ' ج.م';
+    if (document.getElementById('prodStatMissingCostNote')) {
+      if (missingCostCount > 0) {
+        document.getElementById('prodStatMissingCostNote').innerHTML = `<span style="color:var(--warning);font-weight:700;">⚠️ ${missingCostCount.toLocaleString()} قطعة بدون تكلفة (مستبعدة من الربح)</span>`;
+      } else {
+        document.getElementById('prodStatMissingCostNote').textContent = 'جميع القطع المتاحة مسجّلة التكلفة ✅';
+      }
+    }
     renderLowStockAlertBanner();
 
     // Populate datalist of unique product names
@@ -10736,6 +11307,8 @@
 
   function renderCameraPartnerReport() {
     if (typeof renderPartnerPendingSection === 'function') renderPartnerPendingSection();
+    if (typeof populateCategorySelects === 'function') populateCategorySelects();
+    if (typeof renderPartnerRecentAdded === 'function') renderPartnerRecentAdded();
     const yearSel = document.getElementById('camPartnerYearSelect');
     const monthSel = document.getElementById('camPartnerMonthSelect');
     const catSel = document.getElementById('camPartnerCategorySelect');
@@ -13156,14 +13729,116 @@
     renderBarcodePreview();
   }
 
+  let bcGroupViewMode = 'grouped';
+  let bcLastRenderedGroups = [];
+
+  function setBcGroupViewMode(mode) {
+    bcGroupViewMode = mode === 'individual' ? 'individual' : 'grouped';
+    const gBtn = document.getElementById('bcModeGroupedBtn');
+    const iBtn = document.getElementById('bcModeIndivBtn');
+    if (gBtn) {
+      gBtn.classList.toggle('btn-primary', bcGroupViewMode === 'grouped');
+      gBtn.classList.toggle('btn-outline', bcGroupViewMode !== 'grouped');
+    }
+    if (iBtn) {
+      iBtn.classList.toggle('btn-primary', bcGroupViewMode === 'individual');
+      iBtn.classList.toggle('btn-outline', bcGroupViewMode !== 'individual');
+    }
+    renderBarcodeStudioList();
+  }
+
+  function getBcProductGroups(items) {
+    const map = new Map();
+    items.forEach(p => {
+      const key = `${(p.name || '').trim().toLowerCase()}__${p.category || 'appliances'}__${Number(p.price) || 0}`;
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          name: p.name || 'منتج',
+          category: p.category || 'appliances',
+          price: Number(p.price) || 0,
+          items: []
+        });
+      }
+      map.get(key).items.push(p);
+    });
+    return Array.from(map.values());
+  }
+
+  function toggleBcGroupSelect(groupIdx, isChecked) {
+    const g = bcLastRenderedGroups[groupIdx];
+    if (!g) return;
+    if (isChecked) {
+      g.items.forEach(it => {
+        bcSelectionMap[it.id] = Math.max(1, bcSelectionMap[it.id] || 1);
+      });
+    } else {
+      g.items.forEach(it => {
+        delete bcSelectionMap[it.id];
+      });
+    }
+    renderBarcodeStudioList();
+    renderBarcodePreview();
+  }
+
+  function setBcGroupCopies(groupIdx, val) {
+    const g = bcLastRenderedGroups[groupIdx];
+    if (!g || g.items.length === 0) return;
+    const n = Math.min(500, Math.max(1, parseInt(val, 10) || 1));
+    g.items.forEach(it => { delete bcSelectionMap[it.id]; });
+    const count = g.items.length;
+    if (n <= count) {
+      for (let i = 0; i < n; i++) bcSelectionMap[g.items[i].id] = 1;
+    } else {
+      g.items.forEach(it => { bcSelectionMap[it.id] = 1; });
+      bcSelectionMap[g.items[0].id] = 1 + (n - count);
+    }
+    renderBarcodeStudioList();
+    renderBarcodePreview();
+  }
+
   function renderBarcodeStudioList() {
     const listEl = document.getElementById('bcProductsPickerList');
     if (!listEl) return;
     const items = getBcFilteredProducts();
     if (items.length === 0) {
+      bcLastRenderedGroups = [];
       listEl.innerHTML = `<div style="text-align:center;color:var(--muted);padding:16px;font-size:12px;">لا توجد منتجات مطابقة — أضف منتجات من قسم المخزن أولاً.</div>`;
       return;
     }
+
+    if (bcGroupViewMode === 'grouped') {
+      const groups = getBcProductGroups(items);
+      bcLastRenderedGroups = groups;
+      listEl.innerHTML = groups.map((g, idx) => {
+        const selectedQty = g.items.reduce((s, it) => s + (bcSelectionMap[it.id] || 0), 0);
+        const checked = selectedQty > 0;
+        const displayQty = checked ? selectedQty : g.items.length;
+        const firstSerial = g.items[0] ? (g.items[0].serial || '') : '';
+        const lastSerial = g.items.length > 1 ? (g.items[g.items.length - 1].serial || '') : '';
+        const serialText = lastSerial && lastSerial !== firstSerial ? `${firstSerial} … ${lastSerial}` : firstSerial;
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:var(--card);border:1.5px solid ${checked ? 'var(--primary)' : 'var(--border)'};border-radius:10px;margin-bottom:6px;font-size:12px;">
+            <label style="display:flex;align-items:center;gap:8px;margin:0;cursor:pointer;color:var(--text);flex:1;min-width:0;">
+              <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleBcGroupSelect(${idx}, this.checked)" style="width:17px;height:17px;margin:0;flex-shrink:0;" />
+              <div style="min-width:0;">
+                <div style="font-weight:800;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span>${g.name}</span>
+                  <span class="badge badge-ok" style="font-size:10.5px;padding:2px 7px;">${g.items.length} قطعة</span>
+                </div>
+                <div style="font-size:10.5px;font-family:monospace;color:var(--primary);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${serialText} • ${g.price.toLocaleString()} ج.م</div>
+              </div>
+            </label>
+            <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+              <span style="font-size:10.5px;color:var(--muted);">نسخ:</span>
+              <input type="number" min="1" max="500" value="${displayQty}" onchange="setBcGroupCopies(${idx}, this.value)" title="إجمالي عدد ملصقات الباركود المطبوعة لهذا الصنف" style="width:56px;margin-bottom:0;padding:4px 5px;text-align:center;font-weight:800;font-size:12.5px;" />
+            </div>
+          </div>
+        `;
+      }).join('');
+      return;
+    }
+
     listEl.innerHTML = items.map(p => {
       const checked = (bcSelectionMap[p.id] || 0) > 0;
       const qty = bcSelectionMap[p.id] || 1;
