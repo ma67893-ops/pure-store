@@ -2873,11 +2873,42 @@
           تتبع دقيق لعدد الكروت المتاحة في الدرج لكل فئة لمنع أي عجز أو فقد، مع إمكانية البيع السريع للموظف والمدير، وتعديل أسعار الفئات ونسبة العمولة من إعدادات المدير.
         </p>
 
-        <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);">
-          <div class="stat-box"><div class="val" id="icStatTotalCards" style="color:var(--primary);">0</div><div class="lbl">إجمالي الكروت بالدرج</div></div>
-          <div class="stat-box"><div class="val" id="icStatStockValue" style="color:var(--accent);">0</div><div class="lbl">قيمة الكروت المتاحة (ج.م)</div></div>
-          <div class="stat-box"><div class="val" id="icStatSoldToday" style="color:#8b5cf6;">0</div><div class="lbl">مبيعات الكروت (ج.م)</div></div>
-          <div class="stat-box"><div class="val" id="icStatCommission" style="color:var(--warning);">0</div><div class="lbl">صافي عمولة الكروت (ج.م)</div></div>
+        <div class="stat-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px;">
+          <div class="stat-box">
+            <div class="val" id="icStatTotalCards" style="color:var(--primary);">0</div>
+            <div class="lbl">إجمالي الكروت بالدرج</div>
+          </div>
+          <div class="stat-box">
+            <div class="val" id="icStatStockValue" style="color:var(--accent);">0</div>
+            <div class="lbl">قيمة الكروت المتاحة (ج.م)</div>
+          </div>
+          <div class="stat-box" style="border:1.5px solid rgba(14,165,233,0.5);background:rgba(14,165,233,0.07);">
+            <div class="val" id="icStatTodayCollect" style="color:#38bdf8;">0</div>
+            <div class="lbl" style="font-weight:800;color:var(--text);">المطلوب تحصيله اليوم (ج.م)</div>
+            <div id="icStatTodayCollectSub" style="font-size:10.5px;color:var(--muted);margin-top:3px;">0 كارت مباع اليوم</div>
+          </div>
+          <div class="stat-box">
+            <div class="val" id="icStatSoldToday" style="color:#8b5cf6;">0</div>
+            <div class="lbl">مبيعات الكروت (من العداد)</div>
+            <div id="icStatPeriodSub" style="font-size:10.5px;color:var(--muted);margin-top:3px;">من بداية السجل</div>
+          </div>
+          <div class="stat-box" style="border:1.5px solid rgba(245,158,11,0.45);background:rgba(245,158,11,0.06);">
+            <div class="val" id="icStatCommission" style="color:var(--warning);">0</div>
+            <div class="lbl" style="font-weight:800;color:var(--text);">صافي عمولة الكروت (ج.م)</div>
+            <div id="icStatCommissionSub" style="font-size:10.5px;color:var(--warning);font-weight:700;margin-top:3px;">حسب بداية العداد المختارة</div>
+          </div>
+        </div>
+
+        <div class="admin-only" style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:12.5px;font-weight:800;color:var(--text);">📅 بداية حساب العداد والعمولة من:</span>
+            <input type="date" id="icCalcStartDateInput" style="margin-bottom:0;width:auto;min-width:150px;padding:6px 10px;font-size:12.5px;font-weight:700;" />
+            <button type="button" class="btn btn-primary btn-sm" onclick="applyInternetCardsStartDate()">✅ تطبيق</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-warning btn-sm" onclick="resetInternetCardsCounterToday()">🔄 تصفير العداد من اليوم</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="clearInternetCardsStartDate()">♾️ عرض الكل</button>
+          </div>
         </div>
       </div>
 
@@ -12215,6 +12246,40 @@
     };
   }
 
+  function applyInternetCardsStartDate() {
+    if (state.role !== 'admin') return showToast('⛔ متاح للمدير فقط');
+    const val = ((document.getElementById('icCalcStartDateInput') && document.getElementById('icCalcStartDateInput').value) || '').trim();
+    if (!val) return showToast('⚠️ اختر تاريخ البداية أولاً');
+    state.settings = state.settings || {};
+    state.settings.internetCardsCalcStartDate = val;
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderInternetCardsTab();
+    showToast(`✅ سيُحسب العداد والعمولة ابتداءً من ${formatDateDMY(val)}`);
+  }
+
+  async function resetInternetCardsCounterToday() {
+    if (state.role !== 'admin') return showToast('⛔ متاح للمدير فقط');
+    const todayIso = new Date().toISOString().split('T')[0];
+    if (!await appConfirm(`هل تريد تصفير عداد المبيعات والعمولة وبدء الحساب من اليوم (${formatDateDMY(todayIso)})؟\n(لن تُحذف السجلات القديمة)`)) return;
+    state.settings = state.settings || {};
+    state.settings.internetCardsCalcStartDate = todayIso;
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderInternetCardsTab();
+    showToast(`🔄 تم تصفير العداد وبدء الحساب من ${formatDateDMY(todayIso)}`);
+  }
+
+  function clearInternetCardsStartDate() {
+    if (state.role !== 'admin') return showToast('⛔ متاح للمدير فقط');
+    state.settings = state.settings || {};
+    state.settings.internetCardsCalcStartDate = '';
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderInternetCardsTab();
+    showToast('♾️ تم عرض إجمالي المبيعات والعمولة منذ بداية السجل');
+  }
+
   function renderInternetCardsTab() {
     const grid = document.getElementById('icInventoryGrid');
     if (!grid) return;
@@ -12245,16 +12310,56 @@
       stockVal += (q * p);
     });
 
+    const todayIso = new Date().toISOString().split('T')[0];
+    const startDate = (state.settings && state.settings.internetCardsCalcStartDate) ? String(state.settings.internetCardsCalcStartDate).trim() : '';
+    const startInp = document.getElementById('icCalcStartDateInput');
+    if (startInp && document.activeElement !== startInp) startInp.value = startDate;
+
+    let todayCollectTotal = 0;
+    let todayCardsCount = 0;
+    let todayCashOnly = 0;
     let soldSalesTotal = 0;
+    let soldCardsInPeriod = 0;
+
     logs.forEach(l => {
-      if (l.action === 'sell') soldSalesTotal += (Number(l.totalAmount) || 0);
+      if (l.action !== 'sell') return;
+      const amt = Number(l.totalAmount) || 0;
+      const q = Number(l.qty) || 0;
+      const lDate = String(l.date || '').trim();
+
+      if (lDate === todayIso) {
+        todayCollectTotal += amt;
+        todayCardsCount += q;
+        if (!l.payMethod || l.payMethod === 'cash') todayCashOnly += amt;
+      }
+      if (!startDate || (lDate && lDate >= startDate)) {
+        soldSalesTotal += amt;
+        soldCardsInPeriod += q;
+      }
     });
     const commEarned = Math.round((soldSalesTotal * commPct) / 100);
+    const todayDigital = Math.max(0, todayCollectTotal - todayCashOnly);
 
     if (document.getElementById('icStatTotalCards')) document.getElementById('icStatTotalCards').textContent = totalQty;
     if (document.getElementById('icStatStockValue')) document.getElementById('icStatStockValue').textContent = stockVal.toLocaleString();
+    if (document.getElementById('icStatTodayCollect')) document.getElementById('icStatTodayCollect').textContent = todayCollectTotal.toLocaleString();
+    if (document.getElementById('icStatTodayCollectSub')) {
+      document.getElementById('icStatTodayCollectSub').textContent = todayDigital > 0
+        ? `${todayCardsCount} كارت (نقدي: ${todayCashOnly.toLocaleString()} • إلكتروني: ${todayDigital.toLocaleString()})`
+        : `${todayCardsCount} كارت مباع اليوم`;
+    }
     if (document.getElementById('icStatSoldToday')) document.getElementById('icStatSoldToday').textContent = soldSalesTotal.toLocaleString();
+    if (document.getElementById('icStatPeriodSub')) {
+      document.getElementById('icStatPeriodSub').textContent = startDate
+        ? `من ${formatDateDMY(startDate)} (${soldCardsInPeriod} كارت)`
+        : `من بداية السجل (${soldCardsInPeriod} كارت)`;
+    }
     if (document.getElementById('icStatCommission')) document.getElementById('icStatCommission').textContent = commEarned.toLocaleString();
+    if (document.getElementById('icStatCommissionSub')) {
+      document.getElementById('icStatCommissionSub').textContent = startDate
+        ? `عمولة ${commPct}% من ${formatDateDMY(startDate)}`
+        : `عمولة ${commPct}% لإجمالي السجل`;
+    }
 
     grid.innerHTML = cards.map(c => {
       const q = Number(c.qty) || 0;
