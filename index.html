@@ -1047,7 +1047,7 @@
 <div id="toast" class="toast hidden"></div>
 
 <!-- Mobile Camera QR / Barcode Scanner Modal -->
-<div id="qrCameraModal" class="modal-overlay hidden" onclick="if(event.target===this) closeQrCameraScanner()">
+<div id="qrCameraModal" class="modal-overlay hidden" style="z-index:20000;" onclick="if(event.target===this) closeQrCameraScanner()">
   <div class="modal-card" style="max-width:460px;">
     <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;">
       <h3 style="margin:0;font-size:17px;font-weight:800;">
@@ -12897,6 +12897,16 @@
       scanProductForCashSale(cleanCode);
     } else if (targetId === 'retExQrScanInput') {
       scanReplacementIntoReturn(cleanCode);
+    } else if (targetId === 'qplSearchInput') {
+      const inp = document.getElementById('qplSearchInput');
+      if (inp) inp.value = cleanCode;
+      if (typeof renderQuickProductLookupResults === 'function') renderQuickProductLookupResults();
+    } else if (targetId === 'brScanInput') {
+      const inp = document.getElementById('brScanInput');
+      if (inp) inp.value = cleanCode;
+      if (typeof lookupBarcodeForReturn === 'function') lookupBarcodeForReturn(cleanCode);
+    } else if (targetId === 'ppScanInput') {
+      if (typeof addPartnerPendingCartBySerial === 'function') addPartnerPendingCartBySerial(cleanCode);
     } else if (targetId) {
       const inp = document.getElementById(targetId);
       if (inp) inp.value = cleanCode;
