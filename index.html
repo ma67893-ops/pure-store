@@ -1502,21 +1502,67 @@
   </div>
 </div>
 
-<!-- Quick Product Lookup Modal (للمدير والموظفين) -->
+<!-- Quick Product Lookup Modal (للمدير والموظفين - عرض سري وآمن أمام العميل) -->
 <div id="quickProductLookupModal" class="modal-overlay hidden" style="z-index:10640;" onclick="if(event.target===this) closeQuickProductLookupModal()">
-  <div class="modal-card" style="max-width:680px;width:95%;border:1.5px solid var(--accent);">
-    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;gap:8px;">
+  <div class="modal-card" style="max-width:560px;width:95%;border:1px solid rgba(34,197,94,0.45);box-shadow:0 24px 60px rgba(0,0,0,0.45);">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:11px;margin-bottom:14px;gap:8px;">
       <div>
-        <h3 style="margin:0;font-size:17px;font-weight:800;">🔍 الاستعلام السريع عن المنتجات</h3>
-        <span style="font-size:12px;color:var(--muted);">ابحث باسم المنتج أو السيريال لمعرفة التوفر وسعر الكاش فوراً</span>
+        <h3 style="margin:0;font-size:17px;font-weight:800;display:flex;align-items:center;gap:6px;">
+          <span>🔍</span><span>الاستعلام السريع عن الأسعار</span>
+        </h3>
+        <span style="font-size:11.5px;color:var(--muted);">ابحث بالاسم أو امسح السيريال / QR — يعرض سعر البيع والكمية فقط</span>
       </div>
       <button type="button" class="icon-btn" onclick="closeQuickProductLookupModal()">✕</button>
     </div>
-    <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;">
-      <input type="text" id="qplSearchInput" placeholder="اكتب اسم المنتج أو السيريال / QR..." oninput="renderQuickProductLookupResults()" style="margin-bottom:0;flex:1;min-width:180px;" />
-      <button type="button" class="btn btn-primary btn-sm" onclick="openQrCameraScanner('qplSearchInput')" title="مسح بكاميرا الموبايل">📷 كاميرا</button>
+    <div style="display:flex;gap:7px;margin-bottom:14px;align-items:center;">
+      <input type="text" id="qplSearchInput" autocomplete="off" placeholder="اكتب اسم المنتج أو السيريال / QR..." oninput="renderQuickProductLookupResults()" style="margin-bottom:0;flex:1;min-width:150px;font-size:14px;padding:11px 13px;border-radius:11px;" />
+      <button type="button" id="qplClearBtn" class="btn btn-outline btn-sm hidden" onclick="clearQuickProductLookup()" title="مسح البحث" style="padding:10px 11px;">✕</button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="openQrCameraScanner('qplSearchInput')" title="مسح بكاميرا الموبايل" style="padding:10px 13px;white-space:nowrap;">📷 كاميرا</button>
     </div>
-    <div id="qplResultsWrap" style="max-height:58vh;overflow-y:auto;"></div>
+    <div id="qplResultsWrap" style="max-height:54vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(148,163,184,0.35) transparent;padding-left:2px;"></div>
+  </div>
+</div>
+
+<!-- Quick Barcode Return Modal (مرتجع سريع بالباركود) -->
+<div id="barcodeReturnModal" class="modal-overlay hidden" style="z-index:10655;" onclick="if(event.target===this) closeBarcodeReturnModal()">
+  <div class="modal-card" style="max-width:560px;width:95%;border:1.5px solid var(--warning);">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;gap:8px;">
+      <div>
+        <h3 style="margin:0;font-size:17px;font-weight:800;">↩️ مرتجع سريع بالباركود للمخزن</h3>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">اضرب باركود القطعة أو امسحه بالكاميرا لإرجاعها فوراً إلى المخزن</div>
+      </div>
+      <button type="button" class="icon-btn" onclick="closeBarcodeReturnModal()">✕</button>
+    </div>
+
+    <div style="display:flex;gap:7px;align-items:center;margin-bottom:10px;">
+      <input type="text" id="brScanInput" autocomplete="off" placeholder="اضرب الباركود أو اكتب السيريال واضغط Enter..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); lookupBarcodeForReturn(this.value); }" style="margin-bottom:0;flex:1;font-family:monospace;font-weight:800;font-size:14px;padding:11px 12px;" />
+      <button type="button" class="btn btn-primary btn-sm" onclick="openQrCameraScanner('brScanInput')" style="padding:10px 12px;white-space:nowrap;">📷 كاميرا</button>
+      <button type="button" class="btn btn-warning btn-sm" onclick="lookupBarcodeForReturn(document.getElementById('brScanInput').value)" style="padding:10px 12px;white-space:nowrap;">🔍 فحص</button>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin-bottom:12px;">
+      <label style="display:flex;align-items:center;gap:8px;margin:0;cursor:pointer;font-size:12.5px;font-weight:700;">
+        <input type="checkbox" id="brAutoReturnToggle" style="width:17px;height:17px;margin:0;" />
+        <span>⚡ إرجاع فوري تلقائي بمجرد ضرب الباركود (بدون ضغط تأكيد)</span>
+      </label>
+    </div>
+
+    <input type="text" id="brReasonInput" placeholder="سبب المرتجع (اختياري: مثال استبدال / تراجع العميل / عيب مصنعي)" style="margin-bottom:10px;" />
+
+    <div id="brPreviewBox" style="margin-bottom:12px;"></div>
+
+    <div id="brSessionWrap" class="hidden" style="border-top:1px solid var(--border);padding-top:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span style="font-size:12px;font-weight:800;color:var(--accent);">القطع المرتجعة في هذه الجلسة:</span>
+        <span id="brSessionCountBadge" class="badge badge-ok">0</span>
+      </div>
+      <div id="brSessionLog" style="max-height:170px;overflow-y:auto;scrollbar-width:thin;"></div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeBarcodeReturnModal(); openReturnExchangeModal();">🔄 مرتجع/استبدال لعقد تقسيط</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeBarcodeReturnModal()">إغلاق</button>
+    </div>
   </div>
 </div>
 
@@ -1861,12 +1907,6 @@
       <div class="card">
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
           <input type="text" id="searchInput" placeholder="🔍 بحث بالاسم، رقم الهاتف، أو الرقم القومي..." oninput="renderContracts()" style="margin-bottom:0;flex:1;min-width:220px;" />
-          <button type="button" class="btn btn-success btn-sm perm-cash-sale" onclick="openCashSaleModal()" style="white-space:nowrap;">
-            <svg class="svg-ic svg-ic-sm"><use href="#ic-cash"></use></svg><span>بيع كاش</span>
-          </button>
-          <button type="button" class="btn btn-warning btn-sm" onclick="openReturnExchangeModal()" style="white-space:nowrap;">
-            <svg class="svg-ic svg-ic-sm"><use href="#ic-refresh"></use></svg><span>مرتجع / استبدال</span>
-          </button>
           <button type="button" id="quickCollectToggleBtn" class="btn btn-outline btn-sm" onclick="toggleQuickCollectMode()" style="white-space:nowrap;">
             <svg class="svg-ic svg-ic-sm"><use href="#ic-bolt"></use></svg><span>تحصيل سريع: متوقف</span>
           </button>
@@ -1946,6 +1986,7 @@
     <!-- TAB: Products & Inventory Management (QR / Serial + Cost + Profit) -->
     <div id="tab-products" class="tab-view hidden">
       <div class="section-cfg-bar admin-only" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" class="section-cfg-btn" onclick="openBarcodeReturnModal()" style="background:rgba(245,158,11,0.14);border-color:rgba(245,158,11,0.5);color:var(--warning);font-weight:800;">↩️ مرتجع سريع بالباركود</button>
         <button type="button" class="section-cfg-btn" onclick="openBulkPriceAdjustModal()" style="background:rgba(34,197,94,0.14);border-color:rgba(34,197,94,0.45);color:var(--accent);font-weight:800;">📈 تعديل الأسعار الجماعي</button>
         <button type="button" class="section-cfg-btn" onclick="openSectionSettings('products')">⚙️ إعدادات المخزون والمنتجات</button>
       </div>
@@ -8084,7 +8125,14 @@
             action: 'saveAll',
             allowEmptyContracts: Boolean(state._allowEmptyContractsPush),
             contracts: state.contracts,
-            settings: Object.assign({}, state.settings, { returnLogs: (state.returnLogs || []).slice(0, 500) }),
+            settings: (() => {
+              const sCopy = Object.assign({}, state.settings, { returnLogs: (state.returnLogs || []).slice(0, 300) });
+              delete sCopy.lastBulkPriceBackup;
+              if (Array.isArray(sCopy.deletedProductIds) && sCopy.deletedProductIds.length > 1000) {
+                sCopy.deletedProductIds = sCopy.deletedProductIds.slice(-1000);
+              }
+              return sCopy;
+            })(),
             advances: state.advances,
             activityLog: state.activityLog || [],
             incomingTransfers: state.incomingTransfers || [],
@@ -8116,6 +8164,8 @@
         : 'تمت المزامنة ✓';
       if (manual) showToast(shouldPush ? '✅ تم رفع التعديلات ومزامنة جميع الأجهزة' : '🔄 تم تحديث البيانات من السحابة');
     } catch (e) {
+      console.warn('Cloud sync error:', e);
+      statusEl.title = (e && e.message) ? String(e.message) : '';
       statusEl.textContent = state.pendingSync
         ? 'تعذر الرفع (اضغط بانتظار الرفع للمحاولة)'
         : 'خطأ في الاتصال بالسحابة';
@@ -9580,7 +9630,9 @@
     if (valEl) valEl.value = '';
     updateBpaModeLabel();
     const undoBtn = document.getElementById('bpaUndoBtn');
-    const hasBackup = state.settings && state.settings.lastBulkPriceBackup && Array.isArray(state.settings.lastBulkPriceBackup.items) && state.settings.lastBulkPriceBackup.items.length > 0;
+    let bulkBackupObj = null;
+    try { bulkBackupObj = JSON.parse(localStorage.getItem('ps_last_bulk_price_backup') || 'null'); } catch(e) {}
+    const hasBackup = bulkBackupObj && Array.isArray(bulkBackupObj.items) && bulkBackupObj.items.length > 0;
     if (undoBtn) undoBtn.classList.toggle('hidden', !hasBackup);
     renderBulkPricePreview();
     document.getElementById('bulkPriceAdjustModal').classList.remove('hidden');
@@ -9716,11 +9768,14 @@
 
     const nowIso = new Date().toISOString();
     const backupItems = matched.map(p => ({ id: p.id, price: p.price, costPrice: p.costPrice }));
-    state.settings.lastBulkPriceBackup = {
-      at: nowIso,
-      desc: `${dirLabel} ${amtLabel} - ${catLabel}`,
-      items: backupItems
-    };
+    try {
+      localStorage.setItem('ps_last_bulk_price_backup', JSON.stringify({
+        at: nowIso,
+        desc: `${dirLabel} ${amtLabel} - ${catLabel}`,
+        items: backupItems
+      }));
+    } catch (e) {}
+    if (state.settings && state.settings.lastBulkPriceBackup) delete state.settings.lastBulkPriceBackup;
 
     matched.forEach(p => {
       if ((field === 'price' || field === 'both') && (Number(p.price) || 0) > 0) {
@@ -9746,7 +9801,9 @@
 
   async function undoLastBulkPriceAdjust() {
     if (state.role !== 'admin') return;
-    const backup = state.settings && state.settings.lastBulkPriceBackup;
+    let backup = null;
+    try { backup = JSON.parse(localStorage.getItem('ps_last_bulk_price_backup') || 'null'); } catch (e) {}
+    if (!backup && state.settings && state.settings.lastBulkPriceBackup) backup = state.settings.lastBulkPriceBackup;
     if (!backup || !Array.isArray(backup.items) || backup.items.length === 0) {
       return showToast('لا يوجد تعديل جماعي سابق للتراجع عنه');
     }
@@ -9764,7 +9821,8 @@
         restored++;
       }
     });
-    delete state.settings.lastBulkPriceBackup;
+    try { localStorage.removeItem('ps_last_bulk_price_backup'); } catch (e) {}
+    if (state.settings && state.settings.lastBulkPriceBackup) delete state.settings.lastBulkPriceBackup;
     closeBulkPriceAdjustModal();
     persistLocal(true);
     syncWithCloud(false, true);
@@ -9886,82 +9944,276 @@
     showToast(`✅ تم إضافة ${qty} قطعة من "${name}" إلى المخزن بنجاح`);
   }
 
+  let brSessionReturned = [];
+
+  function openBarcodeReturnModal() {
+    if (state.role !== 'admin' && !hasPerm('products') && !hasPerm('editContract')) {
+      return showToast('⛔ هذه الميزة متاحة للمدير أو مسؤولي المخزن');
+    }
+    const m = document.getElementById('barcodeReturnModal');
+    if (!m) return;
+    brSessionReturned = [];
+    const inp = document.getElementById('brScanInput');
+    const rsn = document.getElementById('brReasonInput');
+    if (inp) inp.value = '';
+    if (rsn) rsn.value = '';
+    const prev = document.getElementById('brPreviewBox');
+    if (prev) prev.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted);border:1px dashed var(--border);border-radius:12px;font-size:12.5px;">في انتظار مسح باركود / سيريال القطعة…</div>`;
+    renderBrSessionLog();
+    m.classList.remove('hidden');
+    setTimeout(() => { if (inp) inp.focus(); }, 80);
+  }
+
+  function closeBarcodeReturnModal() {
+    const m = document.getElementById('barcodeReturnModal');
+    if (m) m.classList.add('hidden');
+  }
+
+  function renderBrSessionLog() {
+    const wrap = document.getElementById('brSessionWrap');
+    const logEl = document.getElementById('brSessionLog');
+    const badge = document.getElementById('brSessionCountBadge');
+    if (!wrap || !logEl) return;
+    if (brSessionReturned.length === 0) {
+      wrap.classList.add('hidden');
+      return;
+    }
+    wrap.classList.remove('hidden');
+    if (badge) badge.textContent = brSessionReturned.length + ' قطعة';
+    logEl.innerHTML = brSessionReturned.map(r => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;background:var(--bg);border:1px solid var(--border);border-radius:9px;margin-bottom:5px;font-size:12px;">
+        <div>
+          <b style="color:var(--accent);">✅ ${escapeHtml(r.name)}</b>
+          <div style="font-size:10.5px;font-family:monospace;color:var(--muted);">${escapeHtml(r.serial)} • ${r.prevStatusLabel}</div>
+        </div>
+        <span style="font-size:10.5px;color:var(--muted);white-space:nowrap;">${r.time}</span>
+      </div>
+    `).join('');
+  }
+
+  function getBrStatusLabel(status) {
+    if (status === 'available') return '🟢 متاح بالمخزن';
+    if (status === 'sold_cash') return '🟡 مباع كاش';
+    if (status === 'sold_installment') return '🔵 مباع تقسيط';
+    if (status === 'partner_pending') return '🔄 تحت المراجعة (الشريك)';
+    return status || '';
+  }
+
+  function lookupBarcodeForReturn(rawSerial) {
+    const serial = String(rawSerial || '').trim();
+    const prev = document.getElementById('brPreviewBox');
+    const inp = document.getElementById('brScanInput');
+    if (!serial || !prev) return;
+
+    const p = (state.products || []).find(x => String(x.serial || '').trim().toLowerCase() === serial.toLowerCase());
+    if (!p) {
+      prev.innerHTML = `
+        <div style="padding:14px;border-radius:12px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.45);color:var(--danger);font-size:13px;font-weight:700;text-align:center;">
+          ❌ لم يتم العثور على قطعة بالسيريال: <span style="font-family:monospace;">${escapeHtml(serial)}</span>
+        </div>`;
+      if (inp) { inp.select(); }
+      return;
+    }
+
+    if (p.status === 'available') {
+      prev.innerHTML = `
+        <div style="padding:14px;border-radius:12px;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.4);font-size:13px;">
+          <div style="font-weight:800;color:var(--accent);">ℹ️ هذه القطعة موجودة ومتاحة بالفعل في المخزن</div>
+          <div style="margin-top:4px;font-size:12.5px;"><b>${escapeHtml(p.name)}</b> • <span style="font-family:monospace;">${escapeHtml(p.serial)}</span></div>
+        </div>`;
+      if (inp) { inp.value = ''; inp.focus(); }
+      return;
+    }
+
+    const autoReturn = !!(document.getElementById('brAutoReturnToggle') && document.getElementById('brAutoReturnToggle').checked);
+    if (autoReturn) {
+      executeBarcodeReturn(p.id);
+      return;
+    }
+
+    prev.innerHTML = `
+      <div style="padding:14px;border-radius:12px;background:var(--bg);border:1.5px solid var(--warning);">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+          <div>
+            <div style="font-weight:800;font-size:15px;">${escapeHtml(p.name)}</div>
+            <div style="font-size:12px;font-family:monospace;color:var(--primary);margin-top:2px;">S/N: ${escapeHtml(p.serial)}</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px;">
+              الحالة الحالية: <b>${getBrStatusLabel(p.status)}</b>
+              ${p.soldTo ? ` • العميل: <b>${escapeHtml(p.soldTo)}</b>` : ''}
+              ${p.soldDate ? ` • بتاريخ: ${escapeHtml(p.soldDate)}` : ''}
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">سعر البيع: <b>${(Number(p.price) || 0).toLocaleString()} ج.م</b></div>
+          </div>
+          <button type="button" class="btn btn-warning" onclick="executeBarcodeReturn('${escapeHtml(p.id)}')" style="white-space:nowrap;">↩️ تأكيد الإرجاع للمخزن</button>
+        </div>
+      </div>`;
+  }
+
+  function executeBarcodeReturn(productId) {
+    const p = (state.products || []).find(x => x.id === productId);
+    if (!p) return;
+    const prevStatusLabel = getBrStatusLabel(p.status);
+    const prevSoldTo = p.soldTo || '';
+    const reason = ((document.getElementById('brReasonInput') && document.getElementById('brReasonInput').value) || '').trim();
+    const nowIso = new Date().toISOString();
+    const timeStr = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+
+    p.status = 'available';
+    p.soldTo = '';
+    p.soldDate = '';
+    p.contractId = '';
+    p.updatedAt = nowIso;
+    if (reason) {
+      p.note = p.note ? `${p.note} | مرتجع: ${reason}` : `مرتجع: ${reason}`;
+    }
+
+    state.returnLogs = state.returnLogs || [];
+    state.returnLogs.unshift({
+      id: 'RET_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      sourceType: 'barcode_quick',
+      actionType: 'return',
+      productId: p.id,
+      productName: p.name,
+      serial: p.serial,
+      clientName: prevSoldTo,
+      reason: reason || 'مرتجع سريع بالباركود',
+      date: nowIso.split('T')[0],
+      createdAt: nowIso
+    });
+
+    if (typeof logActivity === 'function') {
+      logActivity('مرتجع سريع بالباركود', `إرجاع "${p.name}" [${p.serial}] للمخزن${prevSoldTo ? ' من: ' + prevSoldTo : ''}${reason ? ' — ' + reason : ''}`);
+    }
+
+    brSessionReturned.unshift({
+      name: p.name,
+      serial: p.serial,
+      prevStatusLabel,
+      time: timeStr
+    });
+
+    const prev = document.getElementById('brPreviewBox');
+    if (prev) {
+      prev.innerHTML = `
+        <div style="padding:13px;border-radius:12px;background:rgba(34,197,94,0.12);border:1.5px solid var(--accent);font-size:13px;font-weight:700;color:var(--accent);text-align:center;">
+          ✅ تم إرجاع "${escapeHtml(p.name)}" [${escapeHtml(p.serial)}] إلى المخزن فوراً — جاهز لمسح القطعة التالية
+        </div>`;
+    }
+
+    const inp = document.getElementById('brScanInput');
+    if (inp) { inp.value = ''; inp.focus(); }
+
+    renderBrSessionLog();
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderProductsTab();
+    refreshStockDropdowns();
+    if (typeof renderBarcodeStudioList === 'function') renderBarcodeStudioList();
+    showToast(`✅ تم إرجاع "${p.name}" للمخزن فوراً`);
+  }
+
   function openQuickProductLookupModal() {
     const m = document.getElementById('quickProductLookupModal');
     if (!m) return;
+    const inp = document.getElementById('qplSearchInput');
+    if (inp) inp.value = '';
     m.classList.remove('hidden');
     renderQuickProductLookupResults();
     setTimeout(() => {
-      const inp = document.getElementById('qplSearchInput');
       if (inp) inp.focus();
     }, 80);
+  }
+
+  function clearQuickProductLookup() {
+    const inp = document.getElementById('qplSearchInput');
+    if (inp) {
+      inp.value = '';
+      inp.focus();
+    }
+    renderQuickProductLookupResults();
   }
 
   function closeQuickProductLookupModal() {
     const m = document.getElementById('quickProductLookupModal');
     if (m) m.classList.add('hidden');
+    const inp = document.getElementById('qplSearchInput');
+    if (inp) inp.value = '';
   }
 
   function renderQuickProductLookupResults() {
     const wrap = document.getElementById('qplResultsWrap');
+    const clearBtn = document.getElementById('qplClearBtn');
     if (!wrap) return;
-    const q = ((document.getElementById('qplSearchInput') && document.getElementById('qplSearchInput').value) || '').trim().toLowerCase();
-    const all = state.products || [];
-    const isAdmin = state.role === 'admin';
+    const rawQ = ((document.getElementById('qplSearchInput') && document.getElementById('qplSearchInput').value) || '').trim();
+    const q = rawQ.toLowerCase();
+    if (clearBtn) clearBtn.classList.toggle('hidden', !rawQ);
 
-    const matched = q
-      ? all.filter(p => `${p.name || ''} ${p.serial || ''} ${p.note || ''}`.toLowerCase().includes(q))
-      : all;
-
-    if (matched.length === 0) {
-      wrap.innerHTML = `<div style="padding:28px 16px;text-align:center;color:var(--muted);font-size:13.5px;">لا توجد منتجات مطابقة لبحثك.</div>`;
+    // Privacy-first: never dump the store inventory before an explicit search
+    if (q.length < 2) {
+      wrap.innerHTML = `
+        <div style="padding:34px 18px;text-align:center;border:1px dashed var(--border);border-radius:14px;background:var(--bg);">
+          <div style="font-size:32px;margin-bottom:8px;opacity:0.9;">🔒</div>
+          <div style="font-weight:800;font-size:14.5px;color:var(--text);margin-bottom:5px;">استعلام سريع وآمن</div>
+          <div style="font-size:12.5px;color:var(--muted);line-height:1.6;">
+            اكتب اسم المنتج أو امسح الباركود / QR بالكاميرا<br>
+            ليظهر لك <b>سعر البيع</b> و<b>الكمية المتاحة فقط</b>.
+          </div>
+        </div>`;
       return;
     }
 
-    // Group by name so staff immediately see total available count
+    const all = state.products || [];
+    const matched = all.filter(p => `${p.name || ''} ${p.serial || ''}`.toLowerCase().includes(q));
+
+    if (matched.length === 0) {
+      wrap.innerHTML = `
+        <div style="padding:28px 16px;text-align:center;border:1px solid var(--border);border-radius:14px;background:var(--bg);">
+          <div style="font-size:26px;margin-bottom:6px;">🔎</div>
+          <div style="font-weight:700;font-size:13.5px;color:var(--text);">لا يوجد منتج مطابق لـ "${escapeHtml(rawQ)}"</div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">جرّب البحث بكلمة أخرى أو امسح السيريال مباشرة</div>
+        </div>`;
+      return;
+    }
+
+    // Group matching items by name & price — strictly customer-safe (no cost price, no edit buttons)
     const groups = {};
     matched.forEach(p => {
-      const key = (p.name || '').trim().toLowerCase();
+      const key = `${(p.name || '').trim().toLowerCase()}__${Number(p.price) || 0}`;
       if (!groups[key]) {
         groups[key] = {
-          sample: p,
           name: p.name || '',
           price: Number(p.price) || 0,
-          costPrice: Number(p.costPrice) || 0,
           category: p.category || 'appliances',
           avail: 0,
           pending: 0,
-          sold: 0,
-          serials: []
+          sold: 0
         };
       }
       const g = groups[key];
-      if (p.status === 'available') { g.avail++; g.serials.push(p.serial); }
+      if (p.status === 'available') g.avail++;
       else if (p.status === 'partner_pending') g.pending++;
       else g.sold++;
     });
 
-    const list = Object.values(groups).sort((a, b) => b.avail - a.avail);
+    const list = Object.values(groups).sort((a, b) => b.avail - a.avail).slice(0, 12);
     wrap.innerHTML = list.map(g => {
-      const badge = g.avail > 0
-        ? `<span class="badge badge-ok">🟢 متاح: ${g.avail} قطعة</span>`
+      const statusBadge = g.avail > 0
+        ? `<span class="badge badge-ok" style="font-size:12px;padding:5px 11px;">🟢 متاح: ${g.avail} قطعة</span>`
         : (g.pending > 0
-            ? `<span class="badge" style="background:rgba(245,158,11,0.16);color:var(--warning);">🔄 تحت المراجعة (${g.pending})</span>`
-            : `<span class="badge badge-late">🔴 غير متاح (مباع: ${g.sold})</span>`);
-      const costTxt = isAdmin ? ` • التكلفة: <b>${g.costPrice.toLocaleString()}</b>` : '';
-      const catLabel = typeof getLowStockCatLabel === 'function' ? getLowStockCatLabel(g.category) : g.category;
+            ? `<span class="badge" style="background:rgba(245,158,11,0.16);color:var(--warning);font-size:12px;padding:5px 11px;">🔄 محجوز حالياً (${g.pending})</span>`
+            : `<span class="badge badge-late" style="font-size:12px;padding:5px 11px;">🔴 غير متاح حالياً</span>`);
+      const catLabel = typeof getProductCategoryLabel === 'function' ? getProductCategoryLabel(g.category) : g.category;
       return `
-        <div style="background:var(--bg);border:1px solid ${g.avail>0?'var(--accent)':'var(--border)'};border-radius:12px;padding:11px;margin-bottom:8px;">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
-            <div style="flex:1;min-width:180px;">
-              <div style="font-weight:800;font-size:14px;">${escapeHtml(g.name)}</div>
-              <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${escapeHtml(catLabel)} • سعر الكاش: <b style="color:var(--accent);">${g.price.toLocaleString()} ج.م</b>${costTxt}</div>
-              ${g.sample.note ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;">📝 ${escapeHtml(g.sample.note)}</div>` : ''}
-            </div>
-            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
-              ${badge}
-              ${(isAdmin && g.sample) ? `<button type="button" class="btn btn-outline btn-sm" style="padding:3px 9px;font-size:11px;" onclick="closeQuickProductLookupModal(); openEditProductModal('${escapeHtml(g.sample.id)}')">✏️ تعديل</button>` : ''}
-            </div>
+        <div style="background:var(--bg);border:1px solid ${g.avail > 0 ? 'rgba(34,197,94,0.45)' : 'var(--border)'};border-radius:14px;padding:14px 16px;margin-bottom:9px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div style="flex:1;min-width:170px;">
+            <div style="font-weight:800;font-size:15.5px;color:var(--text);line-height:1.35;">${escapeHtml(g.name)}</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">${escapeHtml(catLabel)}</div>
+            <div style="margin-top:8px;">${statusBadge}</div>
+          </div>
+          <div style="text-align:center;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 16px;min-width:118px;">
+            <div style="font-size:10.5px;color:var(--muted);font-weight:700;">سعر البيع</div>
+            <div style="font-size:22px;font-weight:900;color:var(--accent);line-height:1.2;margin-top:2px;">${g.price.toLocaleString()}</div>
+            <div style="font-size:11px;color:var(--muted);font-weight:700;">ج.م</div>
           </div>
         </div>
       `;
