@@ -1005,6 +1005,44 @@
       display: block;
       margin: 4px auto 0;
     }
+
+  /* Global Calendar Picker Icon — crisp WHITE in dark mode (NO double-invert!) */
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="month"]::-webkit-calendar-picker-indicator,
+  input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.92;
+    padding: 3px;
+    border-radius: 6px;
+    transition: opacity 0.15s ease, background 0.15s ease;
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator:hover,
+  input[type="month"]::-webkit-calendar-picker-indicator:hover,
+  input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover,
+  input[type="time"]::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+    background: rgba(148, 163, 184, 0.18);
+  }
+  body.dark input[type="date"],
+  body.dark input[type="month"],
+  body.dark input[type="datetime-local"],
+  body.dark input[type="time"] {
+    color-scheme: dark !important;
+  }
+  body.dark input[type="date"]::-webkit-calendar-picker-indicator,
+  body.dark input[type="month"]::-webkit-calendar-picker-indicator,
+  body.dark input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+  body.dark input[type="time"]::-webkit-calendar-picker-indicator {
+    filter: none !important;
+    opacity: 0.95 !important;
+  }
+  body:not(.dark) input[type="date"],
+  body:not(.dark) input[type="month"],
+  body:not(.dark) input[type="datetime-local"],
+  body:not(.dark) input[type="time"] {
+    color-scheme: light !important;
+  }
   </style>
 </head>
 <body>
@@ -2884,7 +2922,7 @@
           </div>
           <div class="stat-box" style="border:1.5px solid rgba(14,165,233,0.5);background:rgba(14,165,233,0.07);">
             <div class="val" id="icStatTodayCollect" style="color:#38bdf8;">0</div>
-            <div class="lbl" style="font-weight:800;color:var(--text);">المطلوب تحصيله اليوم (ج.م)</div>
+            <div class="lbl" id="icStatTodayCollectLbl" style="font-weight:800;color:var(--text);">المطلوب تحصيله اليوم (ج.م)</div>
             <div id="icStatTodayCollectSub" style="font-size:10.5px;color:var(--muted);margin-top:3px;">0 كارت مباع اليوم</div>
           </div>
           <div class="stat-box">
@@ -2902,7 +2940,13 @@
         <div class="admin-only" style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span style="font-size:12.5px;font-weight:800;color:var(--text);">📅 بداية حساب العداد والعمولة من:</span>
-            <input type="date" id="icCalcStartDateInput" style="margin-bottom:0;width:auto;min-width:150px;padding:6px 10px;font-size:12.5px;font-weight:700;" />
+            <div style="position:relative;display:inline-flex;align-items:center;min-width:158px;">
+              <div id="icCalcStartDateDisplay" style="width:100%;padding:7px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none;font-family:monospace;direction:ltr;">
+                <span id="icCalcStartDateText">اختر تاريخ</span>
+                <span style="font-size:14px;">📅</span>
+              </div>
+              <input type="date" id="icCalcStartDateInput" onchange="applyInternetCardsStartDate()" onclick="try{this.showPicker && this.showPicker();}catch(e){}" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0;padding:0;" />
+            </div>
             <button type="button" class="btn btn-primary btn-sm" onclick="applyInternetCardsStartDate()">✅ تطبيق</button>
           </div>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -4645,11 +4689,36 @@
     });
   }
 
+  function getLocalTodayIso() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function normalizeDateToIso(raw) {
+    if (!raw) return '';
+    const s = String(raw).trim().split('T')[0].split(' ')[0];
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    const slashParts = s.replace(/-/g, '/').split('/');
+    if (slashParts.length === 3) {
+      if (slashParts[0].length === 4) {
+        return `${slashParts[0]}-${slashParts[1].padStart(2, '0')}-${slashParts[2].padStart(2, '0')}`;
+      }
+      if (slashParts[2].length === 4) {
+        return `${slashParts[2]}-${slashParts[1].padStart(2, '0')}-${slashParts[0].padStart(2, '0')}`;
+      }
+    }
+    return s;
+  }
+
   function formatDateDMY(isoStr) {
     if (!isoStr) return '';
-    const parts = String(isoStr).split('T')[0].split('-');
+    const iso = normalizeDateToIso(isoStr);
+    const parts = String(iso).split('-');
     if (parts.length !== 3) return isoStr;
-    return `${parts[2]}-${parts[1]}-${parts[0]}`;
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
   }
 
   function toggleTheme() {
@@ -7999,6 +8068,16 @@
         const combinedDeletedProducts = Array.from(new Set([...(state.settings.deletedProductIds || []), ...cloudDeletedProducts]));
         state.settings.deletedProductIds = combinedDeletedProducts;
 
+        const cloudPurgedTrash = (pullData.settings && Array.isArray(pullData.settings.purgedTrashIds))
+          ? pullData.settings.purgedTrashIds
+          : [];
+        const combinedPurgedTrash = Array.from(new Set([...(state.settings.purgedTrashIds || []), ...cloudPurgedTrash])).slice(-500);
+        state.settings.purgedTrashIds = combinedPurgedTrash;
+        if (Array.isArray(state.settings.trashBin)) {
+          const purgedSet = new Set(combinedPurgedTrash);
+          state.settings.trashBin = state.settings.trashBin.filter(t => t && t.id && !purgedSet.has(t.id));
+        }
+
         if (Array.isArray(pullData.contracts)) {
           state.contracts = shouldPush
             ? mergeContracts(state.contracts, pullData.contracts, combinedDeleted)
@@ -8091,6 +8170,11 @@
           }
           state.settings.deletedContractIds = combinedDeleted;
           state.settings.deletedProductIds = combinedDeletedProducts;
+          state.settings.purgedTrashIds = combinedPurgedTrash;
+          if (Array.isArray(state.settings.trashBin)) {
+            const purgedSet = new Set(combinedPurgedTrash);
+            state.settings.trashBin = state.settings.trashBin.filter(t => t && t.id && !purgedSet.has(t.id));
+          }
           if (!state.settings.portalUrl || state.settings.portalUrl === 'https://ln.run/purestore') {
             state.settings.portalUrl = DEFAULT_PORTAL_URL;
           }
@@ -12248,7 +12332,8 @@
 
   function applyInternetCardsStartDate() {
     if (state.role !== 'admin') return showToast('⛔ متاح للمدير فقط');
-    const val = ((document.getElementById('icCalcStartDateInput') && document.getElementById('icCalcStartDateInput').value) || '').trim();
+    const rawVal = ((document.getElementById('icCalcStartDateInput') && document.getElementById('icCalcStartDateInput').value) || '').trim();
+    const val = normalizeDateToIso(rawVal);
     if (!val) return showToast('⚠️ اختر تاريخ البداية أولاً');
     state.settings = state.settings || {};
     state.settings.internetCardsCalcStartDate = val;
@@ -12260,7 +12345,7 @@
 
   async function resetInternetCardsCounterToday() {
     if (state.role !== 'admin') return showToast('⛔ متاح للمدير فقط');
-    const todayIso = new Date().toISOString().split('T')[0];
+    const todayIso = getLocalTodayIso();
     if (!await appConfirm(`هل تريد تصفير عداد المبيعات والعمولة وبدء الحساب من اليوم (${formatDateDMY(todayIso)})؟\n(لن تُحذف السجلات القديمة)`)) return;
     state.settings = state.settings || {};
     state.settings.internetCardsCalcStartDate = todayIso;
@@ -12310,10 +12395,14 @@
       stockVal += (q * p);
     });
 
-    const todayIso = new Date().toISOString().split('T')[0];
-    const startDate = (state.settings && state.settings.internetCardsCalcStartDate) ? String(state.settings.internetCardsCalcStartDate).trim() : '';
+    const todayIso = getLocalTodayIso();
+    const startDateRaw = (state.settings && state.settings.internetCardsCalcStartDate) ? String(state.settings.internetCardsCalcStartDate).trim() : '';
+    const startDate = normalizeDateToIso(startDateRaw);
     const startInp = document.getElementById('icCalcStartDateInput');
     if (startInp && document.activeElement !== startInp) startInp.value = startDate;
+    const startDispTxt = document.getElementById('icCalcStartDateText');
+    if (startDispTxt) startDispTxt.textContent = startDate ? formatDateDMY(startDate) : 'اختر تاريخ';
+    const collectTargetDate = startDate || todayIso;
 
     let todayCollectTotal = 0;
     let todayCardsCount = 0;
@@ -12325,9 +12414,9 @@
       if (l.action !== 'sell') return;
       const amt = Number(l.totalAmount) || 0;
       const q = Number(l.qty) || 0;
-      const lDate = String(l.date || '').trim();
+      const lDate = normalizeDateToIso(l.date);
 
-      if (lDate === todayIso) {
+      if (lDate === collectTargetDate) {
         todayCollectTotal += amt;
         todayCardsCount += q;
         if (!l.payMethod || l.payMethod === 'cash') todayCashOnly += amt;
@@ -12339,14 +12428,21 @@
     });
     const commEarned = Math.round((soldSalesTotal * commPct) / 100);
     const todayDigital = Math.max(0, todayCollectTotal - todayCashOnly);
+    const isViewingToday = collectTargetDate === todayIso;
 
     if (document.getElementById('icStatTotalCards')) document.getElementById('icStatTotalCards').textContent = totalQty;
     if (document.getElementById('icStatStockValue')) document.getElementById('icStatStockValue').textContent = stockVal.toLocaleString();
     if (document.getElementById('icStatTodayCollect')) document.getElementById('icStatTodayCollect').textContent = todayCollectTotal.toLocaleString();
+    if (document.getElementById('icStatTodayCollectLbl')) {
+      document.getElementById('icStatTodayCollectLbl').textContent = isViewingToday
+        ? `المطلوب تحصيله اليوم (${formatDateDMY(todayIso)})`
+        : `تحصيل يوم (${formatDateDMY(collectTargetDate)})`;
+    }
     if (document.getElementById('icStatTodayCollectSub')) {
+      const dayLabel = isViewingToday ? 'مباع اليوم' : `مباع يوم ${formatDateDMY(collectTargetDate)}`;
       document.getElementById('icStatTodayCollectSub').textContent = todayDigital > 0
         ? `${todayCardsCount} كارت (نقدي: ${todayCashOnly.toLocaleString()} • إلكتروني: ${todayDigital.toLocaleString()})`
-        : `${todayCardsCount} كارت مباع اليوم`;
+        : `${todayCardsCount} كارت ${dayLabel}`;
     }
     if (document.getElementById('icStatSoldToday')) document.getElementById('icStatSoldToday').textContent = soldSalesTotal.toLocaleString();
     if (document.getElementById('icStatPeriodSub')) {
@@ -12479,7 +12575,7 @@
     card.qty = (Number(card.qty) || 0) - qty;
     const totalAmount = (Number(card.price) || 0) * qty;
     const now = new Date();
-    const dateStr = now.toISOString().split('T')[0];
+    const dateStr = getLocalTodayIso();
     const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true });
 
     logs.unshift({
@@ -12533,7 +12629,7 @@
       totalAmount: totalAmount,
       note: note,
       actor: 'admin',
-      date: now.toISOString().split('T')[0],
+      date: getLocalTodayIso(),
       time: now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true })
     });
 
@@ -12875,6 +12971,12 @@
   async function permanentlyDeleteTrashItem(trashId) {
     if (state.role !== 'admin') return;
     if (!await appConfirm('تحذير: سيتم حذف هذا العنصر نهائياً ولا يمكن استعادته مرة أخرى. هل أنت متأكد؟')) return;
+    state.settings = state.settings || {};
+    if (!Array.isArray(state.settings.purgedTrashIds)) state.settings.purgedTrashIds = [];
+    if (!state.settings.purgedTrashIds.includes(trashId)) state.settings.purgedTrashIds.push(trashId);
+    if (state.settings.purgedTrashIds.length > 500) {
+      state.settings.purgedTrashIds = state.settings.purgedTrashIds.slice(-500);
+    }
     const trash = getTrashBin();
     const item = trash.find(t => t.id === trashId);
     state.settings.trashBin = trash.filter(t => t.id !== trashId);
@@ -12882,7 +12984,7 @@
     persistLocal(true);
     syncWithCloud(false, true);
     renderAll();
-    showToast('🗑️ تم الحذف النهائي');
+    showToast('🗑️ تم الحذف النهائي ولن يعود بعد المزامنة');
   }
 
   function getAuditLogList() {
