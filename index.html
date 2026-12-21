@@ -1171,6 +1171,10 @@
         <button type="button" class="btn btn-primary btn-sm" onclick="openQrCameraScanner('cashSaleQrInput')" title="مسح بكاميرا الموبايل">📷 كاميرا</button>
         <button type="button" class="btn btn-success btn-sm" onclick="scanProductForCashSale(document.getElementById('cashSaleQrInput').value)">+ إضافة</button>
       </div>
+      <div style="margin-top:8px;position:relative;">
+        <input type="text" id="cashSaleProdNameSearchInput" autocomplete="off" placeholder="🔎 أو اكتب اسم المنتج للبحث التلقائي والإضافة الفورية..." oninput="renderInlineProductSearch('cash')" style="margin-bottom:0;width:100%;font-size:13px;padding:8px 11px;" />
+        <div id="cashSaleProdNameSearchResults" class="hidden" style="margin-top:5px;max-height:200px;overflow-y:auto;background:var(--card);border:1.5px solid var(--accent);border-radius:10px;padding:6px;scrollbar-width:thin;"></div>
+      </div>
     </div>
 
     <div style="margin-bottom:10px;">
@@ -2336,6 +2340,10 @@
                   <option value="">-- اختر من المخزن --</option>
                 </select>
               </div>
+              <div style="margin-top:8px;position:relative;">
+                <input type="text" id="contractProdNameSearchInput" autocomplete="off" placeholder="🔎 أو اكتب اسم المنتج للبحث التلقائي والإضافة الفورية..." oninput="renderInlineProductSearch('contract')" style="margin-bottom:0;width:100%;font-size:13px;padding:8px 11px;" />
+                <div id="contractProdNameSearchResults" class="hidden" style="margin-top:5px;max-height:220px;overflow-y:auto;background:var(--card);border:1.5px solid var(--primary);border-radius:10px;padding:6px;scrollbar-width:thin;"></div>
+              </div>
             </div>
             <datalist id="dlMobileRam"><option value="4GB"></option><option value="6GB"></option><option value="8GB"></option><option value="12GB"></option><option value="16GB"></option></datalist>
             <datalist id="dlMobileStorage"><option value="64GB"></option><option value="128GB"></option><option value="256GB"></option><option value="512GB"></option><option value="1TB"></option></datalist>
@@ -2444,6 +2452,54 @@
           </div>
         </div>
       </div>
+
+      <div style="margin-top:16px;">
+      <!-- Partner Pending / Consignment Sale ("بيع تحت المراجعة") -->
+      <div class="card" id="partnerPendingCard" style="border-top:3px solid var(--warning);margin-bottom:16px;">
+        <div class="card-title">
+          <span class="title-with-ic">
+            <span class="title-ic-badge amber"><svg class="svg-ic"><use href="#ic-package"></use></svg></span>
+            <span>🔄 بيع تحت المراجعة (سحب وإرجاع بضاعة الشريك)</span>
+          </span>
+          <span class="badge" id="ppOpenCountBadge" style="background:rgba(245,158,11,0.16);color:var(--warning);">0 قطعة مع الشريك</span>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-top:0;margin-bottom:12px;">
+          يسحب الشريك البضاعة من المخزن تحت المراجعة (تُحجز مؤقتاً فلا تُباع بالخطأ)، وفي آخر اليوم تؤكد لكل قطعة: <b>تم البيع</b> (تُرحّل لحساب الشراكة 50/50 تلقائياً) أو <b>إرجاع للمخزن</b> (تعود متاحة فوراً).
+        </p>
+
+        <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px;">
+          <div class="stat-box" style="background:var(--bg);"><div class="val" id="ppStatBatches" style="color:var(--primary);font-size:19px;">0</div><div class="lbl">سحبات مفتوحة</div></div>
+          <div class="stat-box" style="background:var(--bg);"><div class="val" id="ppStatItems" style="color:var(--warning);font-size:19px;">0</div><div class="lbl">قطع مع الشريك</div></div>
+          <div class="stat-box" style="background:var(--bg);"><div class="val" id="ppStatValue" style="color:var(--accent);font-size:19px;">0</div><div class="lbl">قيمة البضاعة (ج.م)</div></div>
+        </div>
+
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;">
+          <div style="font-weight:800;font-size:13px;margin-bottom:8px;">📤 تسجيل سحب بضاعة جديدة للشريك (تحت المراجعة):</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <input type="text" id="ppScanInput" placeholder="امسح QR / السيريال..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); addPartnerPendingCartBySerial(this.value); this.value=''; }" style="margin-bottom:0;flex:1;min-width:140px;font-family:monospace;font-weight:700;" />
+            <button type="button" class="btn btn-primary btn-sm" onclick="openQrCameraScanner('ppScanInput')" title="مسح بكاميرا الموبايل">📷 كاميرا</button>
+            <select id="ppStockDropdown" onchange="if(this.value){ addPartnerPendingCartBySerial(this.value); this.value=''; }" style="margin-bottom:0;flex:1.4;min-width:190px;">
+              <option value="">-- اختر قطعة متاحة من المخزن --</option>
+            </select>
+          </div>
+          <div id="ppCartList" style="margin-bottom:8px;"></div>
+          <div class="row-2" style="gap:8px;">
+            <input type="text" id="ppBatchNote" placeholder="بيان / موقع العمل (مثال: تركيب فيلا أ/ محمد)" style="margin-bottom:0;" />
+            <button type="button" class="btn btn-warning" onclick="submitPartnerPendingBatch()">📤 خروج بضاعة تحت المراجعة</button>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <div class="filter-pills" style="margin:0;">
+            <button type="button" class="pill active" onclick="setPartnerPendingFilter('open', this)">قيد المراجعة (مفتوحة)</button>
+            <button type="button" class="pill" onclick="setPartnerPendingFilter('closed', this)">تمت تسويتها</button>
+          </div>
+        </div>
+
+        <div id="ppBatchesList" style="max-height:420px;overflow-y:auto;"></div>
+      </div>
+
+      </div>
     </div>
 
     <!-- TAB 2.2: Dedicated Cameras Partner (50/50) Section -->
@@ -2531,49 +2587,48 @@
         <button type="button" class="btn btn-warning btn-sm" onclick="openManagerConfirmPartnerCashModal()">✅ تأكيد الاستلام (كامل / جزئي / لا)</button>
       </div>
 
-      <!-- Partner Pending / Consignment Sale ("بيع تحت المراجعة") -->
-      <div class="card" id="partnerPendingCard" style="border-top:3px solid var(--warning);margin-bottom:16px;">
+      <!-- Partner Stock Report (أقسام الشراكة فقط: الكمية + التكلفة + الكاش + الربح المتوقع) -->
+      <div class="card" id="partnerStockReportCard" style="border-top:3px solid var(--primary);margin-bottom:16px;">
         <div class="card-title">
           <span class="title-with-ic">
-            <span class="title-ic-badge amber"><svg class="svg-ic"><use href="#ic-package"></use></svg></span>
-            <span>🔄 بيع تحت المراجعة (سحب وإرجاع بضاعة الشريك)</span>
+            <span class="title-ic-badge"><svg class="svg-ic"><use href="#ic-package"></use></svg></span>
+            <span>📊 تقرير مخزون أقسام الشراكة فقط</span>
           </span>
-          <span class="badge" id="ppOpenCountBadge" style="background:rgba(245,158,11,0.16);color:var(--warning);">0 قطعة مع الشريك</span>
+          <span class="badge badge-info" id="psrCatCountBadge">أقسام الشراكة</span>
         </div>
         <p style="font-size:12px;color:var(--muted);margin-top:0;margin-bottom:12px;">
-          يسحب الشريك البضاعة من المخزن تحت المراجعة (تُحجز مؤقتاً فلا تُباع بالخطأ)، وفي آخر اليوم تؤكد لكل قطعة: <b>تم البيع</b> (تُرحّل لحساب الشراكة 50/50 تلقائياً) أو <b>إرجاع للمخزن</b> (تعود متاحة فوراً).
+          يعرض هذا التقرير البضاعة المتاحة حالياً في المخزن ضمن <b>أقسام الشراكة فقط</b> (دون عرض باقي أقسام المحل) مع إجمالي التكلفة وسعر الكاش والربح المتوقع.
         </p>
 
-        <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px;">
-          <div class="stat-box" style="background:var(--bg);"><div class="val" id="ppStatBatches" style="color:var(--primary);font-size:19px;">0</div><div class="lbl">سحبات مفتوحة</div></div>
-          <div class="stat-box" style="background:var(--bg);"><div class="val" id="ppStatItems" style="color:var(--warning);font-size:19px;">0</div><div class="lbl">قطع مع الشريك</div></div>
-          <div class="stat-box" style="background:var(--bg);"><div class="val" id="ppStatValue" style="color:var(--accent);font-size:19px;">0</div><div class="lbl">قيمة البضاعة (ج.م)</div></div>
-        </div>
-
-        <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;">
-          <div style="font-weight:800;font-size:13px;margin-bottom:8px;">📤 تسجيل سحب بضاعة جديدة للشريك (تحت المراجعة):</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-            <input type="text" id="ppScanInput" placeholder="امسح QR / السيريال..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); addPartnerPendingCartBySerial(this.value); this.value=''; }" style="margin-bottom:0;flex:1;min-width:140px;font-family:monospace;font-weight:700;" />
-            <button type="button" class="btn btn-primary btn-sm" onclick="openQrCameraScanner('ppScanInput')" title="مسح بكاميرا الموبايل">📷 كاميرا</button>
-            <select id="ppStockDropdown" onchange="if(this.value){ addPartnerPendingCartBySerial(this.value); this.value=''; }" style="margin-bottom:0;flex:1.4;min-width:190px;">
-              <option value="">-- اختر قطعة متاحة من المخزن --</option>
-            </select>
+        <div class="stat-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px;">
+          <div class="stat-box" style="background:var(--bg);">
+            <div class="val" id="psrStatQty" style="color:var(--primary);font-size:20px;">0</div>
+            <div class="lbl">قطع متاحة (أقسام الشراكة)</div>
+            <div id="psrStatModelsSub" style="font-size:10.5px;color:var(--muted);margin-top:3px;">0 صنف مختلف</div>
           </div>
-          <div id="ppCartList" style="margin-bottom:8px;"></div>
-          <div class="row-2" style="gap:8px;">
-            <input type="text" id="ppBatchNote" placeholder="بيان / موقع العمل (مثال: تركيب فيلا أ/ محمد)" style="margin-bottom:0;" />
-            <button type="button" class="btn btn-warning" onclick="submitPartnerPendingBatch()">📤 خروج بضاعة تحت المراجعة</button>
+          <div class="stat-box" style="background:var(--bg);">
+            <div class="val" id="psrStatCost" style="color:var(--warning);font-size:20px;">0</div>
+            <div class="lbl">إجمالي سعر التكلفة (ج.م)</div>
           </div>
-        </div>
-
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-          <div class="filter-pills" style="margin:0;">
-            <button type="button" class="pill active" onclick="setPartnerPendingFilter('open', this)">قيد المراجعة (مفتوحة)</button>
-            <button type="button" class="pill" onclick="setPartnerPendingFilter('closed', this)">تمت تسويتها</button>
+          <div class="stat-box" style="background:var(--bg);">
+            <div class="val" id="psrStatRetail" style="color:#38bdf8;font-size:20px;">0</div>
+            <div class="lbl">إجمالي سعر الكاش (ج.م)</div>
+          </div>
+          <div class="stat-box" style="background:rgba(34,197,94,0.07);border:1.5px solid rgba(34,197,94,0.45);">
+            <div class="val" id="psrStatProfit" style="color:var(--accent);font-size:20px;">0</div>
+            <div class="lbl" style="font-weight:800;color:var(--text);">الربح المتوقع (ج.م)</div>
+            <div id="psrStatMarginSub" style="font-size:10.5px;color:var(--accent);font-weight:700;margin-top:3px;">هامش الربح: 0%</div>
           </div>
         </div>
 
-        <div id="ppBatchesList" style="max-height:420px;overflow-y:auto;"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+          <input type="text" id="psrSearchInput" placeholder="🔍 بحث داخل أقسام الشراكة..." oninput="renderPartnerStockReport()" style="margin-bottom:0;flex:1;min-width:180px;" />
+          <select id="psrCategoryFilter" onchange="renderPartnerStockReport()" style="margin-bottom:0;width:auto;min-width:180px;">
+            <option value="all">جميع أقسام الشراكة</option>
+          </select>
+        </div>
+
+        <div id="psrItemsList" style="max-height:380px;overflow-y:auto;scrollbar-width:thin;"></div>
       </div>
 
       <!-- Partner Add New Product (إضافة فقط بدون عرض باقي المخزن أو تعديل) -->
@@ -10227,6 +10282,169 @@
     showToast(`✅ تم إرجاع "${p.name}" للمخزن فوراً`);
   }
 
+  function renderInlineProductSearch(target) {
+    const isCash = target === 'cash';
+    const inp = document.getElementById(isCash ? 'cashSaleProdNameSearchInput' : 'contractProdNameSearchInput');
+    const box = document.getElementById(isCash ? 'cashSaleProdNameSearchResults' : 'contractProdNameSearchResults');
+    if (!inp || !box) return;
+    const rawQ = (inp.value || '').trim();
+    const q = rawQ.toLowerCase();
+    if (q.length < 1) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+
+    const avail = (state.products || []).filter(p =>
+      p.status === 'available' &&
+      `${p.name || ''} ${p.serial || ''}`.toLowerCase().includes(q)
+    );
+
+    if (avail.length === 0) {
+      box.classList.remove('hidden');
+      box.innerHTML = `<div style="padding:10px;text-align:center;color:var(--muted);font-size:12px;">لا توجد منتجات متاحة مطابقة لـ "${escapeHtml(rawQ)}"</div>`;
+      return;
+    }
+
+    // Group matching available products by name + price
+    const gMap = new Map();
+    avail.forEach(p => {
+      const key = `${(p.name || '').trim().toLowerCase()}__${Number(p.price) || 0}`;
+      if (!gMap.has(key)) {
+        gMap.set(key, { name: p.name, price: Number(p.price) || 0, category: p.category, sample: p, count: 1 });
+      } else {
+        gMap.get(key).count++;
+      }
+    });
+
+    const rows = Array.from(gMap.values()).slice(0, 15);
+    box.classList.remove('hidden');
+    box.innerHTML = rows.map(r => {
+      const safeSerial = String(r.sample.serial || '').replace(/'/g, "\\'");
+      return `
+        <div onclick="pickInlineProductSearch('${target}', '${safeSerial}')" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border);cursor:pointer;border-radius:7px;transition:background 0.12s;" onmouseover="this.style.background='rgba(14,165,233,0.12)'" onmouseout="this.style.background='transparent'">
+          <div style="min-width:0;">
+            <div style="font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(r.name)}</div>
+            <div style="font-size:11px;color:var(--muted);">${getProductCategoryLabel(r.category)} • <span style="font-family:monospace;">${escapeHtml(r.sample.serial)}</span></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;white-space:nowrap;flex-shrink:0;">
+            <span class="badge badge-ok" style="font-size:10.5px;">${r.count} متاح</span>
+            <b style="color:var(--accent);font-size:12.5px;">${r.price.toLocaleString()} ج.م</b>
+            <span class="btn btn-primary btn-sm" style="padding:3px 8px;font-size:11px;">+ إضافة</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function pickInlineProductSearch(target, serial) {
+    const isCash = target === 'cash';
+    if (isCash) {
+      if (typeof scanProductForCashSale === 'function') scanProductForCashSale(serial);
+    } else {
+      if (typeof scanProductIntoContract === 'function') scanProductIntoContract(serial);
+    }
+    const inp = document.getElementById(isCash ? 'cashSaleProdNameSearchInput' : 'contractProdNameSearchInput');
+    const box = document.getElementById(isCash ? 'cashSaleProdNameSearchResults' : 'contractProdNameSearchResults');
+    if (inp) inp.value = '';
+    if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+  }
+
+  function getPartnerCategoryObjects() {
+    const cats = typeof getProductCategories === 'function' ? getProductCategories() : [];
+    return cats.filter(c => c && (c.isPartner || c.isCamera || c.id === 'cameras' || c.id === 'electrical_tools' || c.id === 'satellite'));
+  }
+
+  function renderPartnerStockReport() {
+    const listEl = document.getElementById('psrItemsList');
+    if (!listEl) return;
+    const partnerCats = getPartnerCategoryObjects();
+    const partnerCatIds = new Set(partnerCats.map(c => c.id));
+
+    const badge = document.getElementById('psrCatCountBadge');
+    if (badge) badge.textContent = `${partnerCats.length} أقسام شراكة`;
+
+    const sel = document.getElementById('psrCategoryFilter');
+    if (sel) {
+      const prevVal = sel.value || 'all';
+      sel.innerHTML = `<option value="all">جميع أقسام الشراكة (${partnerCats.length})</option>` +
+        partnerCats.map(c => `<option value="${c.id}">${c.icon || '📦'} ${c.name}</option>`).join('');
+      sel.value = (prevVal === 'all' || partnerCatIds.has(prevVal)) ? prevVal : 'all';
+    }
+    const activeCat = (sel && sel.value) || 'all';
+    const q = ((document.getElementById('psrSearchInput') && document.getElementById('psrSearchInput').value) || '').trim().toLowerCase();
+
+    const availPartnerItems = (state.products || []).filter(p => {
+      if (p.status !== 'available') return false;
+      const catId = p.category || 'appliances';
+      if (!partnerCatIds.has(catId)) return false;
+      if (activeCat !== 'all' && catId !== activeCat) return false;
+      if (q && !`${p.name || ''} ${p.serial || ''}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    const totalQty = availPartnerItems.length;
+    const totalCost = availPartnerItems.reduce((s, p) => s + (Number(p.costPrice) || 0), 0);
+    const totalRetail = availPartnerItems.reduce((s, p) => s + (Number(p.price) || 0), 0);
+    const costedItems = availPartnerItems.filter(p => (Number(p.costPrice) || 0) > 0 && (Number(p.price) || 0) > 0);
+    const totalProfit = costedItems.reduce((s, p) => s + ((Number(p.price) || 0) - (Number(p.costPrice) || 0)), 0);
+    const costedRetail = costedItems.reduce((s, p) => s + (Number(p.price) || 0), 0);
+    const marginPct = costedRetail > 0 ? ((totalProfit / costedRetail) * 100) : 0;
+
+    // Group by name + category + cost + price
+    const gMap = new Map();
+    availPartnerItems.forEach(p => {
+      const key = `${(p.name || '').trim().toLowerCase()}__${p.category || ''}__${Number(p.costPrice) || 0}__${Number(p.price) || 0}`;
+      if (!gMap.has(key)) {
+        gMap.set(key, {
+          name: p.name,
+          category: p.category || 'cameras',
+          costPrice: Number(p.costPrice) || 0,
+          price: Number(p.price) || 0,
+          qty: 1
+        });
+      } else {
+        gMap.get(key).qty++;
+      }
+    });
+    const groups = Array.from(gMap.values()).sort((a, b) => b.qty - a.qty);
+
+    if (document.getElementById('psrStatQty')) document.getElementById('psrStatQty').textContent = totalQty.toLocaleString();
+    if (document.getElementById('psrStatModelsSub')) document.getElementById('psrStatModelsSub').textContent = `${groups.length.toLocaleString()} صنف مختلف`;
+    if (document.getElementById('psrStatCost')) document.getElementById('psrStatCost').textContent = Math.round(totalCost).toLocaleString();
+    if (document.getElementById('psrStatRetail')) document.getElementById('psrStatRetail').textContent = Math.round(totalRetail).toLocaleString();
+    if (document.getElementById('psrStatProfit')) document.getElementById('psrStatProfit').textContent = Math.round(totalProfit).toLocaleString();
+    if (document.getElementById('psrStatMarginSub')) document.getElementById('psrStatMarginSub').textContent = `هامش الربح: ${marginPct.toFixed(1)}%`;
+
+    if (groups.length === 0) {
+      listEl.innerHTML = `<div style="text-align:center;color:var(--muted);padding:20px;font-size:12.5px;">لا توجد بضاعة متاحة حالياً ضمن أقسام الشراكة المطابقة لبحثك.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = groups.map(g => {
+      const unitProfit = g.costPrice > 0 ? (g.price - g.costPrice) : 0;
+      const groupCost = g.costPrice * g.qty;
+      const groupRetail = g.price * g.qty;
+      const groupProfit = unitProfit * g.qty;
+      return `
+        <div style="padding:10px 12px;border:1px solid var(--border);border-radius:11px;background:var(--bg);margin-bottom:7px;font-size:12.5px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div>
+              <b>${escapeHtml(g.name)}</b>
+              <span class="badge badge-info" style="font-size:10px;margin-right:4px;">${getProductCategoryLabel(g.category)}</span>
+            </div>
+            <span class="badge badge-ok" style="font-size:11px;">متاح: ${g.qty} قطعة</span>
+          </div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:11.5px;color:var(--muted);">
+            <span>التكلفة للقطعة: <b style="color:var(--warning);">${g.costPrice.toLocaleString()}</b> (إجمالي: <b>${Math.round(groupCost).toLocaleString()}</b>)</span>
+            <span>سعر الكاش: <b style="color:#38bdf8;">${g.price.toLocaleString()}</b> (إجمالي: <b>${Math.round(groupRetail).toLocaleString()}</b>)</span>
+            <span>الربح المتوقع: <b style="color:var(--accent);">${g.costPrice > 0 ? Math.round(groupProfit).toLocaleString() + ' ج.م' : 'غير مسجّلة التكلفة'}</b></span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
   function openQuickProductLookupModal() {
     const m = document.getElementById('quickProductLookupModal');
     if (!m) return;
@@ -11676,6 +11894,7 @@
     if (typeof renderPartnerPendingSection === 'function') renderPartnerPendingSection();
     if (typeof populateCategorySelects === 'function') populateCategorySelects();
     if (typeof renderPartnerRecentAdded === 'function') renderPartnerRecentAdded();
+    if (typeof renderPartnerStockReport === 'function') renderPartnerStockReport();
     const yearSel = document.getElementById('camPartnerYearSelect');
     const monthSel = document.getElementById('camPartnerMonthSelect');
     const catSel = document.getElementById('camPartnerCategorySelect');
@@ -14931,6 +15150,7 @@
     const saved = savedAll[key] || {};
     const merged = Object.assign({}, def, saved);
     if (key === 'new') {
+      if (typeof renderPartnerPendingSection === 'function') renderPartnerPendingSection();
       merged.rates = Object.assign({}, def.rates, saved.rates || {});
     }
     if (key === 'products' && state.settings && state.settings.lowStockThreshold !== undefined) {
