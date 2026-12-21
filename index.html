@@ -1166,8 +1166,8 @@
 
     <div style="background:rgba(16,185,129,0.08);border:1.5px dashed var(--accent);border-radius:12px;padding:10px 12px;margin-bottom:12px;">
       <label style="color:var(--accent);font-weight:800;">📷 امسح QR / سيريال المنتج بالقارئ لإضافته فوراً للفاتورة:</label>
-      <div style="display:flex;gap:6px;">
-        <input type="text" id="cashSaleQrInput" placeholder="قف هنا واضرب الباركود بالقارئ أو اكتب السيريال..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); scanProductForCashSale(this.value); }" style="margin-bottom:0;font-family:monospace;font-weight:700;" />
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <input type="text" id="cashSaleQrInput" placeholder="قف هنا واضرب الباركود بالقارئ أو اكتب السيريال..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); scanProductForCashSale(this.value); }" style="margin-bottom:0;flex:1;min-width:130px;font-family:monospace;font-weight:700;" />
         <button type="button" class="btn btn-primary btn-sm" onclick="openQrCameraScanner('cashSaleQrInput')" title="مسح بكاميرا الموبايل">📷 كاميرا</button>
         <button type="button" class="btn btn-success btn-sm" onclick="scanProductForCashSale(document.getElementById('cashSaleQrInput').value)">+ إضافة</button>
       </div>
@@ -1540,6 +1540,41 @@
         <button type="button" class="btn btn-outline btn-sm" onclick="closeBulkPriceAdjustModal()">إلغاء</button>
         <button type="button" id="bpaApplyBtn" class="btn btn-success btn-sm" onclick="applyBulkPriceAdjust()">✅ تطبيق التعديل على المنتجات</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- Sale Quantity Prompt Modal (يسأل عن العدد المطلوب والمتوفر تلقائياً) -->
+<div id="saleQtyPromptModal" class="modal-overlay hidden" style="z-index:15000;" onclick="if(event.target===this) closeSaleQtyPromptModal()">
+  <div class="modal-card" style="max-width:410px;width:94%;border:1.5px solid var(--accent);box-shadow:0 24px 60px rgba(0,0,0,0.48);">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:9px;margin-bottom:12px;">
+      <h3 style="margin:0;font-size:16px;font-weight:800;">📦 كم قطعة تريد إضافتها؟</h3>
+      <button type="button" class="icon-btn" onclick="closeSaleQtyPromptModal()">✕</button>
+    </div>
+
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:11px;padding:10px 12px;margin-bottom:12px;">
+      <div id="sqpProductName" style="font-weight:800;font-size:15px;color:var(--text);"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px;flex-wrap:wrap;">
+        <span id="sqpUnitPrice" style="font-size:12.5px;color:var(--muted);">سعر القطعة: 0 ج.م</span>
+        <span id="sqpAvailBadge" class="badge badge-ok" style="font-size:12px;">المتوفر: 0 قطعة</span>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px;">
+      <button type="button" class="btn btn-outline" onclick="stepSaleQtyPrompt(-1)" style="width:44px;height:44px;font-size:20px;font-weight:900;padding:0;">−</button>
+      <input type="number" id="sqpQtyInput" value="1" min="1" inputmode="numeric" oninput="updateSaleQtyPromptPreview()" onkeydown="if(event.key==='Enter'){ event.preventDefault(); confirmSaleQtyPrompt(); }" style="margin-bottom:0;width:96px;text-align:center;font-size:22px;font-weight:900;padding:8px;" />
+      <button type="button" class="btn btn-outline" onclick="stepSaleQtyPrompt(1)" style="width:44px;height:44px;font-size:20px;font-weight:900;padding:0;">+</button>
+    </div>
+
+    <div id="sqpQuickBtns" style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:12px;"></div>
+
+    <div id="sqpTotalPreview" style="text-align:center;padding:8px 10px;border-radius:10px;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.35);font-size:14px;font-weight:800;color:var(--accent);margin-bottom:12px;">
+      الإجمالي: 0 ج.م
+    </div>
+
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="btn btn-outline" onclick="closeSaleQtyPromptModal()" style="flex:0.8;">إلغاء</button>
+      <button type="button" class="btn btn-success" onclick="confirmSaleQtyPrompt()" style="flex:1.6;">✅ إضافة للفاتورة</button>
     </div>
   </div>
 </div>
@@ -2333,7 +2368,7 @@
             </div>
             <div style="background:rgba(14,165,233,0.08);border:1.5px dashed var(--primary);border-radius:12px;padding:9px 11px;margin-bottom:10px;">
               <label style="color:var(--primary);font-weight:800;margin-bottom:4px;">📷 مسح QR / سيريال من المخزن أو الاختيار السريع:</label>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                 <input type="text" id="contractQrScanInput" placeholder="قف هنا واضرب QR بالقارئ..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); scanProductIntoContract(this.value); }" style="margin-bottom:0;flex:1;min-width:130px;font-family:monospace;font-weight:700;" />
                 <button type="button" class="btn btn-primary btn-sm" onclick="openQrCameraScanner('contractQrScanInput')" title="مسح بكاميرا الموبايل">📷 كاميرا</button>
                 <select id="contractStockDropdown" onchange="if(this.value){ scanProductIntoContract(this.value); this.value=''; }" style="margin-bottom:0;flex:1;min-width:160px;">
@@ -5292,8 +5327,18 @@
       const inp = row.querySelector('.p-price');
       const nameInp = row.querySelector('.p-name');
       const priceVal = parseFloat(inp && inp.value) || 0;
-      cashTotal += priceVal;
-      if ((nameInp && nameInp.value.trim()) || priceVal > 0) validRowsCount++;
+      let rowQty = 1;
+      if (row.dataset.batchItems) {
+        try {
+          const parsed = JSON.parse(row.dataset.batchItems);
+          if (Array.isArray(parsed) && parsed.length > 0) rowQty = parsed.length;
+        } catch (e) {}
+      }
+      const lineTotal = priceVal * rowQty;
+      const lineTotalEl = row.querySelector('.p-line-total');
+      if (lineTotalEl) lineTotalEl.textContent = `إجمالي: ${Math.round(lineTotal).toLocaleString()} ج.م`;
+      cashTotal += lineTotal;
+      if ((nameInp && nameInp.value.trim()) || priceVal > 0) validRowsCount += rowQty;
     });
     const mRaw = parseInt(document.getElementById('installmentMonths').value, 10);
     const months = (!isNaN(mRaw) && mRaw >= 1) ? mRaw : 1;
@@ -5367,9 +5412,25 @@
       if (pname) {
         const specObj = extractProductSpecsFromRow(row);
         const fullName = specObj.specs ? `${pname} (${specObj.specs})` : pname;
-        products.push(Object.assign({ name: fullName, baseName: pname, price: pprice, serial: pserial, costPrice: pcost, category: pcat, stockId: stockId }, specObj));
-        totalAmount += pprice;
-        totalCost += pcost;
+        let bItems = null;
+        if (row.dataset.batchItems) {
+          try {
+            const parsed = JSON.parse(row.dataset.batchItems);
+            if (Array.isArray(parsed) && parsed.length > 0) bItems = parsed;
+          } catch (e) {}
+        }
+        if (bItems) {
+          bItems.forEach(bi => {
+            const unitCost = (bi.costPrice !== undefined && bi.costPrice !== null) ? (Number(bi.costPrice) || 0) : pcost;
+            products.push(Object.assign({ name: fullName, baseName: pname, price: pprice, serial: bi.serial || '', costPrice: unitCost, category: pcat, stockId: bi.id || '' }, specObj));
+            totalAmount += pprice;
+            totalCost += unitCost;
+          });
+        } else {
+          products.push(Object.assign({ name: fullName, baseName: pname, price: pprice, serial: pserial, costPrice: pcost, category: pcat, stockId: stockId }, specObj));
+          totalAmount += pprice;
+          totalCost += pcost;
+        }
       }
     });
 
@@ -5499,8 +5560,23 @@
       if (pname) {
         const specObj = extractProductSpecsFromRow(row);
         const fullName = specObj.specs ? `${pname} (${specObj.specs})` : pname;
-        products.push(Object.assign({ name: fullName, baseName: pname, price: pprice, serial: pserial, costPrice: pcost, category: pcat, stockId: stockId }, specObj));
-        totalCost += pcost;
+        let bItems = null;
+        if (row.dataset.batchItems) {
+          try {
+            const parsed = JSON.parse(row.dataset.batchItems);
+            if (Array.isArray(parsed) && parsed.length > 0) bItems = parsed;
+          } catch (e) {}
+        }
+        if (bItems) {
+          bItems.forEach(bi => {
+            const unitCost = (bi.costPrice !== undefined && bi.costPrice !== null) ? (Number(bi.costPrice) || 0) : pcost;
+            products.push(Object.assign({ name: fullName, baseName: pname, price: pprice, serial: bi.serial || '', costPrice: unitCost, category: pcat, stockId: bi.id || '' }, specObj));
+            totalCost += unitCost;
+          });
+        } else {
+          products.push(Object.assign({ name: fullName, baseName: pname, price: pprice, serial: pserial, costPrice: pcost, category: pcat, stockId: stockId }, specObj));
+          totalCost += pcost;
+        }
       }
     });
     if (products.length === 0) return showToast('⚠️ أضف منتجاً واحداً على الأقل');
@@ -10842,9 +10918,73 @@
     if (dd2) dd2.innerHTML = opts;
   }
 
-  function scanProductIntoContract(rawSerial) {
+  let sqpPending = null;
+
+  function openSaleQtyPrompt(mode, item, availableCount) {
+    sqpPending = { mode, serial: item.serial, unitPrice: Number(item.price) || 0, max: availableCount };
+    document.getElementById('sqpProductName').textContent = item.name || 'منتج';
+    document.getElementById('sqpUnitPrice').textContent = `سعر القطعة: ${(Number(item.price) || 0).toLocaleString()} ج.م`;
+    document.getElementById('sqpAvailBadge').textContent = `المتوفر: ${availableCount} قطعة`;
+    const inp = document.getElementById('sqpQtyInput');
+    inp.value = '1';
+    inp.max = String(availableCount);
+    const qb = document.getElementById('sqpQuickBtns');
+    const presets = [1, 2, 3, 5, 10].filter(n => n < availableCount);
+    qb.innerHTML = presets.map(n => `<button type="button" class="btn btn-outline btn-sm" style="padding:4px 10px;" onclick="setSaleQtyPrompt(${n})">${n}</button>`).join('') +
+      `<button type="button" class="btn btn-primary btn-sm" style="padding:4px 10px;" onclick="setSaleQtyPrompt(${availableCount})">الكل (${availableCount})</button>`;
+    updateSaleQtyPromptPreview();
+    document.getElementById('saleQtyPromptModal').classList.remove('hidden');
+    setTimeout(() => { inp.focus(); inp.select(); }, 60);
+  }
+
+  function closeSaleQtyPromptModal() {
+    sqpPending = null;
+    const m = document.getElementById('saleQtyPromptModal');
+    if (m) m.classList.add('hidden');
+  }
+
+  function setSaleQtyPrompt(n) {
+    const inp = document.getElementById('sqpQtyInput');
+    if (!inp || !sqpPending) return;
+    inp.value = String(Math.min(sqpPending.max, Math.max(1, n)));
+    updateSaleQtyPromptPreview();
+  }
+
+  function stepSaleQtyPrompt(delta) {
+    const inp = document.getElementById('sqpQtyInput');
+    if (!inp || !sqpPending) return;
+    const cur = parseInt(inp.value, 10) || 1;
+    inp.value = String(Math.min(sqpPending.max, Math.max(1, cur + delta)));
+    updateSaleQtyPromptPreview();
+  }
+
+  function updateSaleQtyPromptPreview() {
+    if (!sqpPending) return;
+    const inp = document.getElementById('sqpQtyInput');
+    const raw = parseInt(inp && inp.value, 10) || 1;
+    const qty = Math.min(sqpPending.max, Math.max(1, raw));
+    const total = Math.round(qty * sqpPending.unitPrice);
+    const el = document.getElementById('sqpTotalPreview');
+    if (el) el.textContent = `الإجمالي (${qty} × ${sqpPending.unitPrice.toLocaleString()}): ${total.toLocaleString()} ج.م`;
+  }
+
+  function confirmSaleQtyPrompt() {
+    if (!sqpPending) return;
+    const inp = document.getElementById('sqpQtyInput');
+    const qty = Math.min(sqpPending.max, Math.max(1, parseInt(inp && inp.value, 10) || 1));
+    const { mode, serial } = sqpPending;
+    closeSaleQtyPromptModal();
+    if (mode === 'cash') {
+      scanProductForCashSale(serial, qty);
+    } else {
+      scanProductIntoContract(serial, qty);
+    }
+  }
+
+  function scanProductIntoContract(rawSerial, overrideQty = null) {
     const serial = (rawSerial || '').trim();
     const inp = document.getElementById('contractQrScanInput');
+    const qtyEl = document.getElementById('contractScanQtyInput');
     if (inp) inp.value = '';
     if (!serial) return;
 
@@ -10856,13 +10996,89 @@
       return showToast(`⚠️ هذا المنتج مباع مسبقاً (${item.soldTo || ''})`);
     }
 
-    // Check if already added in current contract rows
-    let alreadyAdded = false;
+    // If no explicit qty passed yet, count remaining available matching pieces & prompt user when > 1!
+    if (overrideQty === null) {
+      const usedSet = new Set();
+      document.querySelectorAll('.product-row').forEach(r => {
+        if (r.dataset.batchItems) {
+          try {
+            const parsed = JSON.parse(r.dataset.batchItems);
+            if (Array.isArray(parsed)) parsed.forEach(bi => { if (bi.serial) usedSet.add(String(bi.serial).toLowerCase()); });
+          } catch (e) {}
+        }
+        const sInp = r.querySelector('.p-serial');
+        if (sInp && sInp.value.trim()) usedSet.add(sInp.value.trim().toLowerCase());
+      });
+      const tName = (item.name || '').trim().toLowerCase();
+      const tCat = item.category || 'appliances';
+      const tPrice = Number(item.price) || 0;
+      const availMatching = (state.products || []).filter(p =>
+        p.status === 'available' &&
+        !usedSet.has(String(p.serial || '').toLowerCase()) &&
+        (p.name || '').trim().toLowerCase() === tName &&
+        (p.category || 'appliances') === tCat &&
+        (Number(p.price) || 0) === tPrice
+      ).length;
+      if (availMatching > 1) {
+        openSaleQtyPrompt('contract', item, availMatching);
+        return;
+      }
+      overrideQty = 1;
+    }
+    const requestedQty = Math.min(500, Math.max(1, parseInt(overrideQty, 10) || 1));
+
+    // Collect already-added serials across BOTH single & grouped rows
+    const usedSerials = new Set();
+    let existingGroupRow = null;
+    const targetNameKey = (item.name || '').trim().toLowerCase();
+    const targetCatKey = item.category || 'appliances';
+    const targetPriceVal = Number(item.price) || 0;
+
     document.querySelectorAll('.product-row').forEach(r => {
+      if (r.dataset.batchItems) {
+        try {
+          const parsed = JSON.parse(r.dataset.batchItems);
+          if (Array.isArray(parsed)) {
+            parsed.forEach(bi => { if (bi.serial) usedSerials.add(String(bi.serial).toLowerCase()); });
+          }
+        } catch (e) {}
+      }
       const sInp = r.querySelector('.p-serial');
-      if (sInp && sInp.value.trim().toLowerCase() === serial.toLowerCase()) alreadyAdded = true;
+      if (sInp && sInp.value.trim()) usedSerials.add(sInp.value.trim().toLowerCase());
+
+      // Check if an existing row matches the same product name + category + unit price
+      const rName = (r.querySelector('.p-name') && r.querySelector('.p-name').value.trim().toLowerCase()) || '';
+      const rCat = (r.querySelector('.p-category') && r.querySelector('.p-category').value) || r.dataset.category || 'appliances';
+      const rPrice = parseFloat(r.querySelector('.p-price') && r.querySelector('.p-price').value) || 0;
+      if (!existingGroupRow && rName === targetNameKey && rCat === targetCatKey && rPrice === targetPriceVal) {
+        existingGroupRow = r;
+      }
     });
-    if (alreadyAdded) return showToast('⚠️ هذا السيريال مضاف بالفعل في العقد الحالي');
+
+    // Gather requested quantity starting with scanned item, then matching available siblings
+    const toAdd = [];
+    if (!usedSerials.has(String(item.serial || '').toLowerCase())) {
+      toAdd.push(item);
+      usedSerials.add(String(item.serial || '').toLowerCase());
+    }
+    if (toAdd.length < requestedQty) {
+      const siblings = (state.products || []).filter(p =>
+        p.status === 'available' &&
+        !usedSerials.has(String(p.serial || '').toLowerCase()) &&
+        (p.name || '').trim().toLowerCase() === targetNameKey &&
+        (p.category || 'appliances') === targetCatKey &&
+        (Number(p.price) || 0) === targetPriceVal
+      );
+      for (const sib of siblings) {
+        if (toAdd.length >= requestedQty) break;
+        toAdd.push(sib);
+        usedSerials.add(String(sib.serial || '').toLowerCase());
+      }
+    }
+
+    if (toAdd.length === 0) {
+      return showToast('⚠️ هذا السيريال مضاف بالفعل ولا توجد قطع متاحة أخرى من نفس الصنف');
+    }
 
     // Remove empty initial row if present
     const rows = document.querySelectorAll('.product-row');
@@ -10872,8 +11088,67 @@
       if (!firstName && !firstSerial) rows[0].remove();
     }
 
-    addProductRow(item);
-    showToast(`✅ تم إضافة "${item.name}" (${item.serial}) للعقد`);
+    let targetRow = existingGroupRow;
+    let combinedBatch = [];
+    if (targetRow && targetRow.isConnected) {
+      if (targetRow.dataset.batchItems) {
+        try { combinedBatch = JSON.parse(targetRow.dataset.batchItems) || []; } catch (e) {}
+      } else {
+        const prevSerial = (targetRow.querySelector('.p-serial') && targetRow.querySelector('.p-serial').value.trim()) || '';
+        const prevId = targetRow.dataset.stockId || '';
+        const prevCost = Number(targetRow.dataset.costPrice) || 0;
+        if (prevSerial || prevId) combinedBatch.push({ id: prevId, serial: prevSerial, costPrice: prevCost });
+      }
+    } else {
+      addProductRow(toAdd[0]);
+      const allRows = document.querySelectorAll('.product-row');
+      targetRow = allRows[allRows.length - 1];
+    }
+
+    toAdd.forEach(p => {
+      if (!combinedBatch.some(bi => bi.id === p.id && bi.serial === p.serial)) {
+        combinedBatch.push({ id: p.id, serial: p.serial, costPrice: Number(p.costPrice) || 0 });
+      }
+    });
+
+    targetRow.dataset.batchItems = JSON.stringify(combinedBatch);
+    const sInp = targetRow.querySelector('.p-serial');
+    if (sInp) {
+      if (combinedBatch.length === 1) {
+        sInp.value = combinedBatch[0].serial;
+        sInp.readOnly = false;
+      } else {
+        sInp.value = `${combinedBatch[0].serial} … ${combinedBatch[combinedBatch.length - 1].serial}`;
+        sInp.readOnly = true;
+      }
+    }
+
+    // Update or inject compact Qty & Line Total badge bar inside the row
+    let badgeBar = targetRow.querySelector('.p-batch-bar');
+    if (!badgeBar) {
+      badgeBar = document.createElement('div');
+      badgeBar.className = 'p-batch-bar';
+      badgeBar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;padding:6px 10px;border-radius:8px;background:rgba(34,197,94,0.10);border:1px solid rgba(34,197,94,0.35);font-size:12px;';
+      targetRow.appendChild(badgeBar);
+    }
+    const unitPrice = parseFloat(targetRow.querySelector('.p-price') && targetRow.querySelector('.p-price').value) || targetPriceVal;
+    const totalLine = Math.round(unitPrice * combinedBatch.length);
+    badgeBar.innerHTML = `
+      <span style="font-weight:800;color:var(--accent);">📦 العدد: <b>${combinedBatch.length} قطعة</b></span>
+      <span class="p-line-total" style="font-weight:800;color:var(--text);">إجمالي: ${totalLine.toLocaleString()} ج.م</span>
+    `;
+    badgeBar.classList.toggle('hidden', combinedBatch.length <= 1);
+
+    recalcContract();
+    if (qtyEl) qtyEl.value = '1';
+
+    if (toAdd.length === 1) {
+      showToast(`✅ تم إضافة "${item.name}" (${toAdd[0].serial})`);
+    } else if (toAdd.length < requestedQty) {
+      showToast(`✅ تم إضافة ${toAdd.length} قطعة من "${item.name}" (هذا كل المتاح بالمخزن)`);
+    } else {
+      showToast(`✅ تم إضافة ${toAdd.length} قطعة من "${item.name}" دفعة واحدة`);
+    }
   }
 
   function quickSellProductInstallment(serial) {
@@ -10909,20 +11184,71 @@
     document.getElementById('cashSaleModal').classList.add('hidden');
   }
 
-  function scanProductForCashSale(rawSerial) {
+  function scanProductForCashSale(rawSerial, overrideQty = null) {
     const serial = (rawSerial || '').trim();
     const inp = document.getElementById('cashSaleQrInput');
+    const qtyEl = document.getElementById('cashSaleScanQtyInput');
     if (inp) inp.value = '';
     if (!serial) return;
 
     const item = (state.products || []).find(p => String(p.serial || '').toLowerCase() === serial.toLowerCase());
     if (!item) return showToast(`❌ السيريال (${serial}) غير مسجل في المخزن`);
     if (item.status !== 'available') return showToast(`⚠️ هذا المنتج مباع مسبقاً`);
-    if (cashSaleCart.some(x => x.id === item.id)) return showToast('⚠️ المنتج مضاف بالفعل في الفاتورة');
 
-    cashSaleCart.push(Object.assign({}, item));
+    if (overrideQty === null) {
+      const usedSet = new Set(cashSaleCart.map(x => x.id));
+      const tName = (item.name || '').trim().toLowerCase();
+      const tCat = item.category || 'appliances';
+      const tPrice = Number(item.price) || 0;
+      const availMatching = (state.products || []).filter(p =>
+        p.status === 'available' &&
+        !usedSet.has(p.id) &&
+        (p.name || '').trim().toLowerCase() === tName &&
+        (p.category || 'appliances') === tCat &&
+        (Number(p.price) || 0) === tPrice
+      ).length;
+      if (availMatching > 1) {
+        openSaleQtyPrompt('cash', item, availMatching);
+        return;
+      }
+      overrideQty = 1;
+    }
+    const requestedQty = Math.min(500, Math.max(1, parseInt(overrideQty, 10) || 1));
+
+    const usedIds = new Set(cashSaleCart.map(x => x.id));
+    const toAdd = [];
+    if (!usedIds.has(item.id)) {
+      toAdd.push(item);
+      usedIds.add(item.id);
+    }
+    if (toAdd.length < requestedQty) {
+      const targetName = (item.name || '').trim().toLowerCase();
+      const targetCat = item.category || 'appliances';
+      const targetPrice = Number(item.price) || 0;
+      const siblings = (state.products || []).filter(p =>
+        p.status === 'available' &&
+        !usedIds.has(p.id) &&
+        (p.name || '').trim().toLowerCase() === targetName &&
+        (p.category || 'appliances') === targetCat &&
+        (Number(p.price) || 0) === targetPrice
+      );
+      for (const sib of siblings) {
+        if (toAdd.length >= requestedQty) break;
+        toAdd.push(sib);
+        usedIds.add(sib.id);
+      }
+    }
+
+    if (toAdd.length === 0) return showToast('⚠️ المنتج مضاف بالفعل ولا توجد قطع متاحة أخرى منه');
+
+    toAdd.forEach(p => cashSaleCart.push(Object.assign({}, p)));
+    if (qtyEl) qtyEl.value = '1';
     renderCashSaleCart();
-    showToast(`✅ أضيف للفاتورة: ${item.name}`);
+    showToast(toAdd.length === 1
+      ? `✅ أضيف للفاتورة: ${item.name}`
+      : (toAdd.length < requestedQty
+          ? `✅ أضيف ${toAdd.length} قطعة من "${item.name}" (هذا كل المتاح بالمخزن)`
+          : `✅ أضيف ${toAdd.length} قطعة من "${item.name}" دفعة واحدة`));
   }
 
   function renderCashSaleCart() {
@@ -10936,21 +11262,49 @@
     if (cashSaleCart.length === 0) {
       listEl.innerHTML = `<div style="text-align:center;color:var(--muted);padding:12px;font-size:12.5px;border:1px dashed var(--border);border-radius:10px;">لم يتم إضافة منتجات بعد — امسح الكود بالقارئ أعلاه</div>`;
     } else {
-      listEl.innerHTML = cashSaleCart.map((it, idx) => `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:var(--bg);border-radius:10px;margin-bottom:6px;border:1px solid var(--border);font-size:13px;">
-          <div>
-            <b>${it.name}</b> <span style="font-family:monospace;font-size:11px;color:var(--primary);">[${it.serial}]</span>
+      const gMap = new Map();
+      cashSaleCart.forEach((it, idx) => {
+        const key = `${(it.name || '').trim().toLowerCase()}__${Number(it.price) || 0}`;
+        if (!gMap.has(key)) {
+          gMap.set(key, { name: it.name, price: Number(it.price) || 0, items: [it], indices: [idx] });
+        } else {
+          gMap.get(key).items.push(it);
+          gMap.get(key).indices.push(idx);
+        }
+      });
+      listEl.innerHTML = Array.from(gMap.values()).map(g => {
+        const qty = g.items.length;
+        const lineSum = g.price * qty;
+        const sFirst = g.items[0].serial || '';
+        const sLast = qty > 1 ? (g.items[qty - 1].serial || '') : '';
+        const serialTxt = sLast && sLast !== sFirst ? `${sFirst} … ${sLast}` : sFirst;
+        const idxJson = JSON.stringify(g.indices);
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 11px;background:var(--bg);border-radius:10px;margin-bottom:6px;border:1px solid ${qty>1?'rgba(34,197,94,0.4)':'var(--border)'};font-size:13px;">
+            <div style="min-width:0;">
+              <b>${g.name}</b>
+              ${qty > 1 ? `<span class="badge badge-ok" style="font-size:10.5px;margin-right:5px;">× ${qty} قطعة</span>` : ''}
+              <div style="font-family:monospace;font-size:10.5px;color:var(--primary);margin-top:2px;">[${serialTxt}]${qty > 1 ? ` • سعر القطعة: ${g.price.toLocaleString()} ج.م` : ''}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;white-space:nowrap;">
+              <b style="color:var(--accent);">${lineSum.toLocaleString()} ج.م</b>
+              <button type="button" class="btn btn-danger btn-sm" style="padding:3px 7px;" onclick="removeCashSaleGroup('${encodeURIComponent(idxJson)}')">✕</button>
+            </div>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <b>${(Number(it.price) || 0).toLocaleString()} ج.م</b>
-            <button type="button" class="btn btn-danger btn-sm" style="padding:3px 7px;" onclick="cashSaleCart.splice(${idx},1);renderCashSaleCart();">✕</button>
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     document.getElementById('cashSaleTotalDisplay').textContent = total.toLocaleString() + ' ج.م';
     document.getElementById('cashSaleProfitDisplay').textContent = (total - costTotal).toLocaleString() + ' ج.م';
+  }
+
+  function removeCashSaleGroup(encIndices) {
+    try {
+      const indices = JSON.parse(decodeURIComponent(encIndices)).sort((a, b) => b - a);
+      indices.forEach(i => cashSaleCart.splice(i, 1));
+      renderCashSaleCart();
+    } catch (e) {}
   }
 
   function confirmCashSale() {
