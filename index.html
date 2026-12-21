@@ -4040,6 +4040,9 @@
     <button type="button" class="nav-item" id="navQuickLookupBtn" onclick="openQuickProductLookupModal()" style="border:1px dashed rgba(16,185,129,0.5);">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-search"></use></svg></span><span class="nav-label-txt">استعلام سريع</span>
     </button>
+    <button type="button" class="nav-item perm-quick-return" id="navQuickReturnBtn" onclick="openBarcodeReturnModal()" style="border:1px dashed rgba(245,158,11,0.55);">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-refresh"></use></svg></span><span class="nav-label-txt">استرجاع سريع</span>
+    </button>
     <button class="nav-item perm-clients-tab active" data-tab="contracts" onclick="switchTab('contracts', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-users"></use></svg></span><span class="nav-label-txt">العملاء</span>
     </button>
@@ -4971,6 +4974,7 @@
       el.classList.toggle('hidden', !canPartner);
     });
     document.getElementById('externalNoticeBanner').classList.toggle('hidden', !isExternalRole(state.role));
+    document.querySelectorAll('.perm-quick-return').forEach(el => el.classList.toggle('hidden', isExternalRole(state.role)));
 
     document.querySelectorAll('.perm-cards-tab').forEach(el => {
       el.classList.toggle('hidden', !canCards);
@@ -8346,6 +8350,7 @@
           document.querySelectorAll('.perm-cash-sale').forEach(el => el.classList.toggle('hidden', !canCashSale));
           document.querySelectorAll('.perm-collect-tab').forEach(el => el.classList.toggle('hidden', !canCollect));
           document.querySelectorAll('.perm-products-tab').forEach(el => el.classList.toggle('hidden', !canProducts));
+          document.querySelectorAll('.perm-quick-return').forEach(el => el.classList.toggle('hidden', isExternalRole(state.role)));
           document.querySelectorAll('.perm-partner-tab').forEach(el => el.classList.toggle('hidden', !canPartner));
           document.querySelectorAll('.perm-cards-tab').forEach(el => el.classList.toggle('hidden', !canCards));
           document.querySelectorAll('.perm-machine-tab').forEach(el => el.classList.toggle('hidden', !canMachine));
@@ -10193,9 +10198,10 @@
   let brSessionReturned = [];
 
   function openBarcodeReturnModal() {
-    if (state.role !== 'admin' && !hasPerm('products') && !hasPerm('editContract')) {
-      return showToast('⛔ هذه الميزة متاحة للمدير أو مسؤولي المخزن');
+    if (isExternalRole(state.role)) {
+      return showToast('⛔ ميزة الاسترجاع السريع غير متاحة للموظف الخارجي');
     }
+
     const m = document.getElementById('barcodeReturnModal');
     if (!m) return;
     brSessionReturned = [];
