@@ -2813,12 +2813,39 @@
           </div>
         </div>
 
-        <div class="tab-pills" style="margin-top:8px;margin-bottom:0;">
-          <button class="pill active" onclick="setJournalTypeFilter('all', this)">كل الحركات</button>
-          <button class="pill" onclick="setJournalTypeFilter('payment', this)"><svg class="svg-ic svg-ic-sm"><use href="#ic-cash"></use></svg><span>تحصيل دفعات</span></button>
-          <button class="pill" onclick="setJournalTypeFilter('contract_new', this)"><svg class="svg-ic svg-ic-sm"><use href="#ic-plus-circle"></use></svg><span>عقود جديدة</span></button>
-          <button class="pill" onclick="setJournalTypeFilter('contract_edit', this)">✏️ تعديل / حذف</button>
-          <button class="pill" onclick="setJournalTypeFilter('advance', this)"><svg class="svg-ic svg-ic-sm"><use href="#ic-wallet"></use></svg><span>سُلف وتصفية</span></button>
+        <div class="row-1" style="margin-bottom:8px;">
+          <div>
+            <label>🏷️ تصفية حسب نوع الحركة</label>
+            <select id="journalTypeSelectFilter" onchange="setJournalTypeFilter(this.value)" style="margin-bottom:0;">
+              <option value="all">كل أنواع الحركات</option>
+              <option value="payment">💵 تحصيل دفعات (أقساط / كاش)</option>
+              <option value="internet_cards">📶 بيع كروت نت</option>
+              <option value="return">↩️ مرتجعات واستبدال</option>
+              <option value="contract_new">📝 عقود تقسيط جديدة</option>
+              <option value="contract_edit">✏️ تعديل / حذف بيانات أو دفعة</option>
+              <option value="pending_sale">🔄 بيع تحت المراجعة (الشريك)</option>
+              <option value="advance">💰 سُلف وعهد</option>
+              <option value="expense">💸 مصروفات وتسويات شريك</option>
+              <option value="product_add">📦 إضافة بضاعة</option>
+              <option value="price_adjust">📈 تعديل أسعار جماعي</option>
+              <option value="whatsapp_warning">💬 تحذير واتساب</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="tab-pills" id="journalTypePillsWrap" style="margin-top:8px;margin-bottom:0;">
+          <button type="button" class="pill active" data-jtype="all" onclick="setJournalTypeFilter('all', this)">كل الحركات</button>
+          <button type="button" class="pill" data-jtype="payment" onclick="setJournalTypeFilter('payment', this)">💵 تحصيل</button>
+          <button type="button" class="pill" data-jtype="internet_cards" onclick="setJournalTypeFilter('internet_cards', this)">📶 كروت نت</button>
+          <button type="button" class="pill" data-jtype="return" onclick="setJournalTypeFilter('return', this)">↩️ مرتجعات</button>
+          <button type="button" class="pill" data-jtype="contract_new" onclick="setJournalTypeFilter('contract_new', this)">📝 عقود جديدة</button>
+          <button type="button" class="pill" data-jtype="contract_edit" onclick="setJournalTypeFilter('contract_edit', this)">✏️ تعديل / حذف</button>
+          <button type="button" class="pill" data-jtype="pending_sale" onclick="setJournalTypeFilter('pending_sale', this)">🔄 تحت المراجعة</button>
+          <button type="button" class="pill" data-jtype="advance" onclick="setJournalTypeFilter('advance', this)">💰 سُلف وعهد</button>
+          <button type="button" class="pill" data-jtype="expense" onclick="setJournalTypeFilter('expense', this)">💸 مصروفات / تسوية</button>
+          <button type="button" class="pill" data-jtype="product_add" onclick="setJournalTypeFilter('product_add', this)">📦 إضافة بضاعة</button>
+          <button type="button" class="pill" data-jtype="price_adjust" onclick="setJournalTypeFilter('price_adjust', this)">📈 تعديل أسعار</button>
+          <button type="button" class="pill" data-jtype="whatsapp_warning" onclick="setJournalTypeFilter('whatsapp_warning', this)">💬 واتساب</button>
         </div>
       </div>
 
@@ -7914,10 +7941,37 @@
     });
   }
 
+  function getJournalEntryCategoryKey(e) {
+    const eTypeStr = String((e && e.type) || '');
+    const eTitleStr = String((e && e.title) || '');
+    if (eTypeStr === 'contract_new') return 'contract_new';
+    if (eTypeStr === 'return_exchange' || eTypeStr === 'return' || eTypeStr.includes('مرتجع') || eTitleStr.includes('مرتجع') || eTitleStr.startsWith('إرجاع ')) return 'return';
+    if (eTypeStr === 'price_adjust' || eTypeStr.includes('تعديل أسعار') || eTitleStr.includes('تعديل أسعار')) return 'price_adjust';
+    if (eTypeStr === 'product_add' || eTypeStr.includes('إضافة بضاعة') || eTitleStr.includes('إضافة بضاعة')) return 'product_add';
+    if (eTypeStr === 'whatsapp_warning') return 'whatsapp_warning';
+    if (eTypeStr === 'expense') return 'expense';
+    if (eTypeStr === 'advance') {
+      return eTitleStr.includes('تحت المراجعة') ? 'pending_sale' : 'advance';
+    }
+    if (eTypeStr === 'contract_edit') return 'contract_edit';
+    if (eTypeStr === 'payment' && eTitleStr.includes('بيع كروت إنترنت')) return 'internet_cards';
+    if (eTypeStr === 'payment') return 'payment';
+    return eTypeStr || 'other';
+  }
+
   function setJournalTypeFilter(f, btn) {
-    journalTypeFilter = f;
-    btn.parentElement.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
-    btn.classList.add('active');
+    journalTypeFilter = f || 'all';
+    const sel = document.getElementById('journalTypeSelectFilter');
+    if (sel && sel.value !== journalTypeFilter) sel.value = journalTypeFilter;
+    const wrap = document.getElementById('journalTypePillsWrap');
+    if (wrap) {
+      wrap.querySelectorAll('.pill').forEach(p => {
+        p.classList.toggle('active', p.getAttribute('data-jtype') === journalTypeFilter);
+      });
+    } else if (btn && btn.parentElement) {
+      btn.parentElement.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+    }
     renderDailyJournal();
   }
 
@@ -7982,7 +8036,7 @@
     return all.filter(item => {
       if (selectedDate && item.date !== selectedDate) return false;
       if (selectedActor !== 'all' && item.actor !== selectedActor) return false;
-      if (journalTypeFilter !== 'all' && item.type !== journalTypeFilter) return false;
+      if (journalTypeFilter !== 'all' && getJournalEntryCategoryKey(item) !== journalTypeFilter) return false;
       return true;
     });
   }
@@ -8018,6 +8072,7 @@
 
     if (entries.length === 0) {
       container.innerHTML = `<div style="text-align:center;color:var(--muted);padding:22px;font-size:13px;">لا توجد حركات مسجلة في هذا اليوم / التصنيف.</div>`;
+      renderReturnsHistory();
       return;
     }
 
@@ -10096,7 +10151,7 @@
     });
 
     if (typeof logActivity === 'function') {
-      logActivity('تعديل أسعار جماعي', `${dirLabel} ${amtLabel} على ${matched.length} قطعة في ${catLabel}`);
+      logActivity('price_adjust', `تعديل أسعار جماعي (${catLabel})`, `${dirLabel} ${amtLabel} على ${matched.length} قطعة`, 0, catLabel, '');
     }
 
     closeBulkPriceAdjustModal();
@@ -10233,7 +10288,7 @@
     }
 
     if (typeof logActivity === 'function') {
-      logActivity('إضافة بضاعة من الشريك', `إضافة ${qty} قطعة من "${name}" (${getProductCategoryLabel(category)}) بسعر بيع ${price.toLocaleString()} ج.م`);
+      logActivity('product_add', `إضافة بضاعة من الشريك: ${name} (×${qty})`, `${getProductCategoryLabel(category)} • سعر البيع: ${price.toLocaleString()} ج.م`, 0, 'بضاعة الشريك', '');
     }
 
     document.getElementById('paNewName').value = '';
@@ -10527,7 +10582,7 @@
     });
 
     if (typeof logActivity === 'function') {
-      logActivity('مرتجع سريع بالباركود', `إرجاع "${p.name}" [${p.serial}] للمخزن${prevSoldTo ? ' من: ' + prevSoldTo : ''}${reason ? ' — ' + reason : ''}`);
+      logActivity('return', `مرتجع سريع بالباركود: ${p.name}`, `إرجاع [${p.serial}] للمخزن${prevSoldTo ? ' من: ' + prevSoldTo : ''}${reason ? ' — ' + reason : ''}`, Number(p.price) || 0, prevSoldTo || p.name, p.contractId || '');
     }
 
     brSessionReturned.unshift({
@@ -15537,33 +15592,64 @@
     }
 
     let cardClass = 'type-store';
-    let badgeHtml = `<span class="badge badge-info">📌 حركة</span>`;
+    const eTypeStr = String(e.type || '');
+    const eTitleStr = String(e.title || '');
+    const eActorTxt = e.actorLabel || 'الإدارة';
+    let badgeHtml = `<span class="badge badge-info">📌 ${escapeHtml(eTypeStr || 'حركة')} (${escapeHtml(eActorTxt)})</span>`;
     let amtClass = '';
 
-    if (e.type === 'contract_new') {
+    if (eTypeStr === 'contract_new') {
       cardClass = 'type-contract';
-      badgeHtml = `<span class="badge" style="background:rgba(139,92,246,0.15);color:#8b5cf6;">📝 عقد تقسيط جديد (${e.actorLabel || 'الإدارة'})</span>`;
+      badgeHtml = `<span class="badge" style="background:rgba(139,92,246,0.15);color:#8b5cf6;">📝 عقد تقسيط جديد (${escapeHtml(eActorTxt)})</span>`;
       amtClass = 'neutral';
-    } else if (e.type === 'return_exchange') {
+    } else if (eTypeStr === 'return_exchange' || eTypeStr === 'return' || eTypeStr.includes('مرتجع') || eTitleStr.includes('مرتجع') || eTitleStr.startsWith('إرجاع ')) {
       cardClass = 'type-return';
-      badgeHtml = `<span class="badge badge-late">↩️ مرتجع / استبدال (${e.actorLabel || 'الإدارة'})</span>`;
+      const retLabel = eTypeStr === 'return_exchange' ? 'مرتجع / استبدال' : 'مرتجع للمخزن';
+      badgeHtml = `<span class="badge badge-late">↩️ ${retLabel} (${escapeHtml(eActorTxt)})</span>`;
       amtClass = 'warn';
-    } else if (e.type === 'advance') {
-      cardClass = 'type-return';
-      badgeHtml = `<span class="badge badge-late">💰 سُلفة / عهدة</span>`;
-      amtClass = 'warn';
-    } else if (e.type === 'contract_edit') {
+    } else if (eTypeStr === 'price_adjust' || eTypeStr.includes('تعديل أسعار') || eTitleStr.includes('تعديل أسعار')) {
       cardClass = 'type-contract';
-      badgeHtml = `<span class="badge badge-info">✏️ تعديل بيانات</span>`;
+      badgeHtml = `<span class="badge badge-info">📈 تعديل أسعار (${escapeHtml(eActorTxt)})</span>`;
       amtClass = 'neutral';
-    } else if (e.type === 'payment') {
+    } else if (eTypeStr === 'product_add' || eTypeStr.includes('إضافة بضاعة') || eTitleStr.includes('إضافة بضاعة')) {
+      cardClass = 'type-store';
+      badgeHtml = `<span class="badge badge-ok">📦 إضافة بضاعة (${escapeHtml(eActorTxt)})</span>`;
+      amtClass = 'neutral';
+    } else if (eTypeStr === 'whatsapp_warning') {
+      cardClass = 'type-store';
+      badgeHtml = `<span class="badge" style="background:rgba(34,197,94,0.14);color:var(--accent);">💬 تحذير واتساب (${escapeHtml(eActorTxt)})</span>`;
+      amtClass = 'neutral';
+    } else if (eTypeStr === 'expense') {
+      cardClass = 'type-return';
+      const expLbl = eTitleStr.includes('شريك') ? 'تسوية شريك' : 'مصروف / تسوية';
+      badgeHtml = `<span class="badge" style="background:rgba(245,158,11,0.16);color:var(--warning);">💸 ${expLbl} (${escapeHtml(eActorTxt)})</span>`;
+      amtClass = 'warn';
+    } else if (eTypeStr === 'advance') {
+      if (eTitleStr.includes('تحت المراجعة')) {
+        cardClass = 'type-contract';
+        badgeHtml = `<span class="badge" style="background:rgba(245,158,11,0.16);color:var(--warning);">🔄 بيع تحت المراجعة (${escapeHtml(eActorTxt)})</span>`;
+      } else {
+        cardClass = 'type-return';
+        badgeHtml = `<span class="badge badge-late">💰 سُلفة / عهدة (${escapeHtml(eActorTxt)})</span>`;
+      }
+      amtClass = 'warn';
+    } else if (eTypeStr === 'contract_edit') {
+      cardClass = 'type-contract';
+      const editLbl = eTitleStr.includes('حذف دفعة') ? 'حذف دفعة' : (eTitleStr.includes('تعديل دفعة') ? 'تعديل دفعة' : 'تعديل بيانات');
+      badgeHtml = `<span class="badge badge-info">✏️ ${editLbl} (${escapeHtml(eActorTxt)})</span>`;
+      amtClass = 'neutral';
+    } else if (eTypeStr === 'payment' && eTitleStr.includes('بيع كروت إنترنت')) {
+      cardClass = 'type-store';
+      badgeHtml = `<span class="badge" style="background:rgba(14,165,233,0.16);color:#38bdf8;">📶 بيع كروت نت (${escapeHtml(eActorTxt)})</span>`;
+      amtClass = '';
+    } else if (eTypeStr === 'payment') {
       if (isExternalScoped) {
         if (isMine) {
           cardClass = 'type-my';
           badgeHtml = `<span class="badge badge-ok">🛵 تحصيلي الشخصي</span>`;
         } else {
           cardClass = 'type-store';
-          badgeHtml = `<span class="badge badge-info">🏪 دُفع في المحل (${e.actorLabel || 'الإدارة'})</span>`;
+          badgeHtml = `<span class="badge badge-info">🏪 دُفع في المحل (${escapeHtml(eActorTxt)})</span>`;
         }
       } else {
         cardClass = isMine ? 'type-my' : 'type-store';
