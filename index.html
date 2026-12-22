@@ -3693,6 +3693,14 @@
               </div>
             </div>
 
+            <div id="bcSplitModeRow" class="hidden" style="margin-bottom:10px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);border-radius:10px;padding:8px 10px;">
+              <label for="bcSplitModeSelect" style="margin-bottom:4px;font-size:12px;font-weight:800;color:var(--accent);">✂️ طريقة توزيع الملصق المقسوم (لتقليل الهدر):</label>
+              <select id="bcSplitModeSelect" onchange="saveAndRefreshBcConfig()" style="margin-bottom:0;">
+                <option value="pair">ملصقان مختلفان بالورقة (تتابع بدون هدر — موصى به)</option>
+                <option value="duplicate">نسختان متطابقتان لنفس السيريال بالورقة</option>
+              </select>
+            </div>
+
             <div class="row-3">
               <div>
                 <label>ارتفاع الباركود (px)</label>
@@ -8395,7 +8403,15 @@
           const localMachines = state.settings.chargingMachines;
           const localMachineLogs = state.settings.chargingMachineLogs;
           const localEmps = state.settings.employees;
+          let localBarcodeCfg = state.settings.barcodePrintConfig || null;
+          try {
+            const rawBc = localStorage.getItem('ps_barcode_print_config');
+            if (rawBc) localBarcodeCfg = JSON.parse(rawBc);
+          } catch (e) {}
           state.settings = Object.assign(state.settings, pullData.settings);
+          if (localBarcodeCfg && typeof localBarcodeCfg === 'object') {
+            state.settings.barcodePrintConfig = Object.assign({}, state.settings.barcodePrintConfig || {}, localBarcodeCfg);
+          }
           if ((!Array.isArray(state.settings.internetCards) || state.settings.internetCards.length === 0) && Array.isArray(localCards) && localCards.length > 0) {
             state.settings.internetCards = localCards;
           }
@@ -15063,6 +15079,11 @@
 
   function getBarcodePrintConfig() {
     state.settings = state.settings || {};
+    let savedLocalBc = null;
+    try {
+      const rawBc = localStorage.getItem('ps_barcode_print_config');
+      if (rawBc) savedLocalBc = JSON.parse(rawBc);
+    } catch (e) {}
     state.settings.barcodePrintConfig = Object.assign({
       preset: '50x30',
       widthMm: 50,
@@ -15075,8 +15096,9 @@
       showName: true,
       showPrice: true,
       showSerial: true,
-      showNote: false
-    }, state.settings.barcodePrintConfig || {});
+      showNote: false,
+      splitMode: 'pair'
+    }, state.settings.barcodePrintConfig || {}, savedLocalBc || {});
     return state.settings.barcodePrintConfig;
   }
 
@@ -15096,6 +15118,9 @@
     if (document.getElementById('bcShowNote')) document.getElementById('bcShowNote').checked = !!cfg.showNote;
     const customRow = document.getElementById('bcCustomSizeRow');
     if (customRow) customRow.classList.toggle('hidden', cfg.preset !== 'custom');
+    const splitRow = document.getElementById('bcSplitModeRow');
+    if (splitRow) splitRow.classList.toggle('hidden', !String(cfg.preset || '').startsWith('split_2x_'));
+    if (document.getElementById('bcSplitModeSelect')) document.getElementById('bcSplitModeSelect').value = cfg.splitMode || 'pair';
   }
 
   function onBcPresetSizeChange() {
@@ -15116,6 +15141,8 @@
     }
     const customRow = document.getElementById('bcCustomSizeRow');
     if (customRow) customRow.classList.toggle('hidden', preset !== 'custom');
+    const splitRow = document.getElementById('bcSplitModeRow');
+    if (splitRow) splitRow.classList.toggle('hidden', !String(preset || '').startsWith('split_2x_'));
     saveAndRefreshBcConfig();
   }
 
@@ -15133,7 +15160,9 @@
     cfg.showPrice = !!document.getElementById('bcShowPrice').checked;
     cfg.showSerial = !!document.getElementById('bcShowSerial').checked;
     cfg.showNote = !!document.getElementById('bcShowNote').checked;
-    persistLocal(false);
+    if (document.getElementById('bcSplitModeSelect')) cfg.splitMode = document.getElementById('bcSplitModeSelect').value || 'pair';
+    try { localStorage.setItem('ps_barcode_print_config', JSON.stringify(cfg)); } catch (e) {}
+    persistLocal(true);
     renderBarcodePreview();
   }
 
@@ -15360,25 +15389,7 @@
 
     const isSplitPreset = String(cfg.preset || '').startsWith('split_2x_');
     if (isSplitPreset) {
-      const halfStyle = forPrint
-        ? `width:${wMm}mm;height:${hMm}mm;padding:1mm;display:grid;grid-template-columns:1fr 1fr;gap:1mm;align-items:stretch;box-sizing:border-box;`
-        : `width:${Math.round(wMm * 3.78)}px;min-height:${Math.round(hMm * 3.78)}px;padding:4px;display:grid;grid-template-columns:1fr 1fr;gap:4px;box-sizing:border-box;`;
-      const miniSvg = buildCode128SvgMarkup(product.serial || 'PS-000', Math.max(18, Math.round((cfg.barHeight || 34) * 0.72)), Math.max(1, (cfg.barWidth || 1.6) * 0.65));
-      const miniFs = Math.max(6, fs - 2);
-      const halfInner = `
-        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;text-align:center;">
-          ${cfg.showName ? `<div style="font-size:${miniFs}px;font-weight:800;line-height:1.1;max-height:2.2em;overflow:hidden;">${product.name || ''}</div>` : ''}
-          ${miniSvg}
-          ${cfg.showSerial ? `<div style="font-family:monospace;font-weight:700;font-size:${Math.max(5.5, miniFs - 1)}px;line-height:1.05;">${product.serial || ''}</div>` : ''}
-          ${cfg.showPrice ? `<div style="font-size:${miniFs}px;font-weight:900;">${(Number(product.price) || 0).toLocaleString()} ج.م</div>` : ''}
-        </div>
-      `;
-      return `
-        <div class="bc-label-card" style="${halfStyle}${breakStyle}">
-          ${halfInner}
-          <div style="border-right:0.3mm dashed #94a3b8;padding-right:1mm;display:flex;flex-direction:column;align-items:center;justify-content:center;">${halfInner}</div>
-        </div>
-      `;
+      return buildSplitPairLabelHtml(product, product, cfg, forPrint);
     }
     return `
       <div class="bc-label-card" style="${sizeStyle}${breakStyle}">
@@ -15390,6 +15401,38 @@
           ${cfg.showPrice ? `<span>${(Number(product.price) || 0).toLocaleString()} ج.م</span>` : ''}
           ${(cfg.showNote && product.note) ? `<span style="font-weight:600;font-size:${Math.max(7, fs - 2)}px;">${product.note}</span>` : ''}
         </div>
+      </div>
+    `;
+  }
+
+  function buildSplitHalfInnerHtml(product, cfg) {
+    if (!product) return '<div style="opacity:0;"></div>';
+    const fs = cfg.fontSize || 10;
+    const miniFs = Math.max(6, fs - 2);
+    const miniSvg = buildCode128SvgMarkup(product.serial || 'PS-000', Math.max(18, Math.round((cfg.barHeight || 34) * 0.72)), Math.max(1, (cfg.barWidth || 1.6) * 0.65));
+    return `
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;text-align:center;">
+        ${cfg.showName ? `<div style="font-size:${miniFs}px;font-weight:800;line-height:1.1;max-height:2.2em;overflow:hidden;">${product.name || ''}</div>` : ''}
+        ${miniSvg}
+        ${cfg.showSerial ? `<div style="font-family:monospace;font-weight:700;font-size:${Math.max(5.5, miniFs - 1)}px;line-height:1.05;">${product.serial || ''}</div>` : ''}
+        ${cfg.showPrice ? `<div style="font-size:${miniFs}px;font-weight:900;">${(Number(product.price) || 0).toLocaleString()} ج.م</div>` : ''}
+      </div>
+    `;
+  }
+
+  function buildSplitPairLabelHtml(firstProduct, secondProduct, cfg, forPrint = false) {
+    const wMm = cfg.widthMm || 38;
+    const hMm = cfg.heightMm || 25;
+    const halfStyle = forPrint
+      ? `width:${wMm}mm;height:${hMm}mm;padding:1mm;display:grid;grid-template-columns:1fr 1fr;gap:1mm;align-items:stretch;box-sizing:border-box;`
+      : `width:${Math.round(wMm * 3.78)}px;min-height:${Math.round(hMm * 3.78)}px;padding:4px;display:grid;grid-template-columns:1fr 1fr;gap:4px;box-sizing:border-box;`;
+    const breakStyle = (forPrint && cfg.preset !== 'a4_3x8') ? 'page-break-after:always;break-after:page;' : '';
+    const firstHtml = buildSplitHalfInnerHtml(firstProduct, cfg);
+    const secondHtml = buildSplitHalfInnerHtml(secondProduct, cfg);
+    return `
+      <div class="bc-label-card" style="${halfStyle}${breakStyle}">
+        ${firstHtml}
+        <div style="border-right:0.3mm dashed #94a3b8;padding-right:1mm;display:flex;flex-direction:column;align-items:center;justify-content:center;">${secondHtml}</div>
       </div>
     `;
   }
@@ -15415,16 +15458,37 @@
     if (dimBadge) dimBadge.textContent = cfg.preset === 'a4_3x8' ? 'A4 (شبكة 3 أعمدة)' : `${cfg.widthMm} × ${cfg.heightMm} مم`;
 
     const queue = getSelectedBarcodeQueue();
-    if (countBadge) countBadge.textContent = `${queue.length} ملصق للطباعة`;
+    const isSplitPreset = String(cfg.preset || '').startsWith('split_2x_');
+    const isSplitPair = isSplitPreset && (cfg.splitMode || 'pair') === 'pair';
+    const physicalSheets = isSplitPair ? Math.ceil(queue.length / 2) : queue.length;
+    if (countBadge) {
+      if (isSplitPair) {
+        countBadge.textContent = `${queue.length} ملصق (${physicalSheets} ورقات مقسومة بدون هدر)`;
+      } else if (isSplitPreset) {
+        countBadge.textContent = `${queue.length} ورقة مقسومة (${queue.length * 2} ملصق مكرر)`;
+      } else {
+        countBadge.textContent = `${queue.length} ملصق للطباعة`;
+      }
+    }
 
     if (queue.length === 0) {
       grid.innerHTML = `<div style="color:var(--muted);font-size:12.5px;padding:18px;">حدد منتجاً واحداً على الأقل من القائمة لعرض معاينة الباركود.</div>`;
       return;
     }
 
-    const previewSlice = queue.slice(0, 40);
-    grid.innerHTML = previewSlice.map(p => buildSingleLabelHtml(p, cfg, false)).join('') +
-      (queue.length > 40 ? `<div style="width:100%;text-align:center;font-size:11.5px;color:var(--muted);padding-top:6px;">+ ${queue.length - 40} ملصق إضافي سيطبع تلقائياً</div>` : '');
+    if (isSplitPair) {
+      const previewPairs = [];
+      const limit = Math.min(queue.length, 80);
+      for (let i = 0; i < limit; i += 2) {
+        previewPairs.push(buildSplitPairLabelHtml(queue[i], queue[i + 1] || null, cfg, false));
+      }
+      grid.innerHTML = previewPairs.join('') +
+        (queue.length > 80 ? `<div style="width:100%;text-align:center;font-size:11.5px;color:var(--muted);padding-top:6px;">+ ${queue.length - 80} ملصق إضافي سيطبع تلقائياً</div>` : '');
+    } else {
+      const previewSlice = queue.slice(0, 40);
+      grid.innerHTML = previewSlice.map(p => buildSingleLabelHtml(p, cfg, false)).join('') +
+        (queue.length > 40 ? `<div style="width:100%;text-align:center;font-size:11.5px;color:var(--muted);padding-top:6px;">+ ${queue.length - 40} ملصق إضافي سيطبع تلقائياً</div>` : '');
+    }
   }
 
   function printBarcodeLabels() {
@@ -15439,6 +15503,13 @@
     if (cfg.preset === 'a4_3x8') {
       pageStyleEl.textContent = `@page { size: A4 portrait; margin: 6mm; }`;
       rootEl.innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;direction:rtl;">${queue.map(p => buildSingleLabelHtml(p, cfg, true)).join('')}</div>`;
+    } else if (String(cfg.preset || '').startsWith('split_2x_') && (cfg.splitMode || 'pair') === 'pair') {
+      pageStyleEl.textContent = `@page { size: ${cfg.widthMm}mm ${cfg.heightMm}mm; margin: 0; }`;
+      const pairsHtml = [];
+      for (let i = 0; i < queue.length; i += 2) {
+        pairsHtml.push(buildSplitPairLabelHtml(queue[i], queue[i + 1] || null, cfg, true));
+      }
+      rootEl.innerHTML = pairsHtml.join('');
     } else {
       pageStyleEl.textContent = `@page { size: ${cfg.widthMm}mm ${cfg.heightMm}mm; margin: 0; }`;
       rootEl.innerHTML = queue.map(p => buildSingleLabelHtml(p, cfg, true)).join('');
