@@ -1617,6 +1617,11 @@
       <button type="button" class="btn btn-warning btn-sm" onclick="lookupBarcodeForReturn(document.getElementById('brScanInput').value)" style="padding:10px 12px;white-space:nowrap;">🔍 فحص</button>
     </div>
 
+    <div style="margin-bottom:10px;position:relative;">
+      <input type="text" id="brNameSearchInput" autocomplete="off" placeholder="🔎 أو اكتب اسم المنتج / اسم العميل للبحث عن القطعة المباعة وإرجاعها..." oninput="renderBrNameSearchResults()" style="margin-bottom:0;width:100%;font-size:13px;padding:9px 11px;" />
+      <div id="brNameSearchResults" class="hidden" style="margin-top:5px;max-height:210px;overflow-y:auto;background:var(--card);border:1.5px solid var(--warning);border-radius:10px;padding:6px;scrollbar-width:thin;"></div>
+    </div>
+
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin-bottom:12px;">
       <label style="display:flex;align-items:center;gap:8px;margin:0;cursor:pointer;font-size:12.5px;font-weight:700;">
         <input type="checkbox" id="brAutoReturnToggle" style="width:17px;height:17px;margin:0;" />
@@ -10209,6 +10214,10 @@
     const rsn = document.getElementById('brReasonInput');
     if (inp) inp.value = '';
     if (rsn) rsn.value = '';
+    const bns = document.getElementById('brNameSearchInput');
+    const bnr = document.getElementById('brNameSearchResults');
+    if (bns) bns.value = '';
+    if (bnr) { bnr.classList.add('hidden'); bnr.innerHTML = ''; }
     const prev = document.getElementById('brPreviewBox');
     if (prev) prev.innerHTML = `<div style="padding:20px;text-align:center;color:var(--muted);border:1px dashed var(--border);border-radius:12px;font-size:12.5px;">في انتظار مسح باركود / سيريال القطعة…</div>`;
     renderBrSessionLog();
@@ -10251,13 +10260,145 @@
     return status || '';
   }
 
+  const AR_TO_EN_KEYMAP = {
+    'ض':'q','ص':'w','ث':'e','ق':'r','ف':'t','غ':'y','ع':'u','ه':'i','خ':'o','ح':'p',
+    'ش':'a','س':'s','ي':'d','ب':'f','ل':'g','ا':'h','ت':'j','ن':'k','م':'l',
+    'ئ':'z','ء':'x','ؤ':'c','ر':'v','ى':'n','ة':'m','و':',','ز':'.','ظ':'/',
+    'أ':'h','إ':'y','آ':'n','ذ':'`'
+  };
+
+  function normalizeScannedCode(raw) {
+    if (!raw) return '';
+    let s = String(raw)
+      .replace(/[\u200B-\u200D\uFEFF\r\n\t]/g, '')
+      .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+      .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+      .replace(/[–—−]/g, '-')
+      .trim()
+      .toLowerCase();
+    // If scanner emitted Arabic keyboard letters for an ASCII barcode (e.g. "حس-352302-1")
+    if (/^[ا-يأإآةىؤئءضصثقفغعهخحشسيبلاتنمكطذ]+[-_\s0-9]/.test(s) && /\d/.test(s)) {
+      s = s.split('').map(ch => AR_TO_EN_KEYMAP[ch] || ch).join('');
+    }
+    return s;
+  }
+
+  function compactSerialKey(s) {
+    return normalizeScannedCode(s).replace(/[-_\s/\\]/g, '');
+  }
+
+  function findProductBySmartScan(rawInput, preferStatus = null) {
+    const rawTrim = String(rawInput || '').trim();
+    if (!rawTrim) return null;
+    const norm = normalizeScannedCode(rawTrim);
+    const compact = compactSerialKey(rawTrim);
+    const list = state.products || [];
+    const pickBest = (matches) => {
+      if (!matches || matches.length === 0) return null;
+      if (preferStatus === 'not_available') {
+        const nonAvail = matches.find(p => p.status && p.status !== 'available');
+        if (nonAvail) return nonAvail;
+      } else if (preferStatus) {
+        const pref = matches.find(p => p.status === preferStatus);
+        if (pref) return pref;
+      }
+      return matches[0];
+    };
+
+    // Pass 1: exact normalized serial match
+    let m = list.filter(p => normalizeScannedCode(p.serial) === norm);
+    if (m.length) return pickBest(m);
+
+    // Pass 2: compact match (ignores dashes/spaces/underscores/slashes)
+    if (compact.length >= 2) {
+      m = list.filter(p => compactSerialKey(p.serial) === compact);
+      if (m.length) return pickBest(m);
+    }
+
+    // Pass 3: exact product id match
+    m = list.filter(p => String(p.id || '').trim().toLowerCase() === rawTrim.toLowerCase());
+    if (m.length) return pickBest(m);
+
+    // Pass 4: partial serial match (e.g. scanned base prefix without -1)
+    if (compact.length >= 3) {
+      m = list.filter(p => compactSerialKey(p.serial).includes(compact));
+      if (m.length) return pickBest(m);
+    }
+
+    // Pass 5: fallback name match (so typing a product name in scan box also works!)
+    const rawLow = rawTrim.toLowerCase();
+    m = list.filter(p => String(p.name || '').trim().toLowerCase() === rawLow);
+    if (m.length) return pickBest(m);
+    if (rawLow.length >= 2) {
+      m = list.filter(p => String(p.name || '').toLowerCase().includes(rawLow));
+      if (m.length) return pickBest(m);
+    }
+    return null;
+  }
+
+  function renderBrNameSearchResults() {
+    const inp = document.getElementById('brNameSearchInput');
+    const box = document.getElementById('brNameSearchResults');
+    if (!inp || !box) return;
+    const rawQ = (inp.value || '').trim();
+    const q = rawQ.toLowerCase();
+    if (q.length < 1) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+
+    const matched = (state.products || []).filter(p =>
+      `${p.name || ''} ${p.serial || ''} ${p.soldTo || ''}`.toLowerCase().includes(q)
+    );
+    // Prioritize non-available (sold / pending) items first!
+    matched.sort((a, b) => {
+      const aSold = a.status !== 'available' ? 0 : 1;
+      const bSold = b.status !== 'available' ? 0 : 1;
+      return aSold - bSold;
+    });
+
+    if (matched.length === 0) {
+      box.classList.remove('hidden');
+      box.innerHTML = `<div style="padding:10px;text-align:center;color:var(--muted);font-size:12px;">لا توجد منتجات مطابقة لـ "${escapeHtml(rawQ)}"</div>`;
+      return;
+    }
+
+    const top = matched.slice(0, 15);
+    box.classList.remove('hidden');
+    box.innerHTML = top.map(p => {
+      const safeSerial = String(p.serial || '').replace(/'/g, "\\'");
+      const isSold = p.status !== 'available';
+      return `
+        <div onclick="pickBrNameSearchItem('${safeSerial}')" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border);cursor:pointer;border-radius:7px;" onmouseover="this.style.background='rgba(245,158,11,0.12)'" onmouseout="this.style.background='transparent'">
+          <div style="min-width:0;">
+            <div style="font-weight:800;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.name || '')}</div>
+            <div style="font-size:10.5px;color:var(--muted);font-family:monospace;">${escapeHtml(p.serial || '')}${p.soldTo ? ` • ${escapeHtml(p.soldTo)}` : ''}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;white-space:nowrap;flex-shrink:0;">
+            <span class="badge ${isSold ? 'badge-warn' : 'badge-ok'}" style="font-size:10px;background:${isSold ? 'rgba(245,158,11,0.16)' : ''};color:${isSold ? 'var(--warning)' : ''};">${getBrStatusLabel(p.status)}</span>
+            ${isSold ? `<span class="btn btn-warning btn-sm" style="padding:3px 8px;font-size:11px;">↩️ اختيار</span>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function pickBrNameSearchItem(serial) {
+    const inp = document.getElementById('brNameSearchInput');
+    const box = document.getElementById('brNameSearchResults');
+    if (inp) inp.value = '';
+    if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+    lookupBarcodeForReturn(serial);
+  }
+
   function lookupBarcodeForReturn(rawSerial) {
     const serial = String(rawSerial || '').trim();
     const prev = document.getElementById('brPreviewBox');
     const inp = document.getElementById('brScanInput');
     if (!serial || !prev) return;
 
-    const p = (state.products || []).find(x => String(x.serial || '').trim().toLowerCase() === serial.toLowerCase());
+    const p = findProductBySmartScan(serial, 'not_available');
     if (!p) {
       prev.innerHTML = `
         <div style="padding:14px;border-radius:12px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.45);color:var(--danger);font-size:13px;font-weight:700;text-align:center;">
@@ -10994,7 +11135,7 @@
     if (inp) inp.value = '';
     if (!serial) return;
 
-    const item = (state.products || []).find(p => String(p.serial || '').toLowerCase() === serial.toLowerCase());
+    const item = findProductBySmartScan(serial, 'available');
     if (!item) {
       return showToast(`❌ السيريال (${serial}) غير موجود في المخزن — أضفه أولاً في قسم المنتجات`);
     }
@@ -11197,7 +11338,7 @@
     if (inp) inp.value = '';
     if (!serial) return;
 
-    const item = (state.products || []).find(p => String(p.serial || '').toLowerCase() === serial.toLowerCase());
+    const item = findProductBySmartScan(serial, 'available');
     if (!item) return showToast(`❌ السيريال (${serial}) غير مسجل في المخزن`);
     if (item.status !== 'available') return showToast(`⚠️ هذا المنتج مباع مسبقاً`);
 
@@ -12523,7 +12664,7 @@
     if (inp) inp.value = '';
     if (!serial) return;
 
-    const item = (state.products || []).find(p => String(p.serial || '').toLowerCase() === serial.toLowerCase());
+    const item = findProductBySmartScan(serial, 'available');
     if (!item) return showToast(`❌ السيريال (${serial}) غير مسجل في المخزن`);
     if (item.status !== 'available') return showToast(`⚠️ هذا المنتج مباع مسبقاً`);
     if (retExState.replacementItems.some(x => x.stockId === item.id)) {
