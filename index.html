@@ -4095,7 +4095,7 @@
     <button type="button" class="nav-item perm-quick-return" id="navQuickReturnBtn" onclick="openBarcodeReturnModal()" style="border:1px dashed rgba(245,158,11,0.55);">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-refresh"></use></svg></span><span class="nav-label-txt">استرجاع سريع</span>
     </button>
-    <button type="button" class="nav-item" id="navTransactionsLogBtn" onclick="openMyTransactionsLogModal()" style="border:1px dashed rgba(56,189,248,0.55);">
+    <button type="button" class="nav-item perm-staff-tx-log" id="navTransactionsLogBtn" onclick="openMyTransactionsLogModal()" style="border:1px dashed rgba(56,189,248,0.55);">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-journal"></use></svg></span><span class="nav-label-txt">سجل المعاملات</span>
     </button>
     <button class="nav-item perm-clients-tab active" data-tab="contracts" onclick="switchTab('contracts', this)">
@@ -5029,6 +5029,7 @@
       el.classList.toggle('hidden', !canPartner);
     });
     document.getElementById('externalNoticeBanner').classList.toggle('hidden', !isExternalRole(state.role));
+    document.querySelectorAll('.perm-staff-tx-log').forEach(el => el.classList.toggle('hidden', state.role === 'admin'));
     document.querySelectorAll('.perm-quick-return').forEach(el => el.classList.toggle('hidden', isExternalRole(state.role)));
 
     document.querySelectorAll('.perm-cards-tab').forEach(el => {
@@ -8405,6 +8406,7 @@
           document.querySelectorAll('.perm-cash-sale').forEach(el => el.classList.toggle('hidden', !canCashSale));
           document.querySelectorAll('.perm-collect-tab').forEach(el => el.classList.toggle('hidden', !canCollect));
           document.querySelectorAll('.perm-products-tab').forEach(el => el.classList.toggle('hidden', !canProducts));
+          document.querySelectorAll('.perm-staff-tx-log').forEach(el => el.classList.toggle('hidden', isAdmin));
           document.querySelectorAll('.perm-quick-return').forEach(el => el.classList.toggle('hidden', isExternalRole(state.role)));
           document.querySelectorAll('.perm-partner-tab').forEach(el => el.classList.toggle('hidden', !canPartner));
           document.querySelectorAll('.perm-cards-tab').forEach(el => el.classList.toggle('hidden', !canCards));
@@ -10721,6 +10723,9 @@
   let txLogPeriod = 'today';
 
   function openMyTransactionsLogModal() {
+    if (state.role === 'admin') {
+      return showToast('ℹ️ يمكنك متابعة جميع الحركات من قسم دفتر اليومية');
+    }
     const m = document.getElementById('myTransactionsLogModal');
     if (!m) return;
     txLogPeriod = 'today';
