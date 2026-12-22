@@ -1579,6 +1579,53 @@
   </div>
 </div>
 
+<!-- My Transactions Log Modal (سجل المعاملات لجميع الموظفين) -->
+<div id="myTransactionsLogModal" class="modal-overlay hidden" style="z-index:10645;" onclick="if(event.target===this) closeMyTransactionsLogModal()">
+  <div class="modal-card" style="max-width:740px;width:95%;border:1.5px solid #38bdf8;">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;gap:8px;flex-wrap:wrap;">
+      <div>
+        <h3 style="margin:0;font-size:17px;font-weight:800;">📋 سجل المعاملات</h3>
+        <div id="txLogSubtitle" style="font-size:11.5px;color:var(--muted);margin-top:2px;">تابع جميع المعاملات التي قمت بها اليوم أو خلال الشهور الماضية</div>
+      </div>
+      <button type="button" class="icon-btn" onclick="closeMyTransactionsLogModal()">✕</button>
+    </div>
+
+    <div class="filter-pills" style="margin-bottom:10px;flex-wrap:wrap;">
+      <button type="button" class="pill active" data-tx-period="today" onclick="setTxLogPeriod('today', this)">اليوم</button>
+      <button type="button" class="pill" data-tx-period="week" onclick="setTxLogPeriod('week', this)">آخر 7 أيام</button>
+      <button type="button" class="pill" data-tx-period="month" onclick="setTxLogPeriod('month', this)">هذا الشهر</button>
+      <button type="button" class="pill" data-tx-period="prev_month" onclick="setTxLogPeriod('prev_month', this)">الشهر الماضي</button>
+      <button type="button" class="pill" data-tx-period="all" onclick="setTxLogPeriod('all', this)">الكل</button>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+      <input type="text" id="txLogSearchInput" placeholder="🔍 بحث باسم العميل أو العملية أو المنتج..." oninput="renderMyTransactionsLog()" style="margin-bottom:0;flex:1;min-width:170px;" />
+      <input type="date" id="txLogExactDate" onchange="if(this.value){ setTxLogExactDate(); } else { renderMyTransactionsLog(); }" title="اختر يوماً محدداً" style="margin-bottom:0;width:auto;min-width:148px;padding:7px 9px;" />
+      <select id="txLogScopeSelect" class="admin-only" onchange="renderMyTransactionsLog()" style="margin-bottom:0;width:auto;min-width:145px;padding:7px 9px;">
+        <option value="all">👥 جميع الموظفين</option>
+        <option value="mine">👤 معاملاتي فقط</option>
+      </select>
+    </div>
+
+    <div class="stat-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px;">
+      <div class="stat-box" style="background:var(--bg);padding:10px;">
+        <div class="val" id="txStatCount" style="color:#38bdf8;font-size:20px;">0</div>
+        <div class="lbl">عدد المعاملات</div>
+      </div>
+      <div class="stat-box" style="background:var(--bg);padding:10px;">
+        <div class="val" id="txStatTotal" style="color:var(--accent);font-size:20px;">0</div>
+        <div class="lbl">إجمالي المبالغ (ج.م)</div>
+      </div>
+      <div class="stat-box" style="background:var(--bg);padding:10px;">
+        <div class="val" id="txStatActiveDays" style="color:var(--warning);font-size:20px;">0</div>
+        <div class="lbl">أيام بها حركة</div>
+      </div>
+    </div>
+
+    <div id="txLogListWrap" style="max-height:50vh;overflow-y:auto;scrollbar-width:thin;padding-left:2px;"></div>
+  </div>
+</div>
+
 <!-- Quick Product Lookup Modal (للمدير والموظفين - عرض سري وآمن أمام العميل) -->
 <div id="quickProductLookupModal" class="modal-overlay hidden" style="z-index:10640;" onclick="if(event.target===this) closeQuickProductLookupModal()">
   <div class="modal-card" style="max-width:560px;width:95%;border:1px solid rgba(34,197,94,0.45);box-shadow:0 24px 60px rgba(0,0,0,0.45);">
@@ -4048,6 +4095,9 @@
     <button type="button" class="nav-item perm-quick-return" id="navQuickReturnBtn" onclick="openBarcodeReturnModal()" style="border:1px dashed rgba(245,158,11,0.55);">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-refresh"></use></svg></span><span class="nav-label-txt">استرجاع سريع</span>
     </button>
+    <button type="button" class="nav-item" id="navTransactionsLogBtn" onclick="openMyTransactionsLogModal()" style="border:1px dashed rgba(56,189,248,0.55);">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-journal"></use></svg></span><span class="nav-label-txt">سجل المعاملات</span>
+    </button>
     <button class="nav-item perm-clients-tab active" data-tab="contracts" onclick="switchTab('contracts', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-users"></use></svg></span><span class="nav-label-txt">العملاء</span>
     </button>
@@ -4280,7 +4330,7 @@
 
   function logActivity(type, title, details, amount = 0, clientName = '', contractId = '') {
     const now = new Date();
-    const dateIso = now.toISOString().split('T')[0];
+    const dateIso = (typeof getLocalTodayIso === 'function') ? getLocalTodayIso() : now.toISOString().split('T')[0];
     const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true });
     state.activityLog = state.activityLog || [];
     state.activityLog.unshift({
@@ -10666,6 +10716,137 @@
         </div>
       `;
     }).join('');
+  }
+
+  let txLogPeriod = 'today';
+
+  function openMyTransactionsLogModal() {
+    const m = document.getElementById('myTransactionsLogModal');
+    if (!m) return;
+    txLogPeriod = 'today';
+    const srch = document.getElementById('txLogSearchInput');
+    const exactD = document.getElementById('txLogExactDate');
+    const scopeSel = document.getElementById('txLogScopeSelect');
+    if (srch) srch.value = '';
+    if (exactD) exactD.value = '';
+    if (scopeSel) {
+      scopeSel.value = state.role === 'admin' ? 'all' : 'mine';
+    }
+    m.querySelectorAll('[data-tx-period]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.txPeriod === 'today');
+    });
+    const sub = document.getElementById('txLogSubtitle');
+    if (sub) {
+      sub.textContent = state.role === 'admin'
+        ? 'متابعة شاملة لجميع معاملات المتجر والموظفين اليوم وخلال الشهور الماضية'
+        : 'عرض معاملاتك الشخصية فقط خلال اليوم أو الشهور الماضية';
+    }
+    renderMyTransactionsLog();
+    m.classList.remove('hidden');
+  }
+
+  function closeMyTransactionsLogModal() {
+    const m = document.getElementById('myTransactionsLogModal');
+    if (m) m.classList.add('hidden');
+  }
+
+  function setTxLogPeriod(period, btnEl) {
+    txLogPeriod = period;
+    const exactD = document.getElementById('txLogExactDate');
+    if (exactD) exactD.value = '';
+    const m = document.getElementById('myTransactionsLogModal');
+    if (m) {
+      m.querySelectorAll('[data-tx-period]').forEach(b => b.classList.remove('active'));
+    }
+    if (btnEl) btnEl.classList.add('active');
+    renderMyTransactionsLog();
+  }
+
+  function setTxLogExactDate() {
+    txLogPeriod = 'exact';
+    const m = document.getElementById('myTransactionsLogModal');
+    if (m) {
+      m.querySelectorAll('[data-tx-period]').forEach(b => b.classList.remove('active'));
+    }
+    renderMyTransactionsLog();
+  }
+
+  function renderMyTransactionsLog() {
+    const wrap = document.getElementById('txLogListWrap');
+    if (!wrap) return;
+    const isAdmin = state.role === 'admin';
+    const scopeSel = document.getElementById('txLogScopeSelect');
+    const showAllActors = isAdmin && (!scopeSel || scopeSel.value === 'all');
+    const q = ((document.getElementById('txLogSearchInput') && document.getElementById('txLogSearchInput').value) || '').trim().toLowerCase();
+    const exactDate = ((document.getElementById('txLogExactDate') && document.getElementById('txLogExactDate').value) || '').trim();
+
+    const now = new Date();
+    const todayIso = typeof getLocalTodayIso === 'function' ? getLocalTodayIso() : now.toISOString().split('T')[0];
+    const weekAgo = new Date(now);
+    weekAgo.setDate(now.getDate() - 6);
+    const weekAgoIso = `${weekAgo.getFullYear()}-${String(weekAgo.getMonth() + 1).padStart(2, '0')}-${String(weekAgo.getDate()).padStart(2, '0')}`;
+    const thisMonthPrefix = todayIso.slice(0, 7);
+    const prevMDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const prevMonthPrefix = `${prevMDate.getFullYear()}-${String(prevMDate.getMonth() + 1).padStart(2, '0')}`;
+
+    const myActorLabel = typeof getActorArabicLabel === 'function' ? getActorArabicLabel(state.role || '') : '';
+    const allLogs = Array.isArray(state.activityLog) ? state.activityLog : [];
+
+    const filtered = allLogs.filter(l => {
+      if (!l) return false;
+      if (!showAllActors) {
+        const sameActor = (l.actor && state.role && l.actor === state.role);
+        const sameLabel = (myActorLabel && l.actorLabel && l.actorLabel === myActorLabel);
+        if (!sameActor && !sameLabel) return false;
+      }
+      const lDate = typeof normalizeDateToIso === 'function' ? normalizeDateToIso(l.date || l.timestamp || '') : String(l.date || '');
+      if (exactDate) {
+        if (lDate !== exactDate) return false;
+      } else if (txLogPeriod === 'today') {
+        if (lDate !== todayIso) return false;
+      } else if (txLogPeriod === 'week') {
+        if (!lDate || lDate < weekAgoIso || lDate > todayIso) return false;
+      } else if (txLogPeriod === 'month') {
+        if (!lDate.startsWith(thisMonthPrefix)) return false;
+      } else if (txLogPeriod === 'prev_month') {
+        if (!lDate.startsWith(prevMonthPrefix)) return false;
+      }
+      if (q) {
+        const hay = `${l.title || ''} ${l.details || ''} ${l.clientName || ''} ${l.actorLabel || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const totalAmt = filtered.reduce((s, l) => s + (Number(l.amount) || 0), 0);
+    const activeDaysSet = new Set(filtered.map(l => typeof normalizeDateToIso === 'function' ? normalizeDateToIso(l.date || l.timestamp || '') : l.date).filter(Boolean));
+
+    if (document.getElementById('txStatCount')) document.getElementById('txStatCount').textContent = filtered.length.toLocaleString();
+    if (document.getElementById('txStatTotal')) document.getElementById('txStatTotal').textContent = Math.round(totalAmt).toLocaleString();
+    if (document.getElementById('txStatActiveDays')) document.getElementById('txStatActiveDays').textContent = activeDaysSet.size.toLocaleString();
+
+    if (filtered.length === 0) {
+      wrap.innerHTML = `<div style="padding:28px 16px;text-align:center;color:var(--muted);border:1px dashed var(--border);border-radius:12px;font-size:13px;">لا توجد معاملات مسجلة في هذه الفترة.</div>`;
+      return;
+    }
+
+    wrap.innerHTML = filtered.slice(0, 250).map(l => {
+      const amt = Number(l.amount) || 0;
+      const dateDisp = typeof formatDateDMY === 'function' ? formatDateDMY(l.date || l.timestamp) : (l.date || '');
+      const actorTxt = (showAllActors && l.actorLabel) ? ` • ${escapeHtml(l.actorLabel)}` : '';
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:11px;margin-bottom:7px;font-size:12.5px;">
+          <div style="flex:1;min-width:0;">
+            <div style="font-weight:800;color:var(--text);">${escapeHtml(l.title || l.type || 'معاملة')}</div>
+            ${l.details ? `<div style="font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.45;">${escapeHtml(l.details)}</div>` : ''}
+            <div style="font-size:11px;color:var(--muted);margin-top:4px;">
+              📅 ${dateDisp}${l.time ? ` • ${escapeHtml(l.time)}` : ''}${l.clientName ? ` • 👤 ${escapeHtml(l.clientName)}` : ''}${actorTxt}
+            </div>
+          </div>
+          ${amt > 0 ? `<div style="font-weight:900;color:var(--accent);white-space:nowrap;font-size:13.5px;">${Math.round(amt).toLocaleString()} ج.م</div>` : ''}
+        </div>
+      `;
+    }).join('') + (filtered.length > 250 ? `<div style="text-align:center;color:var(--muted);font-size:11.5px;padding:8px;">يتم عرض أحدث 250 معاملة من إجمالي ${filtered.length.toLocaleString()}</div>` : '');
   }
 
   function openQuickProductLookupModal() {
