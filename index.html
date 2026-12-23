@@ -40,23 +40,41 @@
     .bc-label-store { font-weight: 800; line-height: 1.1; color: #000; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .bc-label-name { font-weight: 700; line-height: 1.15; color: #000; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .bc-label-meta { font-weight: 800; line-height: 1.15; color: #000; display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; width: 100%; }
-    .bc-label-svg { max-width: 100%; height: auto; display: block; margin: 1px auto; }
+    .bc-label-svg { max-width: 100%; height: auto; display: block; margin: 1px auto; shape-rendering: crispEdges; }
     @media print {
-      body.printing-barcodes > *:not(#barcodePrintRoot) { display: none !important; }
+      html.printing-barcodes,
       body.printing-barcodes {
+        height: auto !important;
+        min-height: 0 !important;
         margin: 0 !important;
         padding: 0 !important;
         background: #ffffff !important;
+        color: #000000 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
       }
+      body.printing-barcodes > *:not(#barcodePrintRoot) { display: none !important; }
       body.printing-barcodes #barcodePrintRoot {
         display: block !important;
         width: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
+        background: #ffffff !important;
       }
       body.printing-barcodes .bc-label-card {
         border: none !important;
         border-radius: 0 !important;
+        margin: 0 !important;
+        box-sizing: border-box !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      body.printing-barcodes .bc-label-svg,
+      body.printing-barcodes .bc-label-svg rect {
+        fill: #000000 !important;
+        shape-rendering: crispEdges !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
       }
     }
     .kpi-strip { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -1333,6 +1351,7 @@
         <button class="btn btn-whatsapp btn-sm" onclick="shareStatementImageWhatsApp()"><svg class="svg-ic"><use href="#ic-whatsapp"></use></svg><span>واتساب العميل + حفظ الصورة</span></button>
         <button class="btn btn-outline btn-sm" onclick="nativeShareStatementImage()"><svg class="svg-ic"><use href="#ic-share"></use></svg><span>مشاركة سريعة</span></button>
         <button class="btn btn-primary btn-sm" onclick="downloadStatementImage()"><svg class="svg-ic"><use href="#ic-download"></use></svg><span>حفظ كصورة</span></button>
+        <button class="btn btn-outline btn-sm" onclick="printThermalContractReceipt()" title="طباعة إيصال حراري 80مم على XP-80">🧾 إيصال 80مم</button>
         <button class="btn btn-outline btn-sm" onclick="printStatementSheet()"><svg class="svg-ic"><use href="#ic-print"></use></svg><span>طباعة / PDF</span></button>
         <button class="icon-btn" onclick="closeStatementModal()">✕</button>
       </div>
@@ -3656,105 +3675,238 @@
             <div id="bcProductsPickerList" style="max-height:300px;overflow-y:auto;"></div>
           </div>
 
-          <!-- Right: Printer & Label Settings -->
-          <div style="background:var(--bg);padding:12px;border-radius:12px;border:1px solid var(--border);">
-            <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;color:var(--accent);">2. إعدادات ماكينة الباركود والملصق:</div>
-            <div class="row-2">
-              <div>
-                <label>مقاس الملصق (Preset)</label>
-                <select id="bcPresetSize" onchange="onBcPresetSizeChange()">
-                  <option value="38x25">38 × 25 مم (ملصق حراري قياسي)</option>
-                  <option value="40x30">40 × 30 مم</option>
-                  <option value="50x25">50 × 25 مم</option>
-                  <option value="50x30" selected>50 × 30 مم</option>
-                  <option value="58x40">58 × 40 مم</option>
-                  <option value="60x40">60 × 40 مم</option>
-                  <option value="split_2x_38x25">مقسوم (ملصقان بالصف) — 38 × 25 مم</option>
-                  <option value="split_2x_50x25">مقسوم (ملصقان بالصف) — 50 × 25 مم</option>
-                  <option value="split_2x_30x20">مقسوم (ملصقان بالصف) — 30 × 20 مم</option>
-                  <option value="a4_3x8">ورق A4 (ملصقات متعددة)</option>
-                  <option value="custom">مقاس مخصص (مم)</option>
-                </select>
+          <!-- Right: Printer & Label Settings (Clean 3-Card Layout) -->
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <!-- Card A: Paper & Split Setup -->
+            <div style="background:var(--bg);padding:12px;border-radius:12px;border:1px solid var(--border);">
+              <div style="font-weight:800;font-size:13px;margin-bottom:10px;color:var(--accent);display:flex;align-items:center;gap:6px;">
+                <span>📐 1. نوع ومقاس الملصق</span>
               </div>
-              <div>
-                <label>اسم المحل على الملصق</label>
-                <input type="text" id="bcStoreTitleInput" value="Pure Store" oninput="saveAndRefreshBcConfig()" />
+              <div class="row-2" style="margin-bottom:8px;">
+                <div>
+                  <label style="font-size:11.5px;">مقاس الملصق (Preset)</label>
+                  <select id="bcPresetSize" onchange="onBcPresetSizeChange()" style="margin-bottom:0;">
+                    <option value="38x25">38 × 25 مم (قياسي)</option>
+                    <option value="40x30">40 × 30 مم</option>
+                    <option value="50x25">50 × 25 مم</option>
+                    <option value="50x30" selected>50 × 30 مم</option>
+                    <option value="58x40">58 × 40 مم</option>
+                    <option value="60x40">60 × 40 مم</option>
+                    <option value="split_2x_38x25">مقسوم — 38 × 25 مم (ملصقان)</option>
+                    <option value="split_2x_50x25">مقسوم — 50 × 25 مم (ملصقان)</option>
+                    <option value="split_2x_30x20">مقسوم — 30 × 20 مم (ملصقان)</option>
+                    <option value="a4_3x8">ورق A4 (ملصقات متعددة)</option>
+                    <option value="custom">مقاس مخصص (مم)</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="font-size:11.5px;">اسم المحل</label>
+                  <input type="text" id="bcStoreTitleInput" value="Pure Store" oninput="saveAndRefreshBcConfig()" style="margin-bottom:0;" />
+                </div>
+              </div>
+
+              <div id="bcCustomSizeRow" class="row-2 hidden" style="margin-bottom:8px;">
+                <div>
+                  <label style="font-size:11.5px;">العرض (مم)</label>
+                  <input type="number" id="bcWidthMm" value="50" min="15" max="210" oninput="saveAndRefreshBcConfig()" style="margin-bottom:0;" />
+                </div>
+                <div>
+                  <label style="font-size:11.5px;">الارتفاع (مم)</label>
+                  <input type="number" id="bcHeightMm" value="30" min="8" max="297" oninput="saveAndRefreshBcConfig()" style="margin-bottom:0;" />
+                </div>
+              </div>
+
+              <div id="bcSplitModeRow" class="hidden" style="margin-bottom:8px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.28);border-radius:10px;padding:9px 10px;">
+                <div class="row-2" style="margin-bottom:6px;">
+                  <div>
+                    <label for="bcSplitModeSelect" style="font-size:11px;font-weight:800;color:var(--accent);margin-bottom:3px;">✂️ التوزيع:</label>
+                    <select id="bcSplitModeSelect" onchange="saveAndRefreshBcConfig()" style="margin-bottom:0;font-size:11.5px;">
+                      <option value="pair">مختلفان (بدون هدر)</option>
+                      <option value="duplicate">مكرر نفس الكود</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="bcSplitDirectionSelect" style="font-size:11px;font-weight:800;color:var(--accent);margin-bottom:3px;">↕️ القسمة:</label>
+                    <select id="bcSplitDirectionSelect" onchange="saveAndRefreshBcConfig()" style="margin-bottom:0;font-size:11.5px;">
+                      <option value="rows">أفقياً (فوق + تحت)</option>
+                      <option value="cols">عمودياً (يمين + يسار)</option>
+                    </select>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" style="width:100%;font-size:11.5px;border-color:rgba(16,185,129,0.45);color:var(--accent);font-weight:800;" onclick="applyXp233bSplit38x25Preset()">
+                  ✨ ضبط تلقائي لـ XP-233B (38×25 مقسوم أفقي)
+                </button>
+              </div>
+
+              <div class="row-2">
+                <div>
+                  <label for="bcOrientationSelect" style="font-size:11.5px;">🔄 اتجاه الورقة</label>
+                  <select id="bcOrientationSelect" onchange="saveAndRefreshBcConfig()" style="margin-bottom:0;font-size:12px;">
+                    <option value="auto">مطابق للمقاس (38×25 بدون قلب)</option>
+                    <option value="landscape">أفقي (Landscape)</option>
+                    <option value="portrait">رأسي (Portrait)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="bcRotateContentSelect" style="font-size:11.5px;">↻ تدوير المحتوى</label>
+                  <select id="bcRotateContentSelect" onchange="saveAndRefreshBcConfig()" style="margin-bottom:0;font-size:12px;">
+                    <option value="0">بدون تدوير (0°)</option>
+                    <option value="90">تدوير 90° يمين</option>
+                    <option value="-90">تدوير 90° يسار</option>
+                    <option value="180">قلب 180°</option>
+                  </select>
+                </div>
               </div>
             </div>
 
-            <div id="bcCustomSizeRow" class="row-2 hidden">
-              <div>
-                <label>العرض (مم)</label>
-                <input type="number" id="bcWidthMm" value="50" min="20" max="210" oninput="saveAndRefreshBcConfig()" />
+            <!-- Card B: Content & Styling -->
+            <div style="background:var(--bg);padding:12px;border-radius:12px;border:1px solid var(--border);">
+              <div style="font-weight:800;font-size:13px;margin-bottom:10px;color:var(--primary);">🎨 2. شكل ومحتوى الملصق</div>
+              <div class="row-3" style="margin-bottom:10px;">
+                <div>
+                  <label style="font-size:11px;">ارتفاع الكود (px)</label>
+                  <input type="number" id="bcBarHeight" value="18" min="10" max="80" oninput="saveAndRefreshBcConfig()" style="margin-bottom:0;" />
+                </div>
+                <div>
+                  <label style="font-size:11px;">سُمك الخطوط</label>
+                  <input type="number" id="bcBarWidth" value="1.2" min="0.8" max="3" step="0.1" oninput="saveAndRefreshBcConfig()" style="margin-bottom:0;" />
+                </div>
+                <div>
+                  <label style="font-size:11px;">حجم النص (px)</label>
+                  <input type="number" id="bcFontSize" value="8" min="6" max="18" oninput="saveAndRefreshBcConfig()" style="margin-bottom:0;" />
+                </div>
               </div>
-              <div>
-                <label>الارتفاع (مم)</label>
-                <input type="number" id="bcHeightMm" value="30" min="15" max="297" oninput="saveAndRefreshBcConfig()" />
+
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+                <label style="display:inline-flex;align-items:center;gap:5px;margin:0;cursor:pointer;color:var(--text);font-size:11.5px;background:var(--card);border:1px solid var(--border);border-radius:999px;padding:4px 10px;">
+                  <input type="checkbox" id="bcShowStore" checked onchange="saveAndRefreshBcConfig()" style="width:14px;height:14px;margin:0;" />
+                  <span>اسم المحل</span>
+                </label>
+                <label style="display:inline-flex;align-items:center;gap:5px;margin:0;cursor:pointer;color:var(--text);font-size:11.5px;background:var(--card);border:1px solid var(--border);border-radius:999px;padding:4px 10px;">
+                  <input type="checkbox" id="bcShowName" checked onchange="saveAndRefreshBcConfig()" style="width:14px;height:14px;margin:0;" />
+                  <span>اسم المنتج</span>
+                </label>
+                <label style="display:inline-flex;align-items:center;gap:5px;margin:0;cursor:pointer;color:var(--text);font-size:11.5px;background:var(--card);border:1px solid var(--border);border-radius:999px;padding:4px 10px;">
+                  <input type="checkbox" id="bcShowPrice" checked onchange="saveAndRefreshBcConfig()" style="width:14px;height:14px;margin:0;" />
+                  <span>السعر</span>
+                </label>
+                <label style="display:inline-flex;align-items:center;gap:5px;margin:0;cursor:pointer;color:var(--text);font-size:11.5px;background:var(--card);border:1px solid var(--border);border-radius:999px;padding:4px 10px;">
+                  <input type="checkbox" id="bcShowSerial" checked onchange="saveAndRefreshBcConfig()" style="width:14px;height:14px;margin:0;" />
+                  <span>السيريال</span>
+                </label>
+                <label style="display:inline-flex;align-items:center;gap:5px;margin:0;cursor:pointer;color:var(--text);font-size:11.5px;background:var(--card);border:1px solid var(--border);border-radius:999px;padding:4px 10px;">
+                  <input type="checkbox" id="bcShowNote" onchange="saveAndRefreshBcConfig()" style="width:14px;height:14px;margin:0;" />
+                  <span>الملاحظة</span>
+                </label>
               </div>
+
+              <details style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:7px 10px;">
+                <summary style="cursor:pointer;font-size:11.5px;font-weight:800;color:var(--muted);user-select:none;">
+                  🎛️ ضبط دقيق متقدم (الخط، الإزاحات، الاتجاه الرأسي، المسافات)
+                </summary>
+                <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+                  <div class="row-2">
+                    <div>
+                      <label style="font-size:11px;">نوع الخط</label>
+                      <select id="bcFontFamily" onchange="saveAndRefreshBcConfig()" style="margin-bottom:0;font-size:12px;">
+                        <option value="Cairo, Arial, sans-serif">Cairo (افتراضي)</option>
+                        <option value="Arial, sans-serif">Arial (مثل Sales Manager)</option>
+                        <option value="Tahoma, Arial, sans-serif">Tahoma</option>
+                        <option value="'Courier New', monospace">Courier New</option>
+                      </select>
+                    </div>
+                    <div style="display:flex;align-items:flex-end;gap:10px;padding-bottom:6px;flex-wrap:wrap;">
+                      <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;font-size:11.5px;color:var(--text);">
+                        <input type="checkbox" id="bcFontBold" checked onchange="saveAndRefreshBcConfig()" style="width:15px;height:15px;margin:0;" />
+                        <span>سميك</span>
+                      </label>
+                      <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;font-size:11.5px;color:var(--text);">
+                        <input type="checkbox" id="bcPriceVertical" onchange="saveAndRefreshBcConfig()" style="width:15px;height:15px;margin:0;" />
+                        <span>السعر رأسي</span>
+                      </label>
+                      <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;font-size:11.5px;color:var(--text);">
+                        <input type="checkbox" id="bcNameVertical" onchange="saveAndRefreshBcConfig()" style="width:15px;height:15px;margin:0;" />
+                        <span>الصنف رأسي</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="row-3">
+                    <div>
+                      <label style="font-size:11px;">خط الشركة (px)</label>
+                      <input type="number" id="bcStoreFontSize" value="0" min="0" max="24" placeholder="0=تلقائي" oninput="saveAndRefreshBcConfig()" style="margin-bottom:0;font-size:12px;" />
+                    </div>
+                    <div>
+                      <label style="font-size:11px;">خط السعر (px)</label>
+                      <input type="number" id="bcPriceFontSize" value="0" min="0" max="24" placeholder="0=تلقائي" oninput="saveAndRefreshBcConfig()" style="margin-bottom:0;font-size:12px;" />
+                    </div>
+                    <div>
+                      <label style="font-size:11px;">مسافة أعمدة / صفوف</label>
+                      <div style="display:flex;gap:4px;">
+                        <input type="number" id="bcColGapMm" value="0" min="0" max="20" step="0.5" title="أعمدة (مم)" oninput="saveAndRefreshBcConfig()" style="margin-bottom:0;font-size:12px;padding:6px;" />
+                        <input type="number" id="bcRowGapMm" value="1" min="0" max="20" step="0.5" title="صفوف (مم)" oninput="saveAndRefreshBcConfig()" style="margin-bottom:0;font-size:12px;padding:6px;" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style="border-top:1px dashed var(--border);padding-top:8px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                      <span style="font-size:11px;font-weight:800;color:var(--muted);">📐 الإزاحة الدقيقة (أعلى / يسار):</span>
+                      <button type="button" class="btn btn-outline btn-sm" style="padding:2px 8px;font-size:11px;" onclick="resetBcOffsets()">↩️ تصفير</button>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;font-size:11px;">
+                      <div style="display:flex;align-items:center;gap:4px;">
+                        <span style="min-width:68px;color:var(--text);">الملصق كله</span>
+                        <input type="number" id="bcOffsetTop" value="0" min="-40" max="40" title="أعلى (px)" placeholder="أعلى" oninput="saveAndRefreshBcConfig()" style="margin:0;padding:4px;font-size:11.5px;" />
+                        <input type="number" id="bcOffsetLeft" value="0" min="-40" max="40" title="يسار (px)" placeholder="يسار" oninput="saveAndRefreshBcConfig()" style="margin:0;padding:4px;font-size:11.5px;" />
+                      </div>
+                      <div style="display:flex;align-items:center;gap:4px;">
+                        <span style="min-width:68px;color:var(--text);">اسم الشركة</span>
+                        <input type="number" id="bcStoreTop" value="0" min="-40" max="40" title="أعلى (px)" placeholder="أعلى" oninput="saveAndRefreshBcConfig()" style="margin:0;padding:4px;font-size:11.5px;" />
+                        <input type="number" id="bcStoreLeft" value="0" min="-40" max="40" title="يسار (px)" placeholder="يسار" oninput="saveAndRefreshBcConfig()" style="margin:0;padding:4px;font-size:11.5px;" />
+                      </div>
+                      <div style="display:flex;align-items:center;gap:4px;">
+                        <span style="min-width:68px;color:var(--text);">الباركود</span>
+                        <input type="number" id="bcBarTop" value="0" min="-40" max="40" title="أعلى (px)" placeholder="أعلى" oninput="saveAndRefreshBcConfig()" style="margin:0;padding:4px;font-size:11.5px;" />
+                        <input type="number" id="bcBarLeft" value="0" min="-40" max="40" title="يسار (px)" placeholder="يسار" oninput="saveAndRefreshBcConfig()" style="margin:0;padding:4px;font-size:11.5px;" />
+                      </div>
+                      <div style="display:flex;align-items:center;gap:4px;">
+                        <span style="min-width:68px;color:var(--text);">اسم الصنف</span>
+                        <input type="number" id="bcNameTop" value="0" min="-40" max="40" title="أعلى (px)" placeholder="أعلى" oninput="saveAndRefreshBcConfig()" style="margin:0;padding:4px;font-size:11.5px;" />
+                        <input type="number" id="bcNameLeft" value="0" min="-40" max="40" title="يسار (px)" placeholder="يسار" oninput="saveAndRefreshBcConfig()" style="margin:0;padding:4px;font-size:11.5px;" />
+                      </div>
+                      <div style="display:flex;align-items:center;gap:4px;">
+                        <span style="min-width:68px;color:var(--text);">السعر</span>
+                        <input type="number" id="bcPriceTop" value="0" min="-40" max="40" title="أعلى (px)" placeholder="أعلى" oninput="saveAndRefreshBcConfig()" style="margin:0;padding:4px;font-size:11.5px;" />
+                        <input type="number" id="bcPriceLeft" value="0" min="-40" max="40" title="يسار (px)" placeholder="يسار" oninput="saveAndRefreshBcConfig()" style="margin:0;padding:4px;font-size:11.5px;" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </details>
             </div>
 
-            <div id="bcSplitModeRow" class="hidden" style="margin-bottom:10px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);border-radius:10px;padding:8px 10px;">
-              <label for="bcSplitModeSelect" style="margin-bottom:4px;font-size:12px;font-weight:800;color:var(--accent);">✂️ طريقة توزيع الملصق المقسوم (لتقليل الهدر):</label>
-              <select id="bcSplitModeSelect" onchange="saveAndRefreshBcConfig()" style="margin-bottom:0;">
-                <option value="pair">ملصقان مختلفان بالورقة (تتابع بدون هدر — موصى به)</option>
-                <option value="duplicate">نسختان متطابقتان لنفس السيريال بالورقة</option>
-              </select>
-            </div>
-
-            <div class="row-3">
-              <div>
-                <label>ارتفاع الباركود (px)</label>
-                <input type="number" id="bcBarHeight" value="34" min="16" max="80" oninput="saveAndRefreshBcConfig()" />
+            <!-- Card C: Copies & Print Actions -->
+            <div style="background:var(--bg);padding:12px;border-radius:12px;border:1px solid var(--border);">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+                <label for="bcGlobalCopiesInput" style="margin:0;font-size:12.5px;font-weight:800;color:var(--text);">🔢 3. عدد النسخ (لكل منتج محدد):</label>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <button type="button" class="btn btn-outline btn-sm" style="padding:4px 10px;font-weight:900;" onclick="stepBcGlobalCopies(-1)">−</button>
+                  <input type="number" id="bcGlobalCopiesInput" min="1" max="200" value="1" oninput="applyBcGlobalCopies(this.value)" style="width:64px;margin-bottom:0;padding:5px 6px;text-align:center;font-weight:900;font-size:14px;" />
+                  <button type="button" class="btn btn-outline btn-sm" style="padding:4px 10px;font-weight:900;" onclick="stepBcGlobalCopies(1)">+</button>
+                </div>
               </div>
-              <div>
-                <label>سُمك الخطوط</label>
-                <input type="number" id="bcBarWidth" value="1.6" min="1" max="3" step="0.2" oninput="saveAndRefreshBcConfig()" />
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" style="flex:2;min-width:140px;" onclick="printBarcodeLabels(false)">
+                  <svg class="svg-ic"><use href="#ic-print"></use></svg><span>طباعة الكل</span>
+                </button>
+                <button type="button" class="btn btn-outline" style="flex:1;min-width:105px;border-color:rgba(16,185,129,0.5);color:var(--accent);" onclick="printBarcodeLabels(true)" title="يطبع ورقة واحدة فقط للتجربة">
+                  <span>🧪 تجربة (1 فقط)</span>
+                </button>
+                <button type="button" class="btn btn-outline" style="padding:8px 12px;" onclick="downloadBarcodeSheetPng()" title="حفظ كصورة PNG">
+                  <svg class="svg-ic"><use href="#ic-download"></use></svg><span>PNG</span>
+                </button>
               </div>
-              <div>
-                <label>حجم النص (px)</label>
-                <input type="number" id="bcFontSize" value="10" min="7" max="18" oninput="saveAndRefreshBcConfig()" />
-              </div>
-            </div>
-
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
-              <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);font-size:12px;">
-                <input type="checkbox" id="bcShowStore" checked onchange="saveAndRefreshBcConfig()" style="width:16px;height:16px;margin:0;" />
-                <span>إظهار اسم المحل</span>
-              </label>
-              <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);font-size:12px;">
-                <input type="checkbox" id="bcShowName" checked onchange="saveAndRefreshBcConfig()" style="width:16px;height:16px;margin:0;" />
-                <span>إظهار اسم المنتج</span>
-              </label>
-              <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);font-size:12px;">
-                <input type="checkbox" id="bcShowPrice" checked onchange="saveAndRefreshBcConfig()" style="width:16px;height:16px;margin:0;" />
-                <span>إظهار السعر (ج.م)</span>
-              </label>
-              <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);font-size:12px;">
-                <input type="checkbox" id="bcShowSerial" checked onchange="saveAndRefreshBcConfig()" style="width:16px;height:16px;margin:0;" />
-                <span>إظهار السيريال أسفل الكود</span>
-              </label>
-              <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text);font-size:12px;">
-                <input type="checkbox" id="bcShowNote" onchange="saveAndRefreshBcConfig()" style="width:16px;height:16px;margin:0;" />
-                <span>إظهار الملاحظة / القسم</span>
-              </label>
-            </div>
-
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:10px;flex-wrap:wrap;">
-              <label for="bcGlobalCopiesInput" style="margin:0;font-size:12.5px;font-weight:800;color:var(--text);">🔢 عدد النسخ المطلوب طباعتها (لكل منتج محدد):</label>
-              <div style="display:flex;align-items:center;gap:6px;">
-                <button type="button" class="btn btn-outline btn-sm" style="padding:4px 10px;font-weight:900;" onclick="stepBcGlobalCopies(-1)">−</button>
-                <input type="number" id="bcGlobalCopiesInput" min="1" max="200" value="1" oninput="applyBcGlobalCopies(this.value)" style="width:68px;margin-bottom:0;padding:5px 6px;text-align:center;font-weight:900;font-size:14px;" />
-                <button type="button" class="btn btn-outline btn-sm" style="padding:4px 10px;font-weight:900;" onclick="stepBcGlobalCopies(1)">+</button>
-              </div>
-            </div>
-
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-primary" style="flex:2;" onclick="printBarcodeLabels()">
-                <svg class="svg-ic"><use href="#ic-print"></use></svg><span>طباعة على ماكينة الباركود</span>
-              </button>
-              <button type="button" class="btn btn-outline" style="flex:1;" onclick="downloadBarcodeSheetPng()">
-                <svg class="svg-ic"><use href="#ic-download"></use></svg><span>حفظ PNG</span>
-              </button>
             </div>
           </div>
         </div>
@@ -9463,6 +9615,178 @@
   }
 
 
+  function _printThermal80mmHtml(innerHtml, docTitle = 'إيصال - Pure Store') {
+    let iframe = document.getElementById('xp80PrintIframe');
+    if (iframe) iframe.remove();
+    iframe = document.createElement('iframe');
+    iframe.id = 'xp80PrintIframe';
+    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write(`<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<title>${escapeHtml(docTitle)}</title>
+<style>
+  @page { size: 80mm auto portrait; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    max-width: 100%;
+    background: #ffffff;
+    color: #000000;
+    font-family: Arial, Tahoma, sans-serif;
+    font-size: 11px;
+    line-height: 1.35;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .r-wrap { width: 94%; max-width: 64mm; margin: 0 auto; padding: 2mm 1mm 5mm; }
+  .r-center { text-align: center; }
+  .r-store { font-size: 18px; font-weight: 900; letter-spacing: 0.3px; }
+  .r-sub { font-size: 11px; font-weight: 700; margin-top: 2px; }
+  .r-hr { border-top: 1px dashed #000; margin: 6px 0; }
+  .r-hr-solid { border-top: 1.5px solid #000; margin: 6px 0; }
+  .r-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; font-size: 11.5px; margin: 2px 0; }
+  .r-row b { font-weight: 900; }
+  .r-tbl { width: 100%; border-collapse: collapse; margin: 4px 0; font-size: 11px; }
+  .r-tbl th { border-bottom: 1.5px solid #000; padding: 3px 2px; text-align: right; font-weight: 900; }
+  .r-tbl td { border-bottom: 1px dotted #666; padding: 4px 2px; vertical-align: top; font-weight: 700; }
+  .r-tbl .num { text-align: left; white-space: nowrap; }
+  .r-total { font-size: 13px; font-weight: 900; display: flex; justify-content: space-between; gap: 4px; padding: 3px 0; }
+  .r-foot { text-align: center; font-size: 10.5px; font-weight: 700; margin-top: 8px; }
+</style>
+</head>
+<body>
+  <div class="r-wrap">${innerHtml}</div>
+</body>
+</html>`);
+    doc.close();
+
+    setTimeout(() => {
+      try {
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+      } catch (e) {
+        showToast('⚠️ تعذرت طباعة الإيصال من المتصفح');
+      }
+      setTimeout(() => { if (iframe && iframe.parentNode) iframe.remove(); }, 1500);
+    }, 180);
+  }
+
+  function printThermalCashReceipt(saleOrId) {
+    const cs = (typeof saleOrId === 'string')
+      ? (state.cashSales || []).find(x => x.id === saleOrId)
+      : saleOrId;
+    if (!cs) return showToast('⚠️ لم يتم العثور على الفاتورة');
+
+    const storePhone = (state.settings && state.settings.storePhone) || '01064343259';
+    const invNo = String(cs.id || '').replace(/^CASH_/, '').slice(-6);
+    const methodLabel = (typeof getPayMethodLabel === 'function') ? getPayMethodLabel(cs.payMethod || 'cash') : 'كاش';
+    const actorLbl = (typeof getActorArabicLabel === 'function') ? getActorArabicLabel(cs.soldBy || state.role) : '';
+
+    // Group identical items cleanly
+    const grouped = {};
+    (cs.items || []).forEach(it => {
+      const key = `${it.name || ''}|${Number(it.price) || 0}`;
+      if (!grouped[key]) grouped[key] = { name: it.name || 'صنف', price: Number(it.price) || 0, qty: 0 };
+      grouped[key].qty++;
+    });
+    const rowsHtml = Object.values(grouped).map(g => `
+      <tr>
+        <td>${escapeHtml(g.name)}</td>
+        <td style="text-align:center;">${g.qty}</td>
+        <td class="num">${(g.price * g.qty).toLocaleString()}</td>
+      </tr>
+    `).join('');
+
+    const html = `
+      <div class="r-center">
+        <div class="r-store">Pure Store</div>
+        <div class="r-sub">فاتورة بيع كاش</div>
+        <div class="r-sub">هاتف: ${escapeHtml(storePhone)}</div>
+      </div>
+      <div class="r-hr-solid"></div>
+      <div class="r-row"><span>رقم الفاتورة:</span><b>#${escapeHtml(invNo)}</b></div>
+      <div class="r-row"><span>التاريخ:</span><b>${formatDateDMY(cs.date)}${cs.time ? ' • ' + escapeHtml(cs.time) : ''}</b></div>
+      <div class="r-row"><span>العميل:</span><b>${escapeHtml(cs.clientName || 'عميل نقدي')}</b></div>
+      ${cs.clientPhone ? `<div class="r-row"><span>الموبايل:</span><b>${escapeHtml(cs.clientPhone)}</b></div>` : ''}
+      ${actorLbl ? `<div class="r-row"><span>الكاشير:</span><b>${escapeHtml(actorLbl)}</b></div>` : ''}
+      <div class="r-hr"></div>
+      <table class="r-tbl">
+        <thead><tr><th>الصنف</th><th style="text-align:center;">العدد</th><th class="num">الإجمالي</th></tr></thead>
+        <tbody>${rowsHtml || '<tr><td colspan="3" style="text-align:center;">—</td></tr>'}</tbody>
+      </table>
+      <div class="r-hr-solid"></div>
+      <div class="r-total"><span>الإجمالي المدفوع:</span><span>${(Number(cs.totalAmount) || 0).toLocaleString()} ج.م</span></div>
+      <div class="r-row"><span>طريقة الدفع:</span><b>${escapeHtml(methodLabel)}</b></div>
+      <div class="r-hr"></div>
+      <div class="r-foot">شكراً لتعاملكم مع Pure Store<br/>تأكد من اختيار طابعة XP-80 عند الطباعة</div>
+    `;
+    _printThermal80mmHtml(html, `فاتورة كاش #${invNo} - Pure Store`);
+  }
+
+  function printThermalContractReceipt(contractId = null) {
+    const cid = contractId || currentStatementContractId;
+    const c = (state.contracts || []).find(x => x.id === cid);
+    if (!c) return showToast('⚠️ لم يتم العثور على العقد');
+
+    const storePhone = (state.settings && state.settings.storePhone) || '01064343259';
+    const prodsHtml = (c.products || []).map(p => `
+      <tr>
+        <td>${escapeHtml(p.name || 'صنف')}</td>
+        <td class="num">${(Number(p.price) || 0).toLocaleString()}</td>
+      </tr>
+    `).join('');
+
+    const allPayments = Array.isArray(c.payments) ? c.payments : [];
+    const paysHtml = allPayments.length > 0
+      ? allPayments.map((p, idx) => `<div class="r-row" style="font-size:11px;"><span>${idx + 1}. ${formatDateDMY(p.date)} (${escapeHtml(getPayMethodLabel(p.method || 'cash'))})</span><b>${(Number(p.amount) || 0).toLocaleString()} ج.م</b></div>`).join('')
+      : `<div class="r-center" style="font-size:11px;">لا توجد دفعات مسجلة بعد</div>`;
+
+    const totalAmt = Number(c.totalAmount) || 0;
+    const downAmt = Number(c.downPayment) || 0;
+    const paidInstallments = allPayments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    const totalAllPaid = downAmt + paidInstallments;
+    const remAmt = Math.max(0, Number(c.remainingAmount) || (totalAmt - totalAllPaid));
+
+    const html = `
+      <div class="r-center">
+        <div class="r-store">Pure Store</div>
+        <div class="r-sub">إيصال / كشف حساب تقسيط</div>
+        <div class="r-sub">هاتف: ${escapeHtml(storePhone)}</div>
+      </div>
+      <div class="r-hr-solid"></div>
+      <div class="r-row"><span>العميل:</span><b>${escapeHtml(c.clientName || '')}</b></div>
+      ${c.clientPhone1 ? `<div class="r-row"><span>الموبايل:</span><b>${escapeHtml(c.clientPhone1)}</b></div>` : ''}
+      <div class="r-row"><span>تاريخ العقد:</span><b>${formatDateDMY(c.contractDate)}</b></div>
+      <div class="r-row"><span>تاريخ الطباعة:</span><b>${formatDateDMY(getLocalTodayIso())}</b></div>
+      <div class="r-hr"></div>
+      <table class="r-tbl">
+        <thead><tr><th>الأصناف</th><th class="num">السعر</th></tr></thead>
+        <tbody>${prodsHtml}</tbody>
+      </table>
+      <div class="r-hr"></div>
+      <div class="r-row"><span>إجمالي العقد:</span><b>${totalAmt.toLocaleString()} ج.م</b></div>
+      <div class="r-row"><span>المقدم المدفوع:</span><b>${downAmt.toLocaleString()} ج.م</b></div>
+      <div class="r-row"><span>إجمالي الأقساط المسددة (${allPayments.length} دفعة):</span><b>${paidInstallments.toLocaleString()} ج.م</b></div>
+      <div class="r-row"><span>إجمالي كل المدفوع (مقدم + أقساط):</span><b>${totalAllPaid.toLocaleString()} ج.م</b></div>
+      <div class="r-hr-solid"></div>
+      <div class="r-total"><span>المتبقي على العميل:</span><span>${remAmt.toLocaleString()} ج.م</span></div>
+      <div class="r-hr"></div>
+      <div class="r-sub r-center" style="margin-bottom:3px;">سجل كل الدفعات المسددة (${allPayments.length} دفعة)</div>
+      ${paysHtml}
+      <div class="r-hr"></div>
+      <div class="r-foot">شكراً لتعاملكم مع Pure Store</div>
+    `;
+    _printThermal80mmHtml(html, `إيصال تقسيط ${c.clientName || ''} - Pure Store`);
+  }
+
   // ==========================================
   // PRODUCTS INVENTORY, QR SCANNER, CASH SALES & PROFIT REPORT
   // ==========================================
@@ -13768,6 +14092,7 @@
             <div style="font-size:11px;color:var(--muted);">📅 ${formatDateDMY(cs.date)} • الإجمالي: <b>${(Number(cs.totalAmount) || 0).toLocaleString()} ج.م</b></div>
           </div>
           <div style="display:flex;gap:5px;">
+            <button type="button" class="btn btn-outline btn-sm" style="padding:3px 8px;font-size:11px;" onclick="printThermalCashReceipt('${cs.id}')" title="طباعة إيصال حراري 80مم على XP-80">🧾 إيصال 80مم</button>
             <button type="button" class="btn btn-outline btn-sm" style="padding:3px 8px;font-size:11px;" onclick="adminEditCashSale('${cs.id}')">✏️ تعديل</button>
             <button type="button" class="btn btn-danger btn-sm" style="padding:3px 8px;font-size:11px;" onclick="adminDeleteCashSale('${cs.id}')">🗑️ حذف</button>
           </div>
@@ -15068,11 +15393,11 @@
     for (let i = 0; i < pattern.length; i++) {
       const w = parseInt(pattern[i], 10) * barWidth;
       if (i % 2 === 0) {
-        rects += `<rect x="${x.toFixed(2)}" y="0" width="${w.toFixed(2)}" height="${barHeight}" fill="#000"/>`;
+        rects += `<rect x="${x.toFixed(2)}" y="0" width="${w.toFixed(2)}" height="${barHeight}" fill="#000000"/>`;
       }
       x += w;
     }
-    return `<svg class="bc-label-svg" viewBox="0 0 ${svgW} ${barHeight}" width="${svgW}" height="${barHeight}" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
+    return `<svg class="bc-label-svg" shape-rendering="crispEdges" preserveAspectRatio="xMidYMid meet" viewBox="0 0 ${svgW} ${barHeight}" width="${svgW}" height="${barHeight}" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
   }
 
   let bcSelectionMap = {};
@@ -15097,7 +15422,28 @@
       showPrice: true,
       showSerial: true,
       showNote: false,
-      splitMode: 'pair'
+      splitMode: 'pair',
+      splitDirection: 'rows',
+      orientation: 'auto',
+      rotateContent: 0,
+      fontFamily: 'Cairo, Arial, sans-serif',
+      fontBold: true,
+      priceVertical: false,
+      nameVertical: false,
+      storeFontSize: 0,
+      priceFontSize: 0,
+      colGapMm: 1,
+      rowGapMm: 4,
+      offsetTop: 0,
+      offsetLeft: 0,
+      storeTop: 0,
+      storeLeft: 0,
+      barTop: 0,
+      barLeft: 0,
+      nameTop: 0,
+      nameLeft: 0,
+      priceTop: 0,
+      priceLeft: 0
     }, state.settings.barcodePrintConfig || {}, savedLocalBc || {});
     return state.settings.barcodePrintConfig;
   }
@@ -15121,6 +15467,37 @@
     const splitRow = document.getElementById('bcSplitModeRow');
     if (splitRow) splitRow.classList.toggle('hidden', !String(cfg.preset || '').startsWith('split_2x_'));
     if (document.getElementById('bcSplitModeSelect')) document.getElementById('bcSplitModeSelect').value = cfg.splitMode || 'pair';
+    if (document.getElementById('bcSplitDirectionSelect')) document.getElementById('bcSplitDirectionSelect').value = cfg.splitDirection || 'rows';
+    if (document.getElementById('bcOrientationSelect')) document.getElementById('bcOrientationSelect').value = cfg.orientation || 'landscape';
+    if (document.getElementById('bcRotateContentSelect')) document.getElementById('bcRotateContentSelect').value = String(cfg.rotateContent || 0);
+    if (document.getElementById('bcFontFamily')) document.getElementById('bcFontFamily').value = cfg.fontFamily || 'Cairo, Arial, sans-serif';
+    if (document.getElementById('bcFontBold')) document.getElementById('bcFontBold').checked = cfg.fontBold !== false;
+    if (document.getElementById('bcPriceVertical')) document.getElementById('bcPriceVertical').checked = !!cfg.priceVertical;
+    if (document.getElementById('bcNameVertical')) document.getElementById('bcNameVertical').checked = !!cfg.nameVertical;
+    const _setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    _setVal('bcStoreFontSize', cfg.storeFontSize || 0);
+    _setVal('bcPriceFontSize', cfg.priceFontSize || 0);
+    _setVal('bcColGapMm', cfg.colGapMm !== undefined ? cfg.colGapMm : 1);
+    _setVal('bcRowGapMm', cfg.rowGapMm !== undefined ? cfg.rowGapMm : 4);
+    _setVal('bcOffsetTop', cfg.offsetTop || 0);
+    _setVal('bcOffsetLeft', cfg.offsetLeft || 0);
+    _setVal('bcStoreTop', cfg.storeTop || 0);
+    _setVal('bcStoreLeft', cfg.storeLeft || 0);
+    _setVal('bcBarTop', cfg.barTop || 0);
+    _setVal('bcBarLeft', cfg.barLeft || 0);
+    _setVal('bcNameTop', cfg.nameTop || 0);
+    _setVal('bcNameLeft', cfg.nameLeft || 0);
+    _setVal('bcPriceTop', cfg.priceTop || 0);
+    _setVal('bcPriceLeft', cfg.priceLeft || 0);
+  }
+
+  function resetBcOffsets() {
+    ['bcOffsetTop','bcOffsetLeft','bcStoreTop','bcStoreLeft','bcBarTop','bcBarLeft','bcNameTop','bcNameLeft','bcPriceTop','bcPriceLeft'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = 0;
+    });
+    saveAndRefreshBcConfig();
+    showToast('↩️ تم تصفير الإزاحات الدقيقة');
   }
 
   function onBcPresetSizeChange() {
@@ -15143,7 +15520,44 @@
     if (customRow) customRow.classList.toggle('hidden', preset !== 'custom');
     const splitRow = document.getElementById('bcSplitModeRow');
     if (splitRow) splitRow.classList.toggle('hidden', !String(preset || '').startsWith('split_2x_'));
+    if (preset === 'split_2x_38x25') {
+      if (document.getElementById('bcBarHeight')) document.getElementById('bcBarHeight').value = 22;
+      if (document.getElementById('bcBarWidth')) document.getElementById('bcBarWidth').value = 1;
+      if (document.getElementById('bcFontSize')) document.getElementById('bcFontSize').value = 8;
+      if (document.getElementById('bcColGapMm')) document.getElementById('bcColGapMm').value = 1;
+      if (document.getElementById('bcSplitModeSelect')) document.getElementById('bcSplitModeSelect').value = 'pair';
+    }
     saveAndRefreshBcConfig();
+  }
+
+  function applyXp233bSplit38x25Preset() {
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    const chk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = v; };
+    set('bcPresetSize', 'split_2x_38x25');
+    set('bcWidthMm', 38);
+    set('bcHeightMm', 25);
+    set('bcBarHeight', 18);
+    set('bcBarWidth', 1.2);
+    set('bcFontSize', 8);
+    set('bcStoreFontSize', 6);
+    set('bcPriceFontSize', 8);
+    set('bcColGapMm', 0);
+    set('bcRowGapMm', 1);
+    set('bcFontFamily', 'Arial, sans-serif');
+    chk('bcFontBold', true);
+    chk('bcPriceVertical', false);
+    chk('bcNameVertical', false);
+    set('bcSplitModeSelect', 'pair');
+    set('bcSplitDirectionSelect', 'rows');
+    set('bcOrientationSelect', 'auto');
+    set('bcRotateContentSelect', '0');
+    ['bcOffsetTop','bcOffsetLeft','bcStoreTop','bcStoreLeft','bcBarTop','bcBarLeft','bcNameTop','bcNameLeft','bcPriceTop','bcPriceLeft'].forEach(id => set(id, 0));
+    const customRow = document.getElementById('bcCustomSizeRow');
+    if (customRow) customRow.classList.add('hidden');
+    const splitRow = document.getElementById('bcSplitModeRow');
+    if (splitRow) splitRow.classList.remove('hidden');
+    saveAndRefreshBcConfig();
+    showToast('✨ تم ضبط الإعدادات المثالية لطابعة Xprinter XP-233B (38×25 مقسوم بدون هدر)');
   }
 
   function saveAndRefreshBcConfig() {
@@ -15161,6 +15575,28 @@
     cfg.showSerial = !!document.getElementById('bcShowSerial').checked;
     cfg.showNote = !!document.getElementById('bcShowNote').checked;
     if (document.getElementById('bcSplitModeSelect')) cfg.splitMode = document.getElementById('bcSplitModeSelect').value || 'pair';
+    if (document.getElementById('bcSplitDirectionSelect')) cfg.splitDirection = document.getElementById('bcSplitDirectionSelect').value || 'rows';
+    if (document.getElementById('bcOrientationSelect')) cfg.orientation = document.getElementById('bcOrientationSelect').value || 'landscape';
+    if (document.getElementById('bcRotateContentSelect')) cfg.rotateContent = parseInt(document.getElementById('bcRotateContentSelect').value, 10) || 0;
+    if (document.getElementById('bcFontFamily')) cfg.fontFamily = document.getElementById('bcFontFamily').value || 'Cairo, Arial, sans-serif';
+    if (document.getElementById('bcFontBold')) cfg.fontBold = !!document.getElementById('bcFontBold').checked;
+    if (document.getElementById('bcPriceVertical')) cfg.priceVertical = !!document.getElementById('bcPriceVertical').checked;
+    if (document.getElementById('bcNameVertical')) cfg.nameVertical = !!document.getElementById('bcNameVertical').checked;
+    const _numVal = (id, defVal) => { const el = document.getElementById(id); const n = el ? parseFloat(el.value) : NaN; return isNaN(n) ? defVal : n; };
+    cfg.storeFontSize = Math.max(0, Math.min(24, _numVal('bcStoreFontSize', 0)));
+    cfg.priceFontSize = Math.max(0, Math.min(24, _numVal('bcPriceFontSize', 0)));
+    cfg.colGapMm = Math.max(0, Math.min(20, _numVal('bcColGapMm', 1)));
+    cfg.rowGapMm = Math.max(0, Math.min(20, _numVal('bcRowGapMm', 4)));
+    cfg.offsetTop = _numVal('bcOffsetTop', 0);
+    cfg.offsetLeft = _numVal('bcOffsetLeft', 0);
+    cfg.storeTop = _numVal('bcStoreTop', 0);
+    cfg.storeLeft = _numVal('bcStoreLeft', 0);
+    cfg.barTop = _numVal('bcBarTop', 0);
+    cfg.barLeft = _numVal('bcBarLeft', 0);
+    cfg.nameTop = _numVal('bcNameTop', 0);
+    cfg.nameLeft = _numVal('bcNameLeft', 0);
+    cfg.priceTop = _numVal('bcPriceTop', 0);
+    cfg.priceLeft = _numVal('bcPriceLeft', 0);
     try { localStorage.setItem('ps_barcode_print_config', JSON.stringify(cfg)); } catch (e) {}
     persistLocal(true);
     renderBarcodePreview();
@@ -15377,45 +15813,96 @@
     }, 100);
   }
 
+  function _bcTransform(topPx, leftPx, rotateVert = false) {
+    const tx = Number(leftPx) || 0;
+    const ty = Number(topPx) || 0;
+    const rot = rotateVert ? ' rotate(-90deg)' : '';
+    return (tx || ty || rotateVert) ? `position:relative;transform:translate(${tx}px, ${ty}px)${rot};transform-origin:center;` : '';
+  }
+
   function buildSingleLabelHtml(product, cfg, forPrint = false) {
     const wMm = cfg.widthMm || 50;
     const hMm = cfg.heightMm || 30;
     const fs = cfg.fontSize || 10;
+    const storeFs = (cfg.storeFontSize > 0) ? cfg.storeFontSize : Math.max(7, fs - 1);
+    const priceFs = (cfg.priceFontSize > 0) ? cfg.priceFontSize : fs;
+    const ff = cfg.fontFamily || 'Cairo, Arial, sans-serif';
+    const fw = cfg.fontBold === false ? '600' : '800';
     const svgHtml = buildCode128SvgMarkup(product.serial || 'PS-000', cfg.barHeight || 34, cfg.barWidth || 1.6);
     const sizeStyle = forPrint
-      ? `width:${wMm}mm;height:${hMm}mm;padding:1.5mm 2mm;`
-      : `width:${Math.round(wMm * 3.78)}px;min-height:${Math.round(hMm * 3.78)}px;padding:6px 8px;`;
+      ? `width:${wMm}mm;height:${hMm}mm;padding:1.5mm 2mm;font-family:${ff};`
+      : `width:${Math.round(wMm * 3.78)}px;min-height:${Math.round(hMm * 3.78)}px;padding:6px 8px;font-family:${ff};`;
     const breakStyle = (forPrint && cfg.preset !== 'a4_3x8') ? 'page-break-after:always;break-after:page;' : '';
 
     const isSplitPreset = String(cfg.preset || '').startsWith('split_2x_');
     if (isSplitPreset) {
       return buildSplitPairLabelHtml(product, product, cfg, forPrint);
     }
+    const cardShift = _bcTransform(cfg.offsetTop, cfg.offsetLeft, false);
+    const storeShift = _bcTransform(cfg.storeTop, cfg.storeLeft, false);
+    const nameShift = _bcTransform(cfg.nameTop, cfg.nameLeft, !!cfg.nameVertical);
+    const barShift = _bcTransform(cfg.barTop, cfg.barLeft, false);
+    const priceShift = _bcTransform(cfg.priceTop, cfg.priceLeft, !!cfg.priceVertical);
     return `
-      <div class="bc-label-card" style="${sizeStyle}${breakStyle}">
-        ${cfg.showStore ? `<div class="bc-label-store" style="font-size:${Math.max(7, fs - 1)}px;">${cfg.storeTitle || 'Pure Store'}</div>` : ''}
-        ${cfg.showName ? `<div class="bc-label-name" style="font-size:${fs}px;">${product.name || ''}</div>` : ''}
-        ${svgHtml}
-        ${cfg.showSerial ? `<div style="font-family:monospace;font-weight:700;font-size:${Math.max(7, fs - 1)}px;letter-spacing:0.6px;line-height:1.1;">${product.serial || ''}</div>` : ''}
-        <div class="bc-label-meta" style="font-size:${fs}px;">
-          ${cfg.showPrice ? `<span>${(Number(product.price) || 0).toLocaleString()} ج.م</span>` : ''}
-          ${(cfg.showNote && product.note) ? `<span style="font-weight:600;font-size:${Math.max(7, fs - 2)}px;">${product.note}</span>` : ''}
+      <div class="bc-label-card" style="${sizeStyle}${breakStyle}overflow:hidden;">
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;${cardShift}">
+          ${cfg.showStore ? `<div class="bc-label-store" style="font-size:${storeFs}px;font-weight:${fw};${storeShift}">${cfg.storeTitle || 'Pure Store'}</div>` : ''}
+          ${cfg.showName ? `<div class="bc-label-name" style="font-size:${fs}px;font-weight:${fw};${nameShift}">${product.name || ''}</div>` : ''}
+          <div style="display:flex;flex-direction:column;align-items:center;${barShift}">
+            ${svgHtml}
+            ${cfg.showSerial ? `<div style="font-family:monospace;font-weight:700;font-size:${Math.max(7, fs - 1)}px;letter-spacing:0.6px;line-height:1.1;">${product.serial || ''}</div>` : ''}
+          </div>
+          <div class="bc-label-meta" style="font-size:${priceFs}px;font-weight:${fw};${priceShift}">
+            ${cfg.showPrice ? `<span>${(Number(product.price) || 0).toLocaleString()} ج.م</span>` : ''}
+            ${(cfg.showNote && product.note) ? `<span style="font-weight:600;font-size:${Math.max(7, fs - 2)}px;">${product.note}</span>` : ''}
+          </div>
         </div>
       </div>
     `;
   }
 
-  function buildSplitHalfInnerHtml(product, cfg) {
+  function buildSplitHalfInnerHtml(product, cfg, isRowSplit = true) {
     if (!product) return '<div style="opacity:0;"></div>';
-    const fs = cfg.fontSize || 10;
-    const miniFs = Math.max(6, fs - 2);
-    const miniSvg = buildCode128SvgMarkup(product.serial || 'PS-000', Math.max(18, Math.round((cfg.barHeight || 34) * 0.72)), Math.max(1, (cfg.barWidth || 1.6) * 0.65));
+    const fs = cfg.fontSize || 8;
+    const miniFs = isRowSplit ? Math.max(6, fs - 1) : Math.max(6, fs - 2);
+    const storeMiniFs = (cfg.storeFontSize > 0) ? cfg.storeFontSize : Math.max(5.5, miniFs - 1);
+    const priceMiniFs = (cfg.priceFontSize > 0) ? cfg.priceFontSize : miniFs;
+    const ff = cfg.fontFamily || 'Arial, sans-serif';
+    const fw = cfg.fontBold === false ? '600' : '800';
+    const barH = isRowSplit ? Math.max(14, Math.min(24, Number(cfg.barHeight) || 18)) : Math.max(18, Math.round((cfg.barHeight || 34) * 0.72));
+    const barW = isRowSplit ? Math.max(1, Math.min(1.6, Number(cfg.barWidth) || 1.2)) : Math.max(1, (cfg.barWidth || 1.6) * 0.65);
+    const miniSvg = buildCode128SvgMarkup(product.serial || 'PS-000', barH, barW);
+    const cardShift = _bcTransform(cfg.offsetTop, cfg.offsetLeft, false);
+    const storeShift = _bcTransform(cfg.storeTop, cfg.storeLeft, false);
+    const nameShift = _bcTransform(cfg.nameTop, cfg.nameLeft, !!cfg.nameVertical);
+    const barShift = _bcTransform(cfg.barTop, cfg.barLeft, false);
+    const priceShift = _bcTransform(cfg.priceTop, cfg.priceLeft, !!cfg.priceVertical);
+    if (isRowSplit) {
+      const topMeta = [
+        cfg.showStore ? `<span style="font-size:${storeMiniFs}px;font-weight:${fw};${storeShift}">${cfg.storeTitle || 'Pure Store'}</span>` : '',
+        cfg.showName ? `<span style="font-size:${miniFs}px;font-weight:${fw};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:72%;${nameShift}">${product.name || ''}</span>` : ''
+      ].filter(Boolean).join(' • ');
+      const botMeta = [
+        cfg.showSerial ? `<span style="font-family:monospace;font-weight:700;font-size:${Math.max(5.5, miniFs - 0.5)}px;letter-spacing:0.2px;">${product.serial || ''}</span>` : '',
+        cfg.showPrice ? `<span style="font-size:${priceMiniFs}px;font-weight:${fw};${priceShift}">${(Number(product.price) || 0).toLocaleString()} ج.م</span>` : ''
+      ].filter(Boolean).join('  ');
+      return `
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;overflow:hidden;text-align:center;line-height:1;font-family:${ff};${cardShift}">
+          ${topMeta ? `<div style="display:flex;align-items:center;justify-content:center;gap:4px;width:100%;white-space:nowrap;overflow:hidden;line-height:1.05;">${topMeta}</div>` : ''}
+          <div style="width:100%;display:block;text-align:center;line-height:0;${barShift}">${miniSvg.replace('class="bc-label-svg"', 'class="bc-label-svg" style="max-width:96%;width:auto;height:' + barH + 'px;max-height:6.2mm;display:inline-block;margin:0 auto;"')}</div>
+          ${botMeta ? `<div style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;white-space:nowrap;overflow:hidden;line-height:1.05;">${botMeta}</div>` : ''}
+        </div>
+      `;
+    }
     return `
-      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;text-align:center;">
-        ${cfg.showName ? `<div style="font-size:${miniFs}px;font-weight:800;line-height:1.1;max-height:2.2em;overflow:hidden;">${product.name || ''}</div>` : ''}
-        ${miniSvg}
-        ${cfg.showSerial ? `<div style="font-family:monospace;font-weight:700;font-size:${Math.max(5.5, miniFs - 1)}px;line-height:1.05;">${product.serial || ''}</div>` : ''}
-        ${cfg.showPrice ? `<div style="font-size:${miniFs}px;font-weight:900;">${(Number(product.price) || 0).toLocaleString()} ج.م</div>` : ''}
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;text-align:center;font-family:${ff};${cardShift}">
+        ${cfg.showStore ? `<div style="font-size:${storeMiniFs}px;font-weight:${fw};line-height:1.05;${storeShift}">${cfg.storeTitle || 'Pure Store'}</div>` : ''}
+        ${cfg.showName ? `<div style="font-size:${miniFs}px;font-weight:${fw};line-height:1.1;max-height:2.2em;overflow:hidden;${nameShift}">${product.name || ''}</div>` : ''}
+        <div style="display:flex;flex-direction:column;align-items:center;${barShift}">
+          ${miniSvg}
+          ${cfg.showSerial ? `<div style="font-family:monospace;font-weight:700;font-size:${Math.max(5.5, miniFs - 1)}px;line-height:1.05;">${product.serial || ''}</div>` : ''}
+        </div>
+        ${cfg.showPrice ? `<div style="font-size:${priceMiniFs}px;font-weight:${fw};${priceShift}">${(Number(product.price) || 0).toLocaleString()} ج.م</div>` : ''}
       </div>
     `;
   }
@@ -15423,16 +15910,31 @@
   function buildSplitPairLabelHtml(firstProduct, secondProduct, cfg, forPrint = false) {
     const wMm = cfg.widthMm || 38;
     const hMm = cfg.heightMm || 25;
-    const halfStyle = forPrint
-      ? `width:${wMm}mm;height:${hMm}mm;padding:1mm;display:grid;grid-template-columns:1fr 1fr;gap:1mm;align-items:stretch;box-sizing:border-box;`
-      : `width:${Math.round(wMm * 3.78)}px;min-height:${Math.round(hMm * 3.78)}px;padding:4px;display:grid;grid-template-columns:1fr 1fr;gap:4px;box-sizing:border-box;`;
+    const isRowSplit = (cfg.splitDirection || 'rows') === 'rows';
+    const colGapMm = cfg.colGapMm !== undefined ? Number(cfg.colGapMm) : 0;
+    const rowGapMm = cfg.rowGapMm !== undefined ? Number(cfg.rowGapMm) : 1;
+    const ff = cfg.fontFamily || 'Arial, sans-serif';
     const breakStyle = (forPrint && cfg.preset !== 'a4_3x8') ? 'page-break-after:always;break-after:page;' : '';
-    const firstHtml = buildSplitHalfInnerHtml(firstProduct, cfg);
-    const secondHtml = buildSplitHalfInnerHtml(secondProduct, cfg);
+    const firstHtml = buildSplitHalfInnerHtml(firstProduct, cfg, isRowSplit);
+    const secondHtml = buildSplitHalfInnerHtml(secondProduct, cfg, isRowSplit);
+    if (isRowSplit) {
+      const gridStyle = forPrint
+        ? `width:${wMm}mm;height:${Math.max(5, hMm - 0.4)}mm;padding:0.4mm 0.8mm;display:grid;grid-template-rows:1fr 1fr;gap:${rowGapMm}mm;align-items:stretch;box-sizing:border-box;font-family:${ff};overflow:hidden;`
+        : `width:${Math.round(wMm * 4.6)}px;height:${Math.round(hMm * 4.6)}px;padding:3px 5px;display:grid;grid-template-rows:1fr 1fr;gap:${Math.max(2, Math.round(rowGapMm * 3.78))}px;box-sizing:border-box;font-family:${ff};overflow:hidden;`;
+      return `
+        <div class="bc-label-card" style="${gridStyle}${breakStyle}">
+          <div style="display:flex;align-items:center;justify-content:center;overflow:hidden;">${firstHtml}</div>
+          <div style="border-top:0.3mm dashed #94a3b8;padding-top:${Math.max(0.3, rowGapMm / 2)}mm;display:flex;align-items:center;justify-content:center;overflow:hidden;">${secondHtml}</div>
+        </div>
+      `;
+    }
+    const halfStyle = forPrint
+      ? `width:${wMm}mm;height:${hMm}mm;padding:1mm;display:grid;grid-template-columns:1fr 1fr;gap:${colGapMm}mm;align-items:stretch;box-sizing:border-box;font-family:${ff};overflow:hidden;`
+      : `width:${Math.round(wMm * 3.78)}px;min-height:${Math.round(hMm * 3.78)}px;padding:4px;display:grid;grid-template-columns:1fr 1fr;gap:${Math.max(1, Math.round(colGapMm * 3.78))}px;box-sizing:border-box;font-family:${ff};overflow:hidden;`;
     return `
       <div class="bc-label-card" style="${halfStyle}${breakStyle}">
         ${firstHtml}
-        <div style="border-right:0.3mm dashed #94a3b8;padding-right:1mm;display:flex;flex-direction:column;align-items:center;justify-content:center;">${secondHtml}</div>
+        <div style="border-right:0.3mm dashed #94a3b8;padding-right:${Math.max(0.5, colGapMm / 2)}mm;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;">${secondHtml}</div>
       </div>
     `;
   }
@@ -15491,38 +15993,245 @@
     }
   }
 
-  function printBarcodeLabels() {
-    const queue = getSelectedBarcodeQueue();
-    if (queue.length === 0) return showToast('⚠️ حدد منتجاً واحداً على الأقل للطباعة');
-
-    const cfg = getBarcodePrintConfig();
-    const pageStyleEl = document.getElementById('barcodePrintPageStyle');
-    const rootEl = document.getElementById('barcodePrintRoot');
-    if (!rootEl || !pageStyleEl) return;
-
-    if (cfg.preset === 'a4_3x8') {
-      pageStyleEl.textContent = `@page { size: A4 portrait; margin: 6mm; }`;
-      rootEl.innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;direction:rtl;">${queue.map(p => buildSingleLabelHtml(p, cfg, true)).join('')}</div>`;
-    } else if (String(cfg.preset || '').startsWith('split_2x_') && (cfg.splitMode || 'pair') === 'pair') {
-      pageStyleEl.textContent = `@page { size: ${cfg.widthMm}mm ${cfg.heightMm}mm; margin: 0; }`;
-      const pairsHtml = [];
-      for (let i = 0; i < queue.length; i += 2) {
-        pairsHtml.push(buildSplitPairLabelHtml(queue[i], queue[i + 1] || null, cfg, true));
+  function _drawCode128OnCanvas(ctx, serial, x, y, maxW, barH, barWidthScale) {
+    const pattern = encodeCode128B(serial || 'PS-000');
+    let mods = 0;
+    for (let i = 0; i < pattern.length; i++) mods += parseInt(pattern[i], 10);
+    if (mods <= 0) return;
+    // Reserve clean white quiet zones so laser/optical scanners lock instantly
+    const quietMin = 16;
+    const usableW = Math.max(mods, Math.floor(maxW - quietMin * 2));
+    // Pure INTEGER thermal dots per module (eliminates ALL anti-aliasing fuzz & bar bleeding!)
+    const unitDots = Math.max(1, Math.min(3, Math.floor(usableW / mods)));
+    const totalW = unitDots * mods;
+    let bx = Math.floor(x + (maxW - totalW) / 2);
+    const by = Math.round(y);
+    const bh = Math.round(barH);
+    ctx.fillStyle = '#000000';
+    for (let i = 0; i < pattern.length; i++) {
+      const wDots = parseInt(pattern[i], 10) * unitDots;
+      if (i % 2 === 0) {
+        ctx.fillRect(bx, by, wDots, bh);
       }
-      rootEl.innerHTML = pairsHtml.join('');
-    } else {
-      pageStyleEl.textContent = `@page { size: ${cfg.widthMm}mm ${cfg.heightMm}mm; margin: 0; }`;
-      rootEl.innerHTML = queue.map(p => buildSingleLabelHtml(p, cfg, true)).join('');
+      bx += wDots;
+    }
+  }
+
+  function _drawHalfLabelOnCanvas(ctx, product, x, y, w, h, cfg, isRowSplit) {
+    if (!product) return;
+    const ff = (cfg.fontFamily || 'Arial, sans-serif').replace(/'/g, '');
+    const fw = cfg.fontBold === false ? '600' : 'bold';
+    const scale = 1.35; // tuned for native 203dpi thermal printers
+    const baseFs = Math.max(6, Number(cfg.fontSize) || 8) * scale;
+    const storeFs = ((cfg.storeFontSize > 0) ? cfg.storeFontSize : Math.max(6, (Number(cfg.fontSize) || 8) - 1)) * scale;
+    const priceFs = ((cfg.priceFontSize > 0) ? cfg.priceFontSize : Math.max(6, (Number(cfg.fontSize) || 8))) * scale;
+    const cx = x + w / 2 + (Number(cfg.offsetLeft) || 0) * scale;
+    const oy = y + (Number(cfg.offsetTop) || 0) * scale;
+
+    ctx.fillStyle = '#000000';
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+
+    if (isRowSplit) {
+      const padX = Math.max(10, Math.round(w * 0.03));
+      const innerW = w - padX * 2;
+      const topParts = [];
+      if (cfg.showStore) topParts.push(String(cfg.storeTitle || 'Pure Store').trim());
+      if (cfg.showName && product.name) topParts.push(String(product.name).trim().slice(0, 20));
+      const topLine = topParts.filter(Boolean).join(' • ');
+      const tFs = Math.max(15, Math.min(20, Math.round(h * 0.19)));
+      const bFs = Math.max(15, Math.min(20, Math.round(h * 0.19)));
+      let curY = oy + Math.max(3, Math.round(h * 0.03));
+      if (topLine) {
+        ctx.font = `900 ${tFs}px ${ff}`;
+        ctx.fillText(topLine, cx + (Number(cfg.nameLeft) || 0) * scale, curY + (Number(cfg.nameTop) || 0) * scale, innerW);
+        curY += tFs + 3;
+      }
+
+      const botParts = [];
+      if (cfg.showSerial && product.serial) botParts.push(String(product.serial).trim());
+      if (cfg.showPrice) botParts.push(`${(Number(product.price) || 0).toLocaleString()} ج.م`);
+      const botLine = botParts.join('   ');
+      const botH = botLine ? bFs + 4 : 3;
+      const availBarH = Math.max(34, h - (curY - oy) - botH - 4);
+      _drawCode128OnCanvas(ctx, product.serial, x + padX + (Number(cfg.barLeft) || 0) * scale, curY + (Number(cfg.barTop) || 0) * scale, innerW, availBarH, cfg.barWidth || 1.2);
+      if (botLine) {
+        ctx.font = `900 ${bFs}px ${ff}`;
+        ctx.fillText(botLine, cx + (Number(cfg.priceLeft) || 0) * scale, oy + h - botH + (Number(cfg.priceTop) || 0) * scale, innerW);
+      }
+      return;
     }
 
-    document.body.classList.add('printing-barcodes');
-    setTimeout(() => {
-      window.print();
-      setTimeout(() => {
-        document.body.classList.remove('printing-barcodes');
-        rootEl.innerHTML = '';
-      }, 400);
-    }, 120);
+    let curY = oy + Math.max(6, h * 0.06);
+    if (cfg.showStore) {
+      ctx.font = `${fw} ${Math.round(storeFs)}px ${ff}`;
+      ctx.fillText(cfg.storeTitle || 'Pure Store', cx + (Number(cfg.storeLeft) || 0) * scale, curY + (Number(cfg.storeTop) || 0) * scale, w - 12);
+      curY += Math.round(storeFs * 1.2);
+    }
+    if (cfg.showName) {
+      ctx.font = `${fw} ${Math.round(baseFs)}px ${ff}`;
+      ctx.fillText(String(product.name || '').slice(0, 26), cx + (Number(cfg.nameLeft) || 0) * scale, curY + (Number(cfg.nameTop) || 0) * scale, w - 12);
+      curY += Math.round(baseFs * 1.2);
+    }
+    const footerLines = (cfg.showSerial ? 1 : 0) + (cfg.showPrice ? 1 : 0);
+    const footerH = footerLines * Math.round(Math.max(baseFs, priceFs) * 1.15) + 8;
+    const availBarH = Math.max(24, Math.min(h - (curY - oy) - footerH, (Number(cfg.barHeight) || 26) * 2.4));
+    _drawCode128OnCanvas(ctx, product.serial, x + 10 + (Number(cfg.barLeft) || 0) * scale, curY + (Number(cfg.barTop) || 0) * scale, w - 20, availBarH, cfg.barWidth || 1.2);
+    let fy = curY + availBarH + 4;
+    if (cfg.showSerial) {
+      ctx.font = `bold ${Math.max(11, Math.round(baseFs * 0.9))}px monospace`;
+      ctx.fillText(String(product.serial || ''), cx, fy, w - 12);
+      fy += Math.round(baseFs * 1.1);
+    }
+    if (cfg.showPrice) {
+      ctx.font = `${fw} ${Math.round(priceFs)}px ${ff}`;
+      ctx.fillText(`${(Number(product.price) || 0).toLocaleString()} ج.م`, cx + (Number(cfg.priceLeft) || 0) * scale, fy + (Number(cfg.priceTop) || 0) * scale, w - 12);
+    }
+  }
+
+  function renderLabelPairToDataUrl(firstProduct, secondProduct, cfg) {
+    const wMm = Number(cfg.widthMm) || 38;
+    const hMm = Number(cfg.heightMm) || 25;
+    const rot = parseInt(cfg.rotateContent, 10) || 0;
+    const pxPerMm = 8; // exact native 203 DPI for Xprinter XP-233B (1px = 1 thermal dot!)
+    const baseW = Math.round(wMm * pxPerMm);
+    const baseH = Math.round(hMm * pxPerMm);
+    const isQuarterTurn = (rot === 90 || rot === -90);
+    const outW = isQuarterTurn ? baseH : baseW;
+    const outH = isQuarterTurn ? baseW : baseH;
+
+    const src = document.createElement('canvas');
+    src.width = baseW;
+    src.height = baseH;
+    const sctx = src.getContext('2d');
+    sctx.imageSmoothingEnabled = false;
+    sctx.fillStyle = '#ffffff';
+    sctx.fillRect(0, 0, baseW, baseH);
+
+    const isSplitPreset = String(cfg.preset || '').startsWith('split_2x_');
+    if (isSplitPreset) {
+      const isRowSplit = (cfg.splitDirection || 'rows') === 'rows';
+      if (isRowSplit) {
+        const halfH = Math.floor(baseH / 2);
+        _drawHalfLabelOnCanvas(sctx, firstProduct, 0, 0, baseW, halfH, cfg, true);
+        sctx.strokeStyle = '#cbd5e1';
+        sctx.lineWidth = 1;
+        sctx.setLineDash([6, 4]);
+        sctx.beginPath();
+        sctx.moveTo(0, halfH);
+        sctx.lineTo(baseW, halfH);
+        sctx.stroke();
+        sctx.setLineDash([]);
+        _drawHalfLabelOnCanvas(sctx, secondProduct, 0, halfH, baseW, baseH - halfH, cfg, true);
+      } else {
+        const halfW = Math.floor(baseW / 2);
+        _drawHalfLabelOnCanvas(sctx, firstProduct, 0, 0, halfW, baseH, cfg, false);
+        sctx.strokeStyle = '#cbd5e1';
+        sctx.lineWidth = 1;
+        sctx.setLineDash([6, 4]);
+        sctx.beginPath();
+        sctx.moveTo(halfW, 0);
+        sctx.lineTo(halfW, baseH);
+        sctx.stroke();
+        sctx.setLineDash([]);
+        _drawHalfLabelOnCanvas(sctx, secondProduct, halfW, 0, baseW - halfW, baseH, cfg, false);
+      }
+    } else {
+      _drawHalfLabelOnCanvas(sctx, firstProduct, 0, 0, baseW, baseH, cfg, false);
+    }
+
+    if (rot === 0) return src.toDataURL('image/png');
+
+    const dst = document.createElement('canvas');
+    dst.width = outW;
+    dst.height = outH;
+    const dctx = dst.getContext('2d');
+    dctx.fillStyle = '#ffffff';
+    dctx.fillRect(0, 0, outW, outH);
+    dctx.translate(outW / 2, outH / 2);
+    dctx.rotate(rot * Math.PI / 180);
+    dctx.drawImage(src, -baseW / 2, -baseH / 2);
+    return dst.toDataURL('image/png');
+  }
+
+  function printBarcodeLabels(singleTestOnly = false) {
+    const fullQueue = getSelectedBarcodeQueue();
+    if (fullQueue.length === 0) return showToast('⚠️ حدد منتجاً واحداً على الأقل للطباعة');
+
+    const cfg = getBarcodePrintConfig();
+    const isSplitPreset = String(cfg.preset || '').startsWith('split_2x_');
+    const isSplitPair = isSplitPreset && (cfg.splitMode || 'pair') === 'pair';
+    const queue = singleTestOnly ? fullQueue.slice(0, isSplitPair ? 2 : 1) : fullQueue;
+
+    // Build exact crisp raster images (immune to Chrome SVG/grid bugs & blank feeds!)
+    const dataUrls = [];
+    if (isSplitPair) {
+      for (let i = 0; i < queue.length; i += 2) {
+        dataUrls.push(renderLabelPairToDataUrl(queue[i], queue[i + 1] || null, cfg));
+      }
+    } else if (isSplitPreset) {
+      queue.forEach(p => dataUrls.push(renderLabelPairToDataUrl(p, p, cfg)));
+    } else {
+      queue.forEach(p => dataUrls.push(renderLabelPairToDataUrl(p, null, cfg)));
+    }
+
+    if (!singleTestOnly && dataUrls.length > 30) {
+      if (!confirm(`⚠️ سيتم إرسال ${dataUrls.length} ورقة للطباعة.\nهل أنت متأكد؟\n(للتجربة بدون هدر استخدم زر "تجربة 1 فقط")`)) return;
+    }
+
+    const rot = parseInt(cfg.rotateContent, 10) || 0;
+    const isQuarterTurn = (rot === 90 || rot === -90);
+    const pageW = isQuarterTurn ? cfg.heightMm : cfg.widthMm;
+    const pageH = isQuarterTurn ? cfg.widthMm : cfg.heightMm;
+    const oriRaw = cfg.orientation || 'auto';
+    const oriPart = (oriRaw === 'landscape' || oriRaw === 'portrait') ? ` ${oriRaw}` : '';
+    const safeH = Math.max(5, Number(pageH) - 0.3);
+
+    const imgsHtml = cfg.preset === 'a4_3x8'
+      ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);column-gap:${cfg.colGapMm !== undefined ? cfg.colGapMm : 4}mm;row-gap:${cfg.rowGapMm !== undefined ? cfg.rowGapMm : 4}mm;">${dataUrls.map(u => `<img src="${u}" style="width:100%;height:auto;display:block;border:0.2mm dashed #e2e8f0;"/>`).join('')}</div>`
+      : dataUrls.map((u, idx) => `<img src="${u}" class="${idx === dataUrls.length - 1 ? 'last' : ''}" />`).join('');
+
+    const pageCss = cfg.preset === 'a4_3x8'
+      ? `@page { size: A4 portrait; margin: 6mm; }`
+      : `@page { size: ${pageW}mm ${pageH}mm${oriPart}; margin: 0; }`;
+
+    let iframe = document.getElementById('bcHiddenPrintIframe');
+    if (iframe) iframe.remove();
+    iframe = document.createElement('iframe');
+    iframe.id = 'bcHiddenPrintIframe';
+    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write(`<!DOCTYPE html><html dir="ltr"><head><meta charset="utf-8"><title>Pure Store Barcode</title><style>
+      ${pageCss}
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #fff; }
+      img { width: 100vw; height: 100vh; max-width: ${pageW}mm; max-height: ${safeH}mm; object-fit: contain; object-position: center center; display: block; margin: 0 auto; padding: 0; page-break-after: always; break-after: page; image-rendering: pixelated; }
+      img.last { page-break-after: auto; break-after: auto; }
+    </style></head><body>${imgsHtml}</body></html>`);
+    doc.close();
+
+    const doPrint = () => {
+      try {
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+      } catch (e) {
+        showToast('⚠️ تعذرت الطباعة من المتصفح، جرب زر حفظ PNG');
+      }
+      setTimeout(() => { if (iframe && iframe.parentNode) iframe.remove(); }, 1500);
+    };
+
+    const imgs = Array.from(doc.querySelectorAll('img'));
+    if (imgs.length === 0) return doPrint();
+    let loaded = 0;
+    const onOne = () => { if (++loaded >= imgs.length) setTimeout(doPrint, 80); };
+    imgs.forEach(img => {
+      if (img.complete) onOne();
+      else { img.onload = onOne; img.onerror = onOne; }
+    });
   }
 
   function downloadBarcodeSheetPng() {
