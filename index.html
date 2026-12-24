@@ -554,7 +554,7 @@
       z-index: 50;
       box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.07);
     }
-    .nav-sidebar-header, .nav-sidebar-footer { display: none; }
+    .nav-sidebar-header, .nav-sidebar-footer, .nav-group-label, .nav-group-divider { display: none; }
     .nav-item {
       background: none;
       border: none;
@@ -773,26 +773,62 @@
         text-align: center;
         flex-shrink: 0;
       }
+      .nav-group-label {
+        display: block;
+        font-size: 10.5px;
+        font-weight: 800;
+        color: var(--muted);
+        opacity: 0.78;
+        padding: 8px 10px 3px;
+        letter-spacing: 0.2px;
+        margin-top: 2px;
+      }
+      .nav-group-divider {
+        display: block;
+        height: 1px;
+        background: var(--border);
+        opacity: 0.65;
+        margin: 6px 8px 2px;
+      }
       .nav-item {
         flex-direction: row;
         justify-content: flex-start;
         gap: 10px;
-        padding: 9px 12px;
-        font-size: 13.5px;
-        border-radius: 11px;
+        padding: 7px 11px;
+        font-size: 13px;
+        font-weight: 700;
+        border-radius: 10px;
         width: 100%;
         text-align: right;
         flex-shrink: 0;
+        border: 1px solid transparent;
+        transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+      }
+      .nav-item:hover {
+        background: rgba(148, 163, 184, 0.08);
+        color: var(--text);
       }
       .nav-item.active {
-        background: linear-gradient(135deg, rgba(14, 165, 233, 0.14), rgba(16, 185, 129, 0.10));
+        background: linear-gradient(135deg, rgba(14, 165, 233, 0.16), rgba(16, 185, 129, 0.10));
         color: var(--primary);
-        border: 1px solid rgba(14, 165, 233, 0.25);
+        border: 1px solid rgba(14, 165, 233, 0.30);
+        box-shadow: inset -3px 0 0 var(--primary);
       }
+      .nav-item.nav-quick-pill {
+        padding: 6px 11px;
+        background: rgba(148, 163, 184, 0.06);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+      }
+      .nav-item.nav-quick-pill.q-green { background: rgba(16, 185, 129, 0.08); border-color: rgba(16, 185, 129, 0.28); color: #34d399; }
+      .nav-item.nav-quick-pill.q-amber { background: rgba(245, 158, 11, 0.08); border-color: rgba(245, 158, 11, 0.28); color: #fbbf24; }
+      .nav-item.nav-quick-pill.q-blue  { background: rgba(56, 189, 248, 0.08); border-color: rgba(56, 189, 248, 0.28); color: #38bdf8; }
+      .nav-item.nav-quick-pill:hover { filter: brightness(1.08); }
       .nav-item .nav-ico-wrap {
-        width: 32px;
-        height: 32px;
-        background: var(--bg);
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: rgba(148, 163, 184, 0.10);
+        flex-shrink: 0;
       }
       .nav-item.active .nav-ico-wrap {
         background: var(--primary);
@@ -4108,26 +4144,8 @@
           </div>
         </div>
 
-        <div class="row-2">
-          <div>
-            <label>اسم مستخدم موظف المحل</label>
-            <input type="text" id="userInternalInput" value="internal" />
-          </div>
-          <div>
-            <label>PIN موظف داخل المحل</label>
-            <input type="text" id="pinInternalInput" value="1234" />
-          </div>
-        </div>
-
-        <div class="row-2">
-          <div>
-            <label>اسم مستخدم الموظف الخارجي</label>
-            <input type="text" id="userExternalInput" value="external" />
-          </div>
-          <div>
-            <label>PIN موظف خارجي</label>
-            <input type="text" id="pinExternalInput" value="1234" />
-          </div>
+        <div style="background:rgba(14,165,233,0.08);border:1px solid rgba(14,165,233,0.25);border-radius:10px;padding:8px 12px;font-size:12px;color:var(--muted);margin-bottom:10px;">
+          🔒 تم إلغاء الحسابات الافتراضية (الداخلي/الخارجي) — الدخول متاح فقط لـ <b>المدير</b> و<b>الموظفين المحددة صلاحياتهم</b> من قائمة إدارة الموظفين بالأسفل.
         </div>
 
         <div class="row-2">
@@ -4247,7 +4265,7 @@
         </button>
         <button type="button" class="more-menu-btn" data-more-tab="partner" onclick="selectFromMobileMore('partner')">
           <span class="more-menu-ico" style="background:rgba(16,185,129,0.14);color:var(--accent);"><svg class="svg-ic"><use href="#ic-shield"></use></svg></span>
-          <span>حساب الشريك (50/50)</span>
+          <span>الشريك</span>
         </button>
         <button type="button" class="more-menu-btn" data-more-tab="journal" onclick="selectFromMobileMore('journal')">
           <span class="more-menu-ico"><svg class="svg-ic"><use href="#ic-journal"></use></svg></span>
@@ -4295,20 +4313,48 @@
       </div>
     </div>
 
-    <button type="button" class="nav-item" id="navQuickLookupBtn" onclick="openQuickProductLookupModal()" style="border:1px dashed rgba(16,185,129,0.5);">
+    <div class="nav-group-label pc-only-nav">أدوات سريعة</div>
+    <button type="button" class="nav-item nav-quick-pill q-green" id="navQuickLookupBtn" onclick="openQuickProductLookupModal()">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-search"></use></svg></span><span class="nav-label-txt">استعلام سريع</span>
     </button>
-    <button type="button" class="nav-item perm-quick-return" id="navQuickReturnBtn" onclick="openBarcodeReturnModal()" style="border:1px dashed rgba(245,158,11,0.55);">
+    <button type="button" class="nav-item nav-quick-pill q-amber perm-quick-return" id="navQuickReturnBtn" onclick="openBarcodeReturnModal()">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-refresh"></use></svg></span><span class="nav-label-txt">استرجاع سريع</span>
     </button>
-    <button type="button" class="nav-item perm-staff-tx-log" id="navTransactionsLogBtn" onclick="openMyTransactionsLogModal()" style="border:1px dashed rgba(56,189,248,0.55);">
+    <button type="button" class="nav-item nav-quick-pill q-blue perm-staff-tx-log" id="navTransactionsLogBtn" onclick="openMyTransactionsLogModal()">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-journal"></use></svg></span><span class="nav-label-txt">سجل المعاملات</span>
     </button>
+
+    <div class="nav-group-divider pc-only-nav"></div>
+    <div class="nav-group-label pc-only-nav">العمليات اليومية</div>
     <button class="nav-item perm-clients-tab active" data-tab="contracts" onclick="switchTab('contracts', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-users"></use></svg></span><span class="nav-label-txt">العملاء</span>
     </button>
     <button class="nav-item perm-new-contract" data-tab="new" onclick="switchTab('new', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-plus-circle"></use></svg></span><span class="nav-label-txt">بيع جديد</span>
+    </button>
+    <button class="nav-item perm-products-tab pc-only-nav" data-tab="products" onclick="switchTab('products', this)">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-qr"></use></svg></span><span class="nav-label-txt">المنتجات والمخزن</span>
+    </button>
+    <button class="nav-item perm-partner-tab pc-only-nav" data-tab="partner" onclick="switchTab('partner', this)">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-shield"></use></svg></span><span class="nav-label-txt">الشريك</span>
+    </button>
+
+    <div class="nav-group-divider pc-only-nav"></div>
+    <div class="nav-group-label pc-only-nav">الماليات والخدمات</div>
+    <button class="nav-item admin-only pc-only-nav" data-tab="journal" onclick="switchTab('journal', this)">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-journal"></use></svg></span><span class="nav-label-txt">دفتر اليومية</span>
+    </button>
+    <button class="nav-item admin-only pc-only-nav" data-tab="profits" onclick="switchTab('profits', this)">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-trending"></use></svg></span><span class="nav-label-txt">تقارير الأرباح</span>
+    </button>
+    <button class="nav-item admin-only pc-only-nav" data-tab="custody" onclick="switchTab('custody', this)">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-wallet"></use></svg></span><span class="nav-label-txt">العهدة والسُلف</span>
+    </button>
+    <button class="nav-item perm-cards-tab pc-only-nav" data-tab="cards" onclick="switchTab('cards', this)">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-cash"></use></svg></span><span class="nav-label-txt">كروت الإنترنت والدرج</span>
+    </button>
+    <button class="nav-item perm-machine-tab pc-only-nav" data-tab="machine" onclick="switchTab('machine', this)">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-bolt"></use></svg></span><span class="nav-label-txt">ماكينة الشحن</span>
     </button>
     <button class="nav-item perm-collect-tab" data-tab="incoming" onclick="switchTab('incoming', this)">
       <span class="nav-ico-wrap">
@@ -4316,6 +4362,21 @@
         <span id="navIncomingDotBadge" class="nav-dot-badge hidden">0</span>
       </span>
       <span class="nav-label-txt" style="display:inline-flex;align-items:center;gap:5px;">التحويلات <span id="navIncomingBadge" class="badge badge-late hidden pc-only-nav" style="padding:1px 7px;font-size:10px;">0</span></span>
+    </button>
+
+    <div class="nav-group-divider pc-only-nav"></div>
+    <div class="nav-group-label pc-only-nav">النظام</div>
+    <button class="nav-item perm-ext-reports-tab pc-only-nav hidden" data-tab="ext-reports" onclick="switchTab('ext-reports', this)">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-journal"></use></svg></span><span class="nav-label-txt">تقارير</span>
+    </button>
+    <button class="nav-item admin-only pc-only-nav" data-tab="assign" onclick="switchTab('assign', this)">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-target"></use></svg></span><span class="nav-label-txt">الموظف الخارجي</span>
+    </button>
+    <button class="nav-item admin-only pc-only-nav" data-tab="audit" onclick="switchTab('audit', this)">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-trash"></use></svg></span><span class="nav-label-txt">السلة وسجل الرقابة</span>
+    </button>
+    <button class="nav-item admin-only pc-only-nav" data-tab="stats" onclick="switchTab('stats', this)">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-settings"></use></svg></span><span class="nav-label-txt">الإدارة والإعدادات</span>
     </button>
 
     <!-- Mobile-only shortcuts for employees with cards/products permissions -->
@@ -4326,7 +4387,7 @@
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-qr"></use></svg></span><span class="nav-label-txt">المخزن</span>
     </button>
     <button class="nav-item mobile-only-nav emp-partner-mobile-nav hidden" data-tab="partner" onclick="switchTab('partner', this)">
-      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-shield"></use></svg></span><span class="nav-label-txt">الشراكة</span>
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-shield"></use></svg></span><span class="nav-label-txt">الشريك</span>
     </button>
     <button class="nav-item mobile-only-nav emp-machine-mobile-nav hidden" data-tab="machine" onclick="switchTab('machine', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-bolt"></use></svg></span><span class="nav-label-txt">الماكينة</span>
@@ -4338,41 +4399,6 @@
     <!-- Mobile-only 4th button opening the Admin More Drawer -->
     <button class="nav-item admin-only mobile-only-nav" id="mobileMoreNavBtn" data-tab="more" onclick="openMobileMoreMenu()">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-grid"></use></svg></span><span class="nav-label-txt">المزيد</span>
-    </button>
-
-    <!-- PC Sidebar full tabs -->
-    <button class="nav-item perm-products-tab pc-only-nav" data-tab="products" onclick="switchTab('products', this)">
-      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-qr"></use></svg></span><span class="nav-label-txt">المنتجات والمخزن</span>
-    </button>
-    <button class="nav-item perm-partner-tab pc-only-nav" data-tab="partner" onclick="switchTab('partner', this)">
-      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-shield"></use></svg></span><span class="nav-label-txt">حساب الشريك (50/50)</span>
-    </button>
-    <button class="nav-item admin-only pc-only-nav" data-tab="journal" onclick="switchTab('journal', this)">
-      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-journal"></use></svg></span><span class="nav-label-txt">دفتر اليومية</span>
-    </button>
-    <button class="nav-item admin-only pc-only-nav" data-tab="profits" onclick="switchTab('profits', this)">
-      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-trending"></use></svg></span><span class="nav-label-txt">تقارير الأرباح</span>
-    </button>
-    <button class="nav-item perm-ext-reports-tab pc-only-nav hidden" data-tab="ext-reports" onclick="switchTab('ext-reports', this)">
-      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-journal"></use></svg></span><span class="nav-label-txt">تقارير</span>
-    </button>
-    <button class="nav-item admin-only pc-only-nav" data-tab="assign" onclick="switchTab('assign', this)">
-      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-target"></use></svg></span><span class="nav-label-txt">الموظف الخارجي</span>
-    </button>
-    <button class="nav-item admin-only pc-only-nav" data-tab="custody" onclick="switchTab('custody', this)">
-      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-wallet"></use></svg></span><span class="nav-label-txt">العهدة والسُلف</span>
-    </button>
-    <button class="nav-item perm-cards-tab pc-only-nav" data-tab="cards" onclick="switchTab('cards', this)">
-      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-cash"></use></svg></span><span class="nav-label-txt">كروت الإنترنت والدرج</span>
-    </button>
-    <button class="nav-item perm-machine-tab pc-only-nav" data-tab="machine" onclick="switchTab('machine', this)">
-      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-bolt"></use></svg></span><span class="nav-label-txt">ماكينة الشحن</span>
-    </button>
-    <button class="nav-item admin-only pc-only-nav" data-tab="audit" onclick="switchTab('audit', this)">
-      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-trash"></use></svg></span><span class="nav-label-txt">السلة وسجل الرقابة</span>
-    </button>
-    <button class="nav-item admin-only pc-only-nav" data-tab="stats" onclick="switchTab('stats', this)">
-      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-settings"></use></svg></span><span class="nav-label-txt">الإدارة والإعدادات</span>
     </button>
 
     <div class="nav-sidebar-footer">
@@ -5093,11 +5119,7 @@
     const u = String(rawUsername || '').trim().toLowerCase();
     if (!u) return '';
     const adminU = String(state.settings.adminUsername || 'admin').trim().toLowerCase();
-    const intU = String(state.settings.internalUsername || 'internal').trim().toLowerCase();
-    const extU = String(state.settings.externalUsername || 'external').trim().toLowerCase();
     if (u === adminU || u === 'admin' || u === 'المدير') return 'admin';
-    if (u === intU || u === 'internal') return 'internal';
-    if (u === extU || u === 'external') return 'external';
     const emp = getCustomEmployees().find(e =>
       e && e.active !== false && (
         String(e.username || '').trim().toLowerCase() === u ||
@@ -5128,8 +5150,6 @@
 
   function getExpectedPinForAccount(acc) {
     if (acc === 'admin') return normalizeAdminPin(state.settings.adminPin);
-    if (acc === 'internal') return String(state.settings.internalPin || '1234').trim();
-    if (acc === 'external') return String(state.settings.externalPin || '1234').trim();
     const emp = findEmployeeById(acc);
     if (emp && emp.active !== false) return String(emp.pin || '').trim();
     return '';
@@ -5155,10 +5175,6 @@
       const expectedAdmin = normalizeAdminPin(state.settings.adminPin);
       const validAdminMatch = (pin === expectedAdmin) || (expectedAdmin === '0000' && pin === '0');
       if (!validAdminMatch) return showToast('❌ الرقم السري للمدير غير صحيح');
-    } else if (acc === 'internal') {
-      if (pin !== String(state.settings.internalPin || '1234').trim()) return showToast('❌ الرقم السري لموظف المحل غير صحيح');
-    } else if (acc === 'external') {
-      if (pin !== String(state.settings.externalPin || '1234').trim()) return showToast('❌ الرقم السري للموظف الخارجي غير صحيح');
     } else {
       const emp = findEmployeeById(acc);
       if (!emp || emp.active === false) return showToast('⛔ هذا الحساب موقوف أو غير موجود');
@@ -7570,7 +7586,7 @@
     if (document.getElementById('userAdminInput')) document.getElementById('userAdminInput').value = state.settings.adminUsername || 'admin';
     if (document.getElementById('userInternalInput')) document.getElementById('userInternalInput').value = state.settings.internalUsername || 'internal';
     if (document.getElementById('userExternalInput')) document.getElementById('userExternalInput').value = state.settings.externalUsername || 'external';
-    document.getElementById('pinInternalInput').value = state.settings.internalPin || '1234';
+    if (document.getElementById('pinInternalInput')) document.getElementById('pinInternalInput').value = state.settings.internalPin || '1234';
     const autoChk = document.getElementById('autoOverdueWaEnabledCheck');
     const coolInp = document.getElementById('overdueWaCooldownInput');
     const tplInp = document.getElementById('overdueWarningTemplateInput');
@@ -7584,7 +7600,7 @@
     if (urlInp) urlInp.value = (state.settings && state.settings.waApiWebhookUrl) || '';
     if (tokInp) tokInp.value = (state.settings && state.settings.waApiToken) || '';
     updateOverdueTemplatePreview();
-    document.getElementById('pinExternalInput').value = state.settings.externalPin || '1234';
+    if (document.getElementById('pinExternalInput')) document.getElementById('pinExternalInput').value = state.settings.externalPin || '1234';
 
     const intP = getRolePermissions('internal');
     const extP = getRolePermissions('external');
@@ -8314,10 +8330,10 @@
     if (document.getElementById('storeInstapayInput')) state.settings.storeInstapay = document.getElementById('storeInstapayInput').value.trim();
     if (document.getElementById('storeWalletInput')) state.settings.storeWallet = document.getElementById('storeWalletInput').value.trim();
     if (document.getElementById('userAdminInput')) state.settings.adminUsername = document.getElementById('userAdminInput').value.trim() || 'admin';
-    if (document.getElementById('userInternalInput')) state.settings.internalUsername = document.getElementById('userInternalInput').value.trim() || 'internal';
-    if (document.getElementById('userExternalInput')) state.settings.externalUsername = document.getElementById('userExternalInput').value.trim() || 'external';
-    state.settings.internalPin = document.getElementById('pinInternalInput').value.trim() || '1234';
-    state.settings.externalPin = document.getElementById('pinExternalInput').value.trim() || '1234';
+    if (document.getElementById('userInternalInput')) state.settings.internalUsername = document.getElementById('userInternalInput').value.trim();
+    if (document.getElementById('userExternalInput')) state.settings.externalUsername = document.getElementById('userExternalInput').value.trim();
+    if (document.getElementById('pinInternalInput')) state.settings.internalPin = document.getElementById('pinInternalInput').value.trim();
+    if (document.getElementById('pinExternalInput')) state.settings.externalPin = document.getElementById('pinExternalInput').value.trim();
     const newAdminPin = document.getElementById('pinAdminNewInput').value.trim();
     if (newAdminPin) state.settings.adminPin = newAdminPin;
     if (document.getElementById('autoOverdueWaEnabledCheck')) {
@@ -14907,7 +14923,7 @@
     const advSel = document.getElementById('advEmployee');
     if (advSel) {
       const prev = advSel.value;
-      let opts = `<option value="internal">موظف داخل المحل</option><option value="external">موظف خارجي</option>`;
+      let opts = customEmps.length === 0 ? `<option value="">لا يوجد موظفون مضافون</option>` : '';
       customEmps.forEach(e => {
         opts += `<option value="${e.id}">${e.name} (${e.type === 'partner' ? 'شريك 50/50' : (e.type === 'external' ? 'خارجي' : 'داخل المحل')})</option>`;
       });
@@ -14920,8 +14936,6 @@
       const prev = jSel.value;
       let opts = `
         <option value="all">جميع الموظفين والإدارة</option>
-        <option value="internal">موظف داخل المحل فقط</option>
-        <option value="external">موظف خارجي فقط</option>
         <option value="admin">المدير فقط</option>
       `;
       customEmps.forEach(e => {
@@ -17387,7 +17401,7 @@
       const savedRole = localStorage.getItem('ps_active_role');
       const savedTab = localStorage.getItem('ps_active_tab') || 'contracts';
       const savedEmp = savedRole ? findEmployeeById(savedRole) : null;
-      if (savedRole && (['admin', 'internal', 'external'].includes(savedRole) || (savedEmp && savedEmp.active !== false))) {
+      if (savedRole && (savedRole === 'admin' || (savedEmp && savedEmp.active !== false))) {
         state.role = savedRole;
         document.getElementById('loginScreen').classList.add('hidden');
         document.getElementById('mainApp').classList.remove('hidden');
@@ -17397,6 +17411,9 @@
           history.replaceState({ psView: 'home' }, '', window.location.href);
           pushNavState('home');
         } catch (e) {}
+      } else if (savedRole === 'internal' || savedRole === 'external') {
+        localStorage.removeItem('ps_active_role');
+        localStorage.removeItem('ps_active_tab');
       }
     }
 
