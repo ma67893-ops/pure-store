@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pure-store-pro-v32';
+const CACHE_NAME = 'pure-store-pro-v33';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -7,7 +7,17 @@ const ASSETS_TO_CACHE = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        ASSETS_TO_CACHE.map((url) =>
+          fetch(url, { cache: 'reload' })
+            .then((res) => {
+              if (res && res.ok) return cache.put(url, res);
+            })
+            .catch(() => {})
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -15,7 +25,11 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
+      Promise.all(
+        keys
+          .filter((key) => key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
+      )
     )
   );
   self.clients.claim();
@@ -23,32 +37,48 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
+  if (req.method !== 'GET') return;
+
   const url = new URL(req.url);
 
-  if (url.hostname.includes('script.google.com') || url.hostname.includes('script.googleusercontent.com')) {
+  // تجاهل روابط Google Apps Script حتى لا تُخزّن أبداً
+  if (
+    url.hostname.includes('script.google.com') ||
+    url.hostname.includes('script.googleusercontent.com')
+  ) {
     return;
   }
 
-  if (req.mode === 'navigate' || url.pathname.endsWith('index.html') || url.pathname.endsWith('/')) {
+  // لملف الصفحة الرئيسية: اسحب دائماً أحدث نسخة من السيرفر (تجاوز كاش المتصفح)
+  if (
+    req.mode === 'navigate' ||
+    url.pathname.endsWith('index.html') ||
+    url.pathname.endsWith('/')
+  ) {
     event.respondWith(
-      fetch(req)
+      fetch(req.url, { cache: 'no-store' })
         .then((networkRes) => {
-          const clone = networkRes.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', clone));
+          if (networkRes && networkRes.ok) {
+            const clone = networkRes.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put('./index.html', clone);
+            });
+          }
           return networkRes;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => caches.match('./index.html').then((r) => r || caches.match('./')))
     );
     return;
   }
 
+  // لباقي الملفات: كاش أولاً ثم الشبكة
   event.respondWith(
     caches.match(req).then((cachedRes) => {
       return (
         cachedRes ||
         fetch(req)
           .then((networkRes) => {
-            if (req.method === 'GET' && networkRes.status === 200) {
+            if (networkRes && networkRes.status === 200 && url.origin === self.location.origin) {
               const clone = networkRes.clone();
               caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
             }
