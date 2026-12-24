@@ -1478,6 +1478,17 @@
         <input type="text" id="epNote" placeholder="اختياري" />
       </div>
     </div>
+    <div id="epQtyWrap" style="margin-top:8px;padding:10px 12px;border-radius:10px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <label for="epStockQty" style="margin:0;font-size:12.5px;font-weight:800;color:var(--accent);">📦 العدد المتاح بالمخزن (نفس الباركود والاسم):</label>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" class="btn btn-outline btn-sm" style="padding:4px 10px;font-weight:900;" onclick="stepEpStockQty(-1)">−</button>
+          <input type="number" id="epStockQty" min="1" max="5000" value="1" oninput="updateEpStockQtyHint()" style="width:76px;margin-bottom:0;padding:5px 6px;text-align:center;font-weight:900;font-size:15px;" />
+          <button type="button" class="btn btn-outline btn-sm" style="padding:4px 10px;font-weight:900;" onclick="stepEpStockQty(1)">+</button>
+        </div>
+      </div>
+      <div id="epStockQtyHint" style="font-size:11.5px;color:var(--muted);margin-top:5px;"></div>
+    </div>
     <div id="epBulkWrap" class="hidden" style="margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(56,189,248,0.10);border:1px solid rgba(56,189,248,0.35);">
       <label style="display:flex;align-items:flex-start;gap:8px;margin:0;cursor:pointer;font-size:12.5px;line-height:1.5;font-weight:700;">
         <input type="checkbox" id="epApplyAllSame" style="width:18px;height:18px;min-height:18px;margin-top:2px;flex-shrink:0;" />
@@ -2646,6 +2657,14 @@
 
         <div style="background:rgba(14,165,233,0.08);border:1px solid rgba(14,165,233,0.25);border-radius:10px;padding:9px 12px;font-size:12px;margin-bottom:12px;line-height:1.6;">
           ⚖️ <b>قاعدة التوزيع المعتمدة:</b> ربح بضاعة أقسام الشراكة الثلاثة (<b>كاميرات المراقبة + أدوات الكهرباء + الدش والأقمار الصناعية</b>) = (<b>سعر البيع كاش − سعر التكلفة</b>) ويُقسّم <b>50% للمدير / 50% للشريك</b>، أما <b>فائدة التقسيط</b> فتُحتسب للمدير 100%، وأجرة التركيب يحصلها الشريك لنفسه خارج الحساب.
+        </div>
+
+        <div class="admin-only" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--border);">
+          <div id="partnerResetStatusText" style="font-size:12px;color:var(--muted);">يتم حساب كل المبيعات المسجلة لأقسام الشراكة.</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm hidden" id="partnerClearResetBtn" style="font-size:11.5px;" onclick="clearPartnerCounterReset()">↩️ إلغاء التصفير (عرض الكل)</button>
+            <button type="button" class="btn btn-outline btn-sm" style="font-size:11.5px;border-color:rgba(245,158,11,0.45);color:var(--warning);" onclick="resetPartnerCounter()">🔄 تصفير عداد الشريك (بدء من جديد)</button>
+          </div>
         </div>
 
         <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);">
@@ -10214,6 +10233,60 @@
     showToast('🗑️ تم حذف المنتج نهائياً');
   }
 
+  let _epCurrentAvailCount = 1;
+  let _epBasePrefix = '';
+
+  function _getBaseSerialPrefix(serial) {
+    const s = String(serial || '').trim();
+    const m = s.match(/^(.*)-(\d+)$/);
+    return m ? m[1] : s;
+  }
+
+  function _getSerialNumericSuffix(serial) {
+    const m = String(serial || '').trim().match(/-(\d+)$/);
+    return m ? parseInt(m[1], 10) : 0;
+  }
+
+  function _findMatchingAvailableUnits(targetProduct) {
+    const origNameKey = (targetProduct.name || '').trim().toLowerCase();
+    const origCat = targetProduct.category || 'appliances';
+    const basePrefix = _getBaseSerialPrefix(targetProduct.serial).toLowerCase();
+    return (state.products || []).filter(x => {
+      if (x.status !== 'available') return false;
+      const xName = (x.name || '').trim().toLowerCase();
+      if (xName !== origNameKey) return false;
+      const xCat = x.category || 'appliances';
+      const xBase = _getBaseSerialPrefix(x.serial).toLowerCase();
+      return xCat === origCat || (basePrefix && xBase === basePrefix);
+    });
+  }
+
+  function updateEpStockQtyHint() {
+    const hintEl = document.getElementById('epStockQtyHint');
+    const qtyEl = document.getElementById('epStockQty');
+    if (!hintEl || !qtyEl) return;
+    const val = Math.max(1, parseInt(qtyEl.value, 10) || 1);
+    const diff = val - _epCurrentAvailCount;
+    if (diff === 0) {
+      hintEl.style.color = 'var(--muted)';
+      hintEl.textContent = `العدد الحالي المتاح من نفس المنتج والباركود: ${_epCurrentAvailCount} قطعة`;
+    } else if (diff > 0) {
+      hintEl.style.color = 'var(--accent)';
+      hintEl.textContent = `➕ سيتم إضافة ${diff} قطعة جديدة بنفس الاسم والباركود الأساسي (${_epBasePrefix || '—'}) وبسيريالات متسلسلة`;
+    } else {
+      hintEl.style.color = 'var(--warning)';
+      hintEl.textContent = `⚠️ سيتم حذف ${Math.abs(diff)} قطعة متاحة من المخزن (القطع المباعة أو المتعاقد عليها لن تتأثر)`;
+    }
+  }
+
+  function stepEpStockQty(delta) {
+    const el = document.getElementById('epStockQty');
+    if (!el) return;
+    const next = Math.max(1, Math.min(5000, (parseInt(el.value, 10) || 1) + delta));
+    el.value = next;
+    updateEpStockQtyHint();
+  }
+
   function openEditProductModal(productId) {
     if (state.role !== 'admin') return showToast('⛔ تعديل بيانات المنتج متاح للمدير فقط');
     const p = (state.products || []).find(x => x.id === productId);
@@ -10227,22 +10300,24 @@
     document.getElementById('epStatus').value = p.status || 'available';
     document.getElementById('epNote').value = p.note || '';
 
+    const matchingAvail = _findMatchingAvailableUnits(p);
+    _epCurrentAvailCount = Math.max(1, matchingAvail.length || (p.status === 'available' ? 1 : 0));
+    _epBasePrefix = _getBaseSerialPrefix(p.serial) || ('PS-' + Math.floor(100000 + Math.random() * 900000));
+    const qtyInput = document.getElementById('epStockQty');
+    const qtyWrap = document.getElementById('epQtyWrap');
+    if (qtyWrap) qtyWrap.classList.toggle('hidden', p.status !== 'available');
+    if (qtyInput) qtyInput.value = _epCurrentAvailCount;
+    updateEpStockQtyHint();
+
     const bulkWrap = document.getElementById('epBulkWrap');
     const bulkCb = document.getElementById('epApplyAllSame');
     const bulkLbl = document.getElementById('epApplyAllLabel');
     if (bulkCb) bulkCb.checked = false;
-    const origNameKey = (p.name || '').trim().toLowerCase();
-    const origCat = p.category || 'appliances';
-    const siblingCount = (state.products || []).filter(x =>
-      x.id !== p.id &&
-      x.status === 'available' &&
-      (x.name || '').trim().toLowerCase() === origNameKey &&
-      (x.category || 'appliances') === origCat
-    ).length;
+    const siblingCount = matchingAvail.filter(x => x.id !== p.id).length;
     if (bulkWrap && bulkLbl) {
       if (siblingCount > 0) {
         bulkWrap.classList.remove('hidden');
-        bulkLbl.textContent = `تطبيق التعديلات (الاسم، القسم، التكلفة، السعر، الملاحظة) على باقي القطع المتاحة من نفس المنتج (${siblingCount} قطعة أخرى) — مع الحفاظ على سيريال كل قطعة`;
+        bulkLbl.textContent = `تطبيق التعديلات (الاسم، القسم، التكلفة، السعر، الملاحظة) على باقي القطع المتاحة من نفس المنتج والباركود (${siblingCount} قطعة أخرى) — مع الحفاظ على سيريال كل قطعة`;
       } else {
         bulkWrap.classList.add('hidden');
       }
@@ -10265,20 +10340,32 @@
     if (!newName) return showToast('⚠️ أدخل اسم المنتج');
     if (newPrice <= 0) return showToast('⚠️ أدخل سعر بيع صحيح');
 
-    const origNameKey = (p.name || '').trim().toLowerCase();
-    const origCat = p.category || 'appliances';
+    const matchingAvailBefore = _findMatchingAvailableUnits(p);
+    const siblingsBefore = matchingAvailBefore.filter(x => x.id !== p.id);
     const newCat = document.getElementById('epCategory').value || 'appliances';
     const newCost = parseFloat(document.getElementById('epCost').value) || 0;
     const newStatus = document.getElementById('epStatus').value || 'available';
     const newNote = (document.getElementById('epNote').value || '').trim();
+    const newSerial = (document.getElementById('epSerial').value || '').trim() || p.serial;
     const nowIso = new Date().toISOString();
+    const todayIso = (typeof getLocalTodayIso === 'function') ? getLocalTodayIso() : nowIso.split('T')[0];
 
     const applyAll = !!(document.getElementById('epApplyAllSame') && document.getElementById('epApplyAllSame').checked);
+    const qtyEl = document.getElementById('epStockQty');
+    const desiredQty = (p.status === 'available' && newStatus === 'available' && qtyEl)
+      ? Math.max(1, Math.min(5000, parseInt(qtyEl.value, 10) || _epCurrentAvailCount))
+      : _epCurrentAvailCount;
+    const qtyDiff = desiredQty - matchingAvailBefore.length;
+
+    if (p.status === 'available' && newStatus === 'available' && qtyDiff < 0) {
+      const okDel = confirm(`⚠️ سيتم حذف ${Math.abs(qtyDiff)} قطعة متاحة من "${newName}" ليصبح العدد ${desiredQty} قطعة.\nالقطع المباعة أو المتعاقد عليها لن تتأثر.\nهل تريد المتابعة؟`);
+      if (!okDel) return;
+    }
 
     p.name = newName;
     p.baseName = newName;
     p.category = newCat;
-    p.serial = (document.getElementById('epSerial').value || '').trim() || p.serial;
+    p.serial = newSerial;
     p.costPrice = newCost;
     p.price = newPrice;
     p.status = newStatus;
@@ -10287,23 +10374,74 @@
 
     let bulkUpdated = 0;
     if (applyAll) {
+      siblingsBefore.forEach(x => {
+        x.name = newName;
+        x.baseName = newName;
+        x.category = newCat;
+        x.costPrice = newCost;
+        x.price = newPrice;
+        x.note = newNote;
+        x.updatedAt = nowIso;
+        bulkUpdated++;
+      });
+    }
+
+    let addedCount = 0;
+    let removedCount = 0;
+    if (p.status === 'available' && newStatus === 'available' && qtyDiff > 0) {
+      const existingSerials = new Set((state.products || []).map(x => String(x.serial || '').toLowerCase()));
+      const basePrefix = _getBaseSerialPrefix(newSerial) || _epBasePrefix || ('PS-' + Math.floor(100000 + Math.random() * 900000));
+      let maxNum = 0;
       (state.products || []).forEach(x => {
-        if (
-          x.id !== p.id &&
-          x.status === 'available' &&
-          (x.name || '').trim().toLowerCase() === origNameKey &&
-          (x.category || 'appliances') === origCat
-        ) {
-          x.name = newName;
-          x.baseName = newName;
-          x.category = newCat;
-          x.costPrice = newCost;
-          x.price = newPrice;
-          x.note = newNote;
-          x.updatedAt = nowIso;
-          bulkUpdated++;
+        if (_getBaseSerialPrefix(x.serial).toLowerCase() === basePrefix.toLowerCase()) {
+          maxNum = Math.max(maxNum, _getSerialNumericSuffix(x.serial));
         }
       });
+      for (let i = 0; i < qtyDiff; i++) {
+        let candidate = '';
+        do {
+          maxNum++;
+          candidate = `${basePrefix}-${maxNum}`;
+        } while (existingSerials.has(candidate.toLowerCase()));
+        existingSerials.add(candidate.toLowerCase());
+        state.products.push({
+          id: 'P_' + Date.now() + '_' + Math.floor(Math.random() * 10000) + '_' + i,
+          name: newName,
+          baseName: newName,
+          category: newCat,
+          serial: candidate,
+          costPrice: newCost,
+          price: newPrice,
+          status: 'available',
+          note: newNote,
+          addedDate: todayIso,
+          addedBy: state.role,
+          updatedAt: nowIso
+        });
+        addedCount++;
+      }
+      if (typeof logActivity === 'function') {
+        logActivity('product_add', `تعديل عدد بالزيادة: ${newName} (+${addedCount})`, `الباركود الأساسي: ${basePrefix} • أصبح المتاح: ${desiredQty} قطعة`, 0, newName, '');
+      }
+    } else if (p.status === 'available' && newStatus === 'available' && qtyDiff < 0) {
+      const toRemoveCount = Math.abs(qtyDiff);
+      // Prefer removing highest-numbered available siblings (keep the currently edited item safe)
+      const candidates = siblingsBefore.slice().sort((a, b) => _getSerialNumericSuffix(b.serial) - _getSerialNumericSuffix(a.serial));
+      const removeIds = new Set(candidates.slice(0, toRemoveCount).map(x => x.id));
+      state.settings = state.settings || {};
+      state.settings.deletedProductIds = Array.isArray(state.settings.deletedProductIds) ? state.settings.deletedProductIds : [];
+      removeIds.forEach(rid => {
+        if (!state.settings.deletedProductIds.includes(rid)) state.settings.deletedProductIds.push(rid);
+      });
+      if (state.settings.deletedProductIds.length > 1000) {
+        state.settings.deletedProductIds = state.settings.deletedProductIds.slice(-1000);
+      }
+      const beforeLen = state.products.length;
+      state.products = (state.products || []).filter(x => !removeIds.has(x.id));
+      removedCount = beforeLen - state.products.length;
+      if (typeof logActivity === 'function') {
+        logActivity('contract_edit', `تعديل عدد بالنقص: ${newName} (-${removedCount})`, `تم حذف ${removedCount} قطعة متاحة • أصبح المتاح: ${desiredQty} قطعة`, 0, newName, '');
+      }
     }
 
     closeEditProductModal();
@@ -10311,9 +10449,11 @@
     syncWithCloud(false, true);
     renderProductsTab();
     refreshStockDropdowns();
-    showToast(bulkUpdated > 0
-      ? `✅ تم تحديث بيانات "${newName}" وتطبيقها على ${bulkUpdated + 1} قطعة بنجاح`
-      : `✅ تم تحديث بيانات "${newName}" بنجاح`);
+    const parts = [`✅ تم حفظ "${newName}"`];
+    if (bulkUpdated > 0) parts.push(`وتطبيق البيانات على ${bulkUpdated + 1} قطعة`);
+    if (addedCount > 0) parts.push(`• أُضيفت +${addedCount} قطعة (الإجمالي ${desiredQty})`);
+    if (removedCount > 0) parts.push(`• حُذفت ${removedCount} قطعة (المتاح ${desiredQty})`);
+    showToast(parts.join(' '));
   }
 
   function openBulkPriceAdjustModal() {
@@ -12342,6 +12482,48 @@
     return isPartnerItem(item);
   }
 
+  function _extractRecordTimestampMs(rec, dateField) {
+    if (!rec) return 0;
+    const idStr = String(rec.id || '');
+    const m = idStr.match(/(?:CASH_|PAY_|C_|P_)(\d{12,15})/);
+    if (m) return parseInt(m[1], 10) || 0;
+    const dStr = String(rec[dateField] || rec.date || rec.contractDate || '');
+    if (!dStr) return 0;
+    const parsed = Date.parse(dStr.length === 10 ? dStr + 'T00:00:00' : dStr);
+    return isNaN(parsed) ? 0 : parsed;
+  }
+
+  function isAfterPartnerReset(rec, dateField = 'date') {
+    const resetMs = Number(state.settings && state.settings.partnerCalcResetAt) || 0;
+    if (!resetMs) return true;
+    const recMs = _extractRecordTimestampMs(rec, dateField);
+    return recMs > resetMs;
+  }
+
+  function resetPartnerCounter() {
+    if (state.role !== 'admin') return showToast('⛔ تصفير عداد الشريك متاح للمدير فقط');
+    if (!confirm('🔄 هل تريد تصفير عداد حساب الشريك وبدء الاحتساب من الآن؟\n\nملاحظة: لن تُحذف أي مبيعات أو فواتير من سجل المحل أو دفتر اليومية، فقط ستُستبعد من عداد الشريك ويمكنك إلغاء التصفير في أي وقت.')) return;
+    state.settings = state.settings || {};
+    state.settings.partnerCalcResetAt = Date.now();
+    if (typeof logActivity === 'function') {
+      logActivity('expense', 'تصفير عداد الشريك وبدء احتساب جديد', `بدء الاحتساب من ${formatDateDMY(getLocalTodayIso())}`, 0, 'شريك الكاميرات', '');
+    }
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderCameraPartnerReport();
+    showToast('✅ تم تصفير عداد الشريك بنجاح — الحساب يبدأ من الآن');
+  }
+
+  function clearPartnerCounterReset() {
+    if (state.role !== 'admin') return;
+    if (!confirm('↩️ هل تريد إلغاء التصفير وإظهار جميع مبيعات الشراكة السابقة في العداد؟')) return;
+    if (state.settings) delete state.settings.partnerCalcResetAt;
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderCameraPartnerReport();
+    showToast('✅ تم إرجاع عرض كل مبيعات الشراكة السابقة');
+  }
+
   function computeCameraPartnerData(targetYear, targetMonth, targetCategory = 'all') {
     const entries = [];
     let totalGoodsProfit = 0;
@@ -12351,6 +12533,7 @@
     // 1. Cash sales containing partner-shared items (cameras, electrical tools, satellite)
     (state.cashSales || []).forEach(cs => {
       if (cs.status === 'returned') return;
+      if (!isAfterPartnerReset(cs, 'date')) return;
       const d = String(cs.date || '');
       if (targetYear && !d.startsWith(targetYear)) return;
       if (targetMonth && targetMonth !== 'all' && d.slice(5, 7) !== targetMonth) return;
@@ -12392,6 +12575,7 @@
     // Rule: Goods profit (cash price - cost) is split 50/50; installment interest belongs 100% to manager.
     (state.contracts || []).forEach(c => {
       if (c.status === 'returned') return;
+      if (!isAfterPartnerReset(c, 'contractDate')) return;
       const d = String(c.contractDate || '');
       if (targetYear && !d.startsWith(targetYear)) return;
       if (targetMonth && targetMonth !== 'all' && d.slice(5, 7) !== targetMonth) return;
@@ -13006,7 +13190,22 @@
 
     const data = computeCameraPartnerData(targetYear, targetMonth, targetCat);
     const allTimeData = computeCameraPartnerData('', 'all', 'all');
-    const payouts = getCameraPartnerPayouts();
+    const resetMs = Number(state.settings && state.settings.partnerCalcResetAt) || 0;
+    const resetStatusEl = document.getElementById('partnerResetStatusText');
+    const clearResetBtn = document.getElementById('partnerClearResetBtn');
+    if (resetStatusEl) {
+      if (resetMs > 0) {
+        const rd = new Date(resetMs);
+        const rdIso = `${rd.getFullYear()}-${String(rd.getMonth() + 1).padStart(2, '0')}-${String(rd.getDate()).padStart(2, '0')}`;
+        const rt = `${String(rd.getHours()).padStart(2, '0')}:${String(rd.getMinutes()).padStart(2, '0')}`;
+        resetStatusEl.innerHTML = `🆕 العداد يبدأ بعد التصفير: <b style="color:var(--accent);">${formatDateDMY(rdIso)} (${rt})</b> — المبيعات القديمة محفوظة في النظام`;
+      } else {
+        resetStatusEl.textContent = 'يتم حساب كل المبيعات المسجلة لأقسام الشراكة.';
+      }
+    }
+    if (clearResetBtn) clearResetBtn.classList.toggle('hidden', !resetMs);
+
+    const payouts = getCameraPartnerPayouts().filter(p => isAfterPartnerReset(p, 'date'));
     const totalPaidOut = payouts.reduce((s, p) => s + (Number(p.amount) || 0), 0);
     const remainingBalance = allTimeData.totalPartnerShare - totalPaidOut;
 
