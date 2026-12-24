@@ -8480,6 +8480,63 @@
     if (anyUploaded) persistLocal(false);
   }
 
+  function mergeInternetCardsState(localCards, localLogs, remoteCards, remoteLogs) {
+    const lCards = Array.isArray(localCards) ? localCards : [];
+    const rCards = Array.isArray(remoteCards) ? remoteCards : [];
+    const lLogs = Array.isArray(localLogs) ? localLogs : [];
+    const rLogs = Array.isArray(remoteLogs) ? remoteLogs : [];
+
+    const lLogIds = new Set(lLogs.map(l => l && l.id).filter(Boolean));
+    const rLogIds = new Set(rLogs.map(l => l && l.id).filter(Boolean));
+
+    const logMap = {};
+    rLogs.forEach(l => { if (l && l.id) logMap[l.id] = l; });
+    lLogs.forEach(l => { if (l && l.id && !logMap[l.id]) logMap[l.id] = l; });
+    const mergedLogs = Object.values(logMap)
+      .sort((a, b) => {
+        const tsDiff = (Number(b.ts) || 0) - (Number(a.ts) || 0);
+        if (tsDiff !== 0) return tsDiff;
+        return String(b.id || '').localeCompare(String(a.id || ''));
+      })
+      .slice(0, 500);
+
+    const lMap = {};
+    lCards.forEach(c => { if (c && c.id) lMap[c.id] = c; });
+    const rMap = {};
+    rCards.forEach(c => { if (c && c.id) rMap[c.id] = c; });
+    const allIds = Array.from(new Set([...Object.keys(rMap), ...Object.keys(lMap)]));
+
+    const mergedCards = allIds.map(id => {
+      const lc = lMap[id];
+      const rc = rMap[id];
+      if (!lc) return Object.assign({}, rc);
+      if (!rc) return Object.assign({}, lc);
+
+      const lTs = Number(lc.updatedAt) || 0;
+      const rTs = Number(rc.updatedAt) || 0;
+      const useLocalBase = lTs > rTs || (lTs === rTs && lTs === 0 && (Number(lc.qty) || 0) < (Number(rc.qty) || 0));
+      const baseCard = Object.assign({}, useLocalBase ? lc : rc);
+      const baseLogIds = useLocalBase ? lLogIds : rLogIds;
+
+      let qty = Number(baseCard.qty) || 0;
+      let maxTs = Math.max(lTs, rTs);
+
+      mergedLogs.forEach(l => {
+        if (!l || l.cardId !== id || !l.id || baseLogIds.has(l.id)) return;
+        const lq = Number(l.qty) || 0;
+        if (l.action === 'sell') qty -= lq;
+        else if (l.action === 'restock') qty += lq;
+        if (Number(l.ts) > maxTs) maxTs = Number(l.ts);
+      });
+
+      baseCard.qty = Math.max(0, qty);
+      if (maxTs > 0) baseCard.updatedAt = maxTs;
+      return baseCard;
+    });
+
+    return { cards: mergedCards, logs: mergedLogs };
+  }
+
   async function syncWithCloud(manual = false, push = false) {
     if (state.isSyncing) {
       if (push) state.syncQueued = true;
@@ -8594,6 +8651,16 @@
         if (!shouldPush && Array.isArray(pullData.advances)) {
           state.advances = pullData.advances;
         }
+        if (pullData.settings && (Array.isArray(pullData.settings.internetCards) || Array.isArray(pullData.settings.internetCardLogs))) {
+          const mergedIC = mergeInternetCardsState(
+            state.settings.internetCards,
+            state.settings.internetCardLogs,
+            pullData.settings.internetCards,
+            pullData.settings.internetCardLogs
+          );
+          if (mergedIC.cards.length > 0) state.settings.internetCards = mergedIC.cards;
+          if (mergedIC.logs.length > 0) state.settings.internetCardLogs = mergedIC.logs;
+        }
         if (!shouldPush && pullData.settings && Object.keys(pullData.settings).length > 0) {
           const localCards = state.settings.internetCards;
           const localCardLogs = state.settings.internetCardLogs;
@@ -8610,10 +8677,10 @@
           if (localBarcodeCfg && typeof localBarcodeCfg === 'object') {
             state.settings.barcodePrintConfig = Object.assign({}, state.settings.barcodePrintConfig || {}, localBarcodeCfg);
           }
-          if ((!Array.isArray(state.settings.internetCards) || state.settings.internetCards.length === 0) && Array.isArray(localCards) && localCards.length > 0) {
+          if (Array.isArray(localCards) && localCards.length > 0) {
             state.settings.internetCards = localCards;
           }
-          if ((!Array.isArray(state.settings.internetCardLogs) || state.settings.internetCardLogs.length === 0) && Array.isArray(localCardLogs) && localCardLogs.length > 0) {
+          if (Array.isArray(localCardLogs) && localCardLogs.length > 0) {
             state.settings.internetCardLogs = localCardLogs;
           }
           if ((!Array.isArray(state.settings.productCategories) || state.settings.productCategories.length === 0) && Array.isArray(localCats) && localCats.length > 0) {
@@ -14037,7 +14104,7 @@
         <span style="font-size:12px;color:var(--muted);">السعر:</span>
         <input type="number" value="${Number(c.price) || 0}" onchange="state.settings.internetCards[${idx}].price=Number(this.value)||0" style="width:80px;margin-bottom:0;padding:6px 8px;font-weight:700;" />
         <span style="font-size:12px;color:var(--muted);">الدرج:</span>
-        <input type="number" value="${Number(c.qty) || 0}" onchange="state.settings.internetCards[${idx}].qty=Number(this.value)||0" style="width:70px;margin-bottom:0;padding:6px 8px;font-weight:700;" />
+        <input type="number" value="${Number(c.qty) || 0}" onchange="state.settings.internetCards[${idx}].qty=Math.max(0,parseInt(this.value,10)||0);state.settings.internetCards[${idx}].updatedAt=Date.now();" style="width:70px;margin-bottom:0;padding:6px 8px;font-weight:700;" />
         <button type="button" class="btn btn-danger btn-sm" style="padding:5px 8px;" onclick="deleteInternetCardDenom(${idx})" title="حذف هذه الفئة">🗑️</button>
       </div>
     `).join('');
@@ -14067,6 +14134,8 @@
     pushUndoSnapshot('تعديل أسعار وعمولة كروت الإنترنت');
     const commInp = document.getElementById('icInlineCommPctInput');
     if (commInp) state.settings.internetCardCommissionPct = parseFloat(commInp.value) || 3;
+    const _icNow = Date.now();
+    (state.settings.internetCards || []).forEach(c => { if (c) c.updatedAt = _icNow; });
     recordAuditEvent('ic_config', 'تحديث أسعار فئات كروت الإنترنت ونسبة العمولة', '-', `نسبة العمولة: ${state.settings.internetCardCommissionPct}%`);
     persistLocal(true);
     syncWithCloud(true, true);
@@ -14099,14 +14168,16 @@
     }
 
     pushUndoSnapshot(`بيع كارت إنترنت: ${card.name} (${qty})`);
-    card.qty = (Number(card.qty) || 0) - qty;
-    const totalAmount = (Number(card.price) || 0) * qty;
     const now = new Date();
+    const nowMs = now.getTime();
+    card.qty = Math.max(0, (Number(card.qty) || 0) - qty);
+    card.updatedAt = nowMs;
+    const totalAmount = (Number(card.price) || 0) * qty;
     const dateStr = getLocalTodayIso();
     const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true });
 
     logs.unshift({
-      id: 'ICL_' + now.getTime(),
+      id: 'ICL_' + nowMs + '_' + Math.random().toString(36).slice(2, 6),
       action: 'sell',
       cardId: card.id,
       cardName: card.name,
@@ -14115,9 +14186,10 @@
       totalAmount: totalAmount,
       payMethod: payMethod,
       note: note,
-      actor: state.role || 'internal',
+      actor: state.role || 'admin',
       date: dateStr,
-      time: timeStr
+      time: timeStr,
+      ts: nowMs
     });
 
     logActivity('payment', `بيع كروت إنترنت: ${card.name} (×${qty})`, `الإجمالي: ${totalAmount.toLocaleString()} ج.م • المتبقي بالدرج: ${card.qty} كارت`, totalAmount, 'مبيعات كروت', '');
@@ -14142,12 +14214,14 @@
 
     pushUndoSnapshot(`توريد كروت إنترنت: ${card.name} (+${qty})`);
     const oldQty = Number(card.qty) || 0;
-    card.qty = oldQty + qty;
-    const totalAmount = (Number(card.price) || 0) * qty;
     const now = new Date();
+    const nowMs = now.getTime();
+    card.qty = oldQty + qty;
+    card.updatedAt = nowMs;
+    const totalAmount = (Number(card.price) || 0) * qty;
 
     logs.unshift({
-      id: 'ICL_' + now.getTime(),
+      id: 'ICL_' + nowMs + '_' + Math.random().toString(36).slice(2, 6),
       action: 'restock',
       cardId: card.id,
       cardName: card.name,
@@ -14157,7 +14231,8 @@
       note: note,
       actor: 'admin',
       date: getLocalTodayIso(),
-      time: now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true })
+      time: now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true }),
+      ts: nowMs
     });
 
     recordAuditEvent('ic_restock', `توريد كروت إنترنت: ${card.name}`, `${oldQty} كارت`, `${card.qty} كارت (+${qty})`);
@@ -14181,7 +14256,7 @@
         <span style="font-size:12px;color:var(--muted);">السعر:</span>
         <input type="number" value="${Number(c.price) || 0}" onchange="state.settings.internetCards[${idx}].price=Number(this.value)||0" style="width:80px;margin-bottom:0;padding:6px 8px;font-weight:700;" />
         <span style="font-size:12px;color:var(--muted);">الدرج:</span>
-        <input type="number" value="${Number(c.qty) || 0}" onchange="state.settings.internetCards[${idx}].qty=Number(this.value)||0" style="width:70px;margin-bottom:0;padding:6px 8px;font-weight:700;" />
+        <input type="number" value="${Number(c.qty) || 0}" onchange="state.settings.internetCards[${idx}].qty=Math.max(0,parseInt(this.value,10)||0);state.settings.internetCards[${idx}].updatedAt=Date.now();" style="width:70px;margin-bottom:0;padding:6px 8px;font-weight:700;" />
         <button type="button" class="btn btn-danger btn-sm" style="padding:5px 8px;" onclick="deleteInternetCardDenom(${idx})" title="حذف هذه الفئة">🗑️</button>
       </div>
     `).join('');
@@ -14227,6 +14302,8 @@
     pushUndoSnapshot('تعديل أسعار وعمولة كروت الإنترنت');
     const commInp = document.getElementById('icCommissionPctInput');
     if (commInp) state.settings.internetCardCommissionPct = parseFloat(commInp.value) || 3;
+    const _icNow = Date.now();
+    (state.settings.internetCards || []).forEach(c => { if (c) c.updatedAt = _icNow; });
     recordAuditEvent('ic_config', 'تحديث أسعار فئات كروت الإنترنت ونسبة العمولة', '-', `نسبة العمولة: ${state.settings.internetCardCommissionPct}%`);
     persistLocal(true);
     syncWithCloud(true, true);
