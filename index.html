@@ -2102,9 +2102,6 @@
       <div class="card">
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
           <input type="text" id="searchInput" placeholder="🔍 بحث بالاسم، رقم الهاتف، أو الرقم القومي..." oninput="renderContracts()" style="margin-bottom:0;flex:1;min-width:220px;" />
-          <button type="button" id="quickCollectToggleBtn" class="btn btn-outline btn-sm" onclick="toggleQuickCollectMode()" style="white-space:nowrap;">
-            <svg class="svg-ic svg-ic-sm"><use href="#ic-bolt"></use></svg><span>تحصيل سريع: متوقف</span>
-          </button>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
           <div class="tab-pills" style="margin-bottom:0;">
@@ -4258,6 +4255,7 @@
         <span style="font-weight:800;font-size:16px;">أقسام الإدارة والمتابعة</span>
         <button type="button" class="icon-btn" onclick="closeMobileMoreMenu()">✕ إغلاق</button>
       </div>
+      <div style="font-size:11px;font-weight:800;color:var(--muted);margin:10px 2px 6px;">العمليات اليومية</div>
       <div class="mobile-more-grid">
         <button type="button" class="more-menu-btn" data-more-tab="products" onclick="selectFromMobileMore('products')">
           <span class="more-menu-ico" style="background:rgba(14,165,233,0.14);color:var(--primary);"><svg class="svg-ic"><use href="#ic-qr"></use></svg></span>
@@ -4267,6 +4265,9 @@
           <span class="more-menu-ico" style="background:rgba(16,185,129,0.14);color:var(--accent);"><svg class="svg-ic"><use href="#ic-shield"></use></svg></span>
           <span>الشريك</span>
         </button>
+      </div>
+      <div style="font-size:11px;font-weight:800;color:var(--muted);margin:12px 2px 6px;">الماليات والخدمات</div>
+      <div class="mobile-more-grid">
         <button type="button" class="more-menu-btn" data-more-tab="journal" onclick="selectFromMobileMore('journal')">
           <span class="more-menu-ico"><svg class="svg-ic"><use href="#ic-journal"></use></svg></span>
           <span>دفتر اليومية</span>
@@ -4274,10 +4275,6 @@
         <button type="button" class="more-menu-btn" data-more-tab="profits" onclick="selectFromMobileMore('profits')">
           <span class="more-menu-ico" style="background:rgba(16,185,129,0.14);color:var(--accent);"><svg class="svg-ic"><use href="#ic-trending"></use></svg></span>
           <span>تقارير الأرباح</span>
-        </button>
-        <button type="button" class="more-menu-btn" data-more-tab="assign" onclick="selectFromMobileMore('assign')">
-          <span class="more-menu-ico" style="background:rgba(16,185,129,0.12);color:var(--accent);"><svg class="svg-ic"><use href="#ic-target"></use></svg></span>
-          <span>الموظف الخارجي</span>
         </button>
         <button type="button" class="more-menu-btn" data-more-tab="custody" onclick="selectFromMobileMore('custody')">
           <span class="more-menu-ico" style="background:rgba(245,158,11,0.14);color:var(--warning);"><svg class="svg-ic"><use href="#ic-wallet"></use></svg></span>
@@ -4289,7 +4286,18 @@
         </button>
         <button type="button" class="more-menu-btn" data-more-tab="machine" onclick="selectFromMobileMore('machine')">
           <span class="more-menu-ico" style="background:rgba(245,158,11,0.14);color:var(--warning);"><svg class="svg-ic"><use href="#ic-bolt"></use></svg></span>
-          <span>ماكينة الشحن (فوري/مصاري)</span>
+          <span>ماكينة الشحن</span>
+        </button>
+        <button type="button" class="more-menu-btn" data-more-tab="incoming" onclick="selectFromMobileMore('incoming')">
+          <span class="more-menu-ico" style="background:rgba(14,165,233,0.14);color:var(--primary);"><svg class="svg-ic"><use href="#ic-inbox"></use></svg></span>
+          <span>التحويلات</span>
+        </button>
+      </div>
+      <div style="font-size:11px;font-weight:800;color:var(--muted);margin:12px 2px 6px;">النظام</div>
+      <div class="mobile-more-grid">
+        <button type="button" class="more-menu-btn" data-more-tab="assign" onclick="selectFromMobileMore('assign')">
+          <span class="more-menu-ico" style="background:rgba(16,185,129,0.12);color:var(--accent);"><svg class="svg-ic"><use href="#ic-target"></use></svg></span>
+          <span>الموظف الخارجي</span>
         </button>
         <button type="button" class="more-menu-btn" data-more-tab="audit" onclick="selectFromMobileMore('audit')">
           <span class="more-menu-ico" style="background:rgba(239,68,68,0.14);color:var(--danger);"><svg class="svg-ic"><use href="#ic-trash"></use></svg></span>
@@ -4315,10 +4323,10 @@
 
     <div class="nav-group-label pc-only-nav">أدوات سريعة</div>
     <button type="button" class="nav-item nav-quick-pill q-green" id="navQuickLookupBtn" onclick="openQuickProductLookupModal()">
-      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-search"></use></svg></span><span class="nav-label-txt">استعلام سريع</span>
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-search"></use></svg></span><span class="nav-label-txt"><span class="pc-only-nav">استعلام سريع</span><span class="mobile-only-nav">استعلام</span></span>
     </button>
     <button type="button" class="nav-item nav-quick-pill q-amber perm-quick-return" id="navQuickReturnBtn" onclick="openBarcodeReturnModal()">
-      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-refresh"></use></svg></span><span class="nav-label-txt">استرجاع سريع</span>
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-refresh"></use></svg></span><span class="nav-label-txt"><span class="pc-only-nav">استرجاع سريع</span><span class="mobile-only-nav">استرجاع</span></span>
     </button>
     <button type="button" class="nav-item nav-quick-pill q-blue perm-staff-tx-log" id="navTransactionsLogBtn" onclick="openMyTransactionsLogModal()">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-journal"></use></svg></span><span class="nav-label-txt">سجل المعاملات</span>
@@ -4356,7 +4364,7 @@
     <button class="nav-item perm-machine-tab pc-only-nav" data-tab="machine" onclick="switchTab('machine', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-bolt"></use></svg></span><span class="nav-label-txt">ماكينة الشحن</span>
     </button>
-    <button class="nav-item perm-collect-tab" data-tab="incoming" onclick="switchTab('incoming', this)">
+    <button class="nav-item perm-collect-tab pc-only-nav" data-tab="incoming" onclick="switchTab('incoming', this)">
       <span class="nav-ico-wrap">
         <svg class="svg-ic"><use href="#ic-inbox"></use></svg>
         <span id="navIncomingDotBadge" class="nav-dot-badge hidden">0</span>
@@ -7359,6 +7367,9 @@
   }
 
   function deleteAdvance(id) {
+    if (state.role !== 'admin') return showToast('⛔ حذف السُلف متاح للمدير فقط');
+    state.settings = state.settings || {};
+    state.settings.deletedAdvanceIds = Array.from(new Set([...(state.settings.deletedAdvanceIds || []), id])).slice(-500);
     state.advances = state.advances.filter(a => a.id !== id);
     persistLocal(true);
     syncWithCloud(false, true);
@@ -7369,8 +7380,9 @@
     const empId = empType || ((document.getElementById('settleIntEmployeeSelect') && document.getElementById('settleIntEmployeeSelect').value) || 'internal');
     const empLabel = getActorArabicLabel(empId);
     if (!await appConfirm(`هل تريد تصفية وتصفير سُلف (${empLabel})؟`)) return;
+    const _sNow = new Date().toISOString();
     state.advances.forEach(a => {
-      if (a.employee === empId) a.settled = true;
+      if (a.employee === empId) { a.settled = true; a.updatedAt = _sNow; }
     });
     logActivity('advance', `تصفية سُلف: ${empLabel}`, `تم تصفير السُلف القائمة للموظف (${empLabel})`, 0);
     persistLocal(true);
@@ -7384,12 +7396,15 @@
     const empLabel = getActorArabicLabel(empId);
     if (!await appConfirm(`هل تريد إتمام تصفية عهدة التحصيل وسُلف (${empLabel})؟`)) return;
     state.contracts.forEach(c => {
+      let _cChanged = false;
       (c.payments || []).forEach(p => {
-        if (p.collectedBy === empId) p.settled = true;
+        if (p.collectedBy === empId) { p.settled = true; _cChanged = true; }
       });
+      if (_cChanged) c.updatedAt = new Date().toISOString();
     });
+    const _sNow = new Date().toISOString();
     state.advances.forEach(a => {
-      if (a.employee === empId) a.settled = true;
+      if (a.employee === empId) { a.settled = true; a.updatedAt = _sNow; }
     });
     logActivity('advance', `تصفية عهدة وسُلف: ${empLabel}`, `تم إتمام تصفية عهدة التحصيل والسُلف للموظف (${empLabel})`, 0);
     persistLocal(true);
@@ -8258,13 +8273,31 @@
     let walletSum = 0;
     let newContractsCount = 0;
     entries.forEach(e => {
+      const m = e.payMethod || (String(e.title || e.details || '').includes('إنستاباي') ? 'instapay' : (String(e.title || e.details || '').includes('محفظة') ? 'wallet' : 'cash'));
       if (e.type === 'payment') {
         const amt = Number(e.amount) || 0;
         collectedSum += amt;
-        const m = e.payMethod || (String(e.title || '').includes('إنستاباي') ? 'instapay' : (String(e.title || '').includes('محفظة') ? 'wallet' : 'cash'));
         if (m === 'instapay') instapaySum += amt;
         else if (m === 'wallet') walletSum += amt;
         else cashSum += amt;
+      } else if (e.type === 'return_exchange' || (e.type === 'return' && typeof e.signedAmount === 'number' && !isNaN(e.signedAmount))) {
+        let signed = 0;
+        if (typeof e.signedAmount === 'number' && !isNaN(e.signedAmount)) {
+          signed = e.signedAmount;
+        } else {
+          const absAmt = Math.abs(Number(e.amount) || 0);
+          if (absAmt > 0) {
+            const txt = String(e.title || '') + ' ' + String(e.details || '');
+            if (txt.includes('فرق السعر: +')) signed = absAmt;
+            else if (txt.includes('مرتجع') || txt.includes('رد مبلغ') || txt.includes('فرق السعر: -')) signed = -absAmt;
+          }
+        }
+        if (signed !== 0) {
+          collectedSum += signed;
+          if (m === 'instapay') instapaySum += signed;
+          else if (m === 'wallet') walletSum += signed;
+          else cashSum += signed;
+        }
       }
       if (e.type === 'contract_new') newContractsCount++;
     });
@@ -8296,20 +8329,51 @@
       el.innerHTML = `<div style="text-align:center;color:var(--muted);padding:16px;font-size:12.5px;">لا توجد عمليات مرتجع أو استبدال مسجلة بعد.</div>`;
       return;
     }
-    el.innerHTML = logs.map(r => `
+    el.innerHTML = logs.map(r => {
+      const srcLabel = r.sourceType === 'contract'
+        ? 'عقد تقسيط'
+        : (r.sourceType === 'barcode_quick' ? 'مرتجع باركود سريع' : 'فاتورة كاش');
+      const srcCls = r.sourceType === 'barcode_quick' ? 'badge-info' : 'badge-ok';
+
+      let actorText = r.actorLabel || (r.actor ? getActorArabicLabel(r.actor) : '');
+      let timeText = r.time || '';
+      if ((!actorText || !timeText) && Array.isArray(state.activityLog)) {
+        const matchAct = state.activityLog.find(a =>
+          a && (a.type === 'return' || a.type === 'return_exchange') && (
+            (r.serial && String(a.details || '').includes(r.serial)) ||
+            (r.createdAt && a.timestamp && Math.abs(new Date(a.timestamp).getTime() - new Date(r.createdAt).getTime()) < 15000)
+          )
+        );
+        if (matchAct) {
+          if (!actorText && matchAct.actor) actorText = getActorArabicLabel(matchAct.actor);
+          if (!timeText && matchAct.timestamp) {
+            const dt = new Date(matchAct.timestamp);
+            if (!isNaN(dt.getTime())) timeText = dt.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+          }
+        }
+      }
+      if (!timeText && r.createdAt) {
+        const dt = new Date(r.createdAt);
+        if (!isNaN(dt.getTime())) timeText = dt.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+      }
+      if (!actorText) actorText = 'غير مسجل (عملية قديمة قبل التحديث)';
+
+      const summary = r.summaryText || (r.productName ? `إرجاع "${r.productName}"${r.serial ? ' [' + r.serial + ']' : ''} إلى المخزن` : '');
+      return `
       <div style="padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
           <div>
             <span class="badge ${r.actionType === 'exchange' ? 'badge-info' : 'badge-late'}">${r.actionType === 'exchange' ? '🔄 استبدال' : '↩️ مرتجع'}</span>
-            <span class="badge badge-ok">${r.sourceType === 'contract' ? 'عقد تقسيط' : 'فاتورة كاش'}</span>
-            <b style="margin-right:4px;">${r.clientName || 'عميل نقدي'}</b>
+            <span class="badge ${srcCls}">${srcLabel}</span>
+            <b style="margin-right:4px;">${escapeHtml(r.clientName || 'عميل نقدي')}</b>
           </div>
-          <span style="font-size:11.5px;color:var(--muted);">📅 ${formatDateDMY(r.date)} • 👤 ${getActorArabicLabel(r.actor)}</span>
+          <span style="font-size:11.5px;color:var(--muted);">📅 ${formatDateDMY(r.date)}${timeText ? ' • ⏰ ' + escapeHtml(timeText) : ''} • 👤 <b style="color:var(--text);">${escapeHtml(actorText)}</b></span>
         </div>
-        <div style="margin-top:4px;color:var(--text);">${r.summaryText || ''}</div>
-        ${r.reason ? `<div style="font-size:11.5px;color:var(--muted);margin-top:2px;">السبب: ${r.reason}</div>` : ''}
+        <div style="margin-top:4px;color:var(--text);">${escapeHtml(summary)}</div>
+        ${r.reason ? `<div style="font-size:11.5px;color:var(--muted);margin-top:2px;">السبب: ${escapeHtml(r.reason)}</div>` : ''}
       </div>
-    `).join('');
+    `;
+    }).join('');
   }
 
   function exportDailyJournalWhatsApp() {
@@ -8426,6 +8490,36 @@
   }
 
   // Merge cloud contracts and local contracts while strictly respecting deletedContractIds
+  function mergeArrayById(localArr, remoteArr, opts = {}) {
+    const lArr = Array.isArray(localArr) ? localArr : [];
+    const rArr = Array.isArray(remoteArr) ? remoteArr : [];
+    const deletedSet = new Set(opts.deletedIds || []);
+    const map = {};
+    rArr.forEach(item => {
+      if (item && item.id && !deletedSet.has(item.id)) map[item.id] = Object.assign({}, item);
+    });
+    lArr.forEach(item => {
+      if (!item || !item.id || deletedSet.has(item.id)) return;
+      if (!map[item.id]) {
+        map[item.id] = Object.assign({}, item);
+      } else {
+        const lTs = item.updatedAt ? new Date(item.updatedAt).getTime() : (Number(item.ts) || 0);
+        const rTs = map[item.id].updatedAt ? new Date(map[item.id].updatedAt).getTime() : (Number(map[item.id].ts) || 0);
+        if (lTs > rTs) {
+          map[item.id] = Object.assign({}, item);
+        } else if (lTs === rTs && item.settled && !map[item.id].settled) {
+          map[item.id] = Object.assign({}, item);
+        }
+      }
+    });
+    let out = Object.values(map);
+    if (opts.sortDescByDate) {
+      out.sort((a, b) => String(b.timestamp || b.createdAt || b.date || '').localeCompare(String(a.timestamp || a.createdAt || a.date || '')));
+    }
+    if (opts.limit) out = out.slice(0, opts.limit);
+    return out;
+  }
+
   function mergeContracts(localList, cloudList, deletedIds) {
     const deletedSet = new Set(deletedIds || []);
     const map = {};
@@ -8437,11 +8531,38 @@
       if (!map[c.id]) {
         map[c.id] = c;
       } else {
+        const rc = map[c.id];
         const localTime = c.updatedAt ? new Date(c.updatedAt).getTime() : 0;
-        const cloudTime = map[c.id].updatedAt ? new Date(map[c.id].updatedAt).getTime() : 0;
-        if (localTime > cloudTime) {
-          map[c.id] = c;
+        const cloudTime = rc.updatedAt ? new Date(rc.updatedAt).getTime() : 0;
+        const base = (localTime > cloudTime) ? Object.assign({}, c) : Object.assign({}, rc);
+        const other = (localTime > cloudTime) ? rc : c;
+
+        // Union payments so a concurrent collection on another device is never lost
+        const pKey = (p) => p && (p.id ? ('id:' + p.id) : `${p.date || ''}|${p.amount || 0}|${p.method || ''}|${p.collectedBy || ''}|${p.note || ''}`);
+        const pMap = {};
+        (Array.isArray(other.payments) ? other.payments : []).forEach(p => { if (p) pMap[pKey(p)] = p; });
+        (Array.isArray(base.payments) ? base.payments : []).forEach(p => {
+          if (!p) return;
+          const k = pKey(p);
+          if (!pMap[k] || p.settled || !pMap[k].settled) pMap[k] = p;
+        });
+        if (Object.keys(pMap).length > 0 && localTime === cloudTime) {
+          base.payments = Object.values(pMap);
+        } else if (Object.keys(pMap).length > (Array.isArray(base.payments) ? base.payments.length : 0) && !(base._paymentsEditedAt && (localTime > cloudTime))) {
+          base.payments = Object.values(pMap);
         }
+
+        // Union returnHistory entries
+        if (Array.isArray(base.returnHistory) || Array.isArray(other.returnHistory)) {
+          const rhMap = {};
+          [...(other.returnHistory || []), ...(base.returnHistory || [])].forEach(rh => {
+            if (!rh) return;
+            rhMap[`${rh.date || ''}|${rh.actionType || ''}|${rh.summary || ''}`] = rh;
+          });
+          base.returnHistory = Object.values(rhMap);
+        }
+
+        map[c.id] = base;
       }
     });
     return Object.values(map).sort((a, b) => {
@@ -8588,9 +8709,7 @@
         }
 
         if (Array.isArray(pullData.contracts)) {
-          state.contracts = shouldPush
-            ? mergeContracts(state.contracts, pullData.contracts, combinedDeleted)
-            : pullData.contracts.filter(c => !combinedDeleted.includes(c.id));
+          state.contracts = mergeContracts(state.contracts, pullData.contracts, combinedDeleted);
         }
         if (Array.isArray(pullData.incomingTransfers)) {
           const trMap = {};
@@ -8648,18 +8767,47 @@
           (state.returnLogs || []).forEach(r => { if (r && r.id) rMap[r.id] = r; });
           state.returnLogs = Object.values(rMap).sort((a, b) => String(b.createdAt || b.date).localeCompare(String(a.createdAt || a.date)));
         }
-        if (!shouldPush && Array.isArray(pullData.advances)) {
-          state.advances = pullData.advances;
+        const cloudDeletedAdv = (pullData.settings && Array.isArray(pullData.settings.deletedAdvanceIds)) ? pullData.settings.deletedAdvanceIds : [];
+        const combinedDeletedAdv = Array.from(new Set([...(state.settings.deletedAdvanceIds || []), ...cloudDeletedAdv])).slice(-500);
+        state.settings.deletedAdvanceIds = combinedDeletedAdv;
+        if (Array.isArray(pullData.advances)) {
+          state.advances = mergeArrayById(state.advances, pullData.advances, { deletedIds: combinedDeletedAdv, sortDescByDate: true });
         }
-        if (pullData.settings && (Array.isArray(pullData.settings.internetCards) || Array.isArray(pullData.settings.internetCardLogs))) {
-          const mergedIC = mergeInternetCardsState(
-            state.settings.internetCards,
-            state.settings.internetCardLogs,
-            pullData.settings.internetCards,
-            pullData.settings.internetCardLogs
-          );
-          if (mergedIC.cards.length > 0) state.settings.internetCards = mergedIC.cards;
-          if (mergedIC.logs.length > 0) state.settings.internetCardLogs = mergedIC.logs;
+        if (pullData.settings) {
+          if (Array.isArray(pullData.settings.internetCards) || Array.isArray(pullData.settings.internetCardLogs)) {
+            const mergedIC = mergeInternetCardsState(
+              state.settings.internetCards,
+              state.settings.internetCardLogs,
+              pullData.settings.internetCards,
+              pullData.settings.internetCardLogs
+            );
+            if (mergedIC.cards.length > 0) state.settings.internetCards = mergedIC.cards;
+            if (mergedIC.logs.length > 0) state.settings.internetCardLogs = mergedIC.logs;
+          }
+          if (Array.isArray(pullData.settings.chargingMachineLogs)) {
+            state.settings.chargingMachineLogs = mergeArrayById(state.settings.chargingMachineLogs, pullData.settings.chargingMachineLogs, { sortDescByDate: true, limit: 800 });
+          }
+          if (Array.isArray(pullData.settings.chargingMachines)) {
+            state.settings.chargingMachines = mergeArrayById(state.settings.chargingMachines, pullData.settings.chargingMachines);
+          }
+          if (Array.isArray(pullData.settings.auditLog)) {
+            state.settings.auditLog = mergeArrayById(state.settings.auditLog, pullData.settings.auditLog, { sortDescByDate: true, limit: 1000 });
+          }
+          if (Array.isArray(pullData.settings.trashBin)) {
+            state.settings.trashBin = mergeArrayById(state.settings.trashBin, pullData.settings.trashBin, { deletedIds: combinedPurgedTrash, sortDescByDate: true, limit: 500 });
+          }
+          if (Array.isArray(pullData.settings.partnerPayouts)) {
+            state.settings.partnerPayouts = mergeArrayById(state.settings.partnerPayouts, pullData.settings.partnerPayouts, { sortDescByDate: true });
+          }
+          if (Array.isArray(pullData.settings.productCategories) && pullData.settings.productCategories.length > 0) {
+            state.settings.productCategories = mergeArrayById(state.settings.productCategories, pullData.settings.productCategories);
+          }
+          const cloudDelEmps = Array.isArray(pullData.settings.deletedEmployeeIds) ? pullData.settings.deletedEmployeeIds : [];
+          const combinedDelEmps = Array.from(new Set([...(state.settings.deletedEmployeeIds || []), ...cloudDelEmps])).slice(-200);
+          state.settings.deletedEmployeeIds = combinedDelEmps;
+          if (Array.isArray(pullData.settings.employees) && pullData.settings.employees.length > 0) {
+            state.settings.employees = mergeArrayById(state.settings.employees, pullData.settings.employees, { deletedIds: combinedDelEmps });
+          }
         }
         if (!shouldPush && pullData.settings && Object.keys(pullData.settings).length > 0) {
           const localCards = state.settings.internetCards;
@@ -8668,6 +8816,9 @@
           const localMachines = state.settings.chargingMachines;
           const localMachineLogs = state.settings.chargingMachineLogs;
           const localEmps = state.settings.employees;
+          const localAuditLog = state.settings.auditLog;
+          const localTrashBin = state.settings.trashBin;
+          const localPartnerPayouts = state.settings.partnerPayouts;
           let localBarcodeCfg = state.settings.barcodePrintConfig || null;
           try {
             const rawBc = localStorage.getItem('ps_barcode_print_config');
@@ -8683,20 +8834,30 @@
           if (Array.isArray(localCardLogs) && localCardLogs.length > 0) {
             state.settings.internetCardLogs = localCardLogs;
           }
-          if ((!Array.isArray(state.settings.productCategories) || state.settings.productCategories.length === 0) && Array.isArray(localCats) && localCats.length > 0) {
+          if (Array.isArray(localCats) && localCats.length > 0) {
             state.settings.productCategories = localCats;
           }
-          if ((!Array.isArray(state.settings.chargingMachines) || state.settings.chargingMachines.length === 0) && Array.isArray(localMachines) && localMachines.length > 0) {
+          if (Array.isArray(localMachines) && localMachines.length > 0) {
             state.settings.chargingMachines = localMachines;
           }
-          if ((!Array.isArray(state.settings.chargingMachineLogs) || state.settings.chargingMachineLogs.length === 0) && Array.isArray(localMachineLogs) && localMachineLogs.length > 0) {
+          if (Array.isArray(localMachineLogs) && localMachineLogs.length > 0) {
             state.settings.chargingMachineLogs = localMachineLogs;
           }
-          if ((!Array.isArray(state.settings.employees) || state.settings.employees.length === 0) && Array.isArray(localEmps) && localEmps.length > 0) {
+          if (Array.isArray(localEmps) && localEmps.length > 0) {
             state.settings.employees = localEmps;
+          }
+          if (Array.isArray(localAuditLog) && localAuditLog.length > 0) {
+            state.settings.auditLog = localAuditLog;
+          }
+          if (Array.isArray(localTrashBin) && localTrashBin.length > 0) {
+            state.settings.trashBin = localTrashBin;
+          }
+          if (Array.isArray(localPartnerPayouts) && localPartnerPayouts.length > 0) {
+            state.settings.partnerPayouts = localPartnerPayouts;
           }
           state.settings.deletedContractIds = combinedDeleted;
           state.settings.deletedProductIds = combinedDeletedProducts;
+          state.settings.deletedAdvanceIds = combinedDeletedAdv;
           state.settings.purgedTrashIds = combinedPurgedTrash;
           if (Array.isArray(state.settings.trashBin)) {
             const purgedSet = new Set(combinedPurgedTrash);
@@ -8786,8 +8947,10 @@
         });
         const pushData = await pushRes.json();
         if (pushData.status === 'success') {
-          state.pendingSync = false;
-          localStorage.setItem('ps_pending_sync', 'false');
+          if (!state.syncQueued) {
+            state.pendingSync = false;
+            localStorage.setItem('ps_pending_sync', 'false');
+          }
           updateNetworkBadges();
         } else {
           throw new Error(pushData.message || 'فشل الرفع للسحابة');
@@ -11117,6 +11280,19 @@
               ${p.soldDate ? ` • بتاريخ: ${escapeHtml(p.soldDate)}` : ''}
             </div>
             <div style="font-size:12px;color:var(--muted);margin-top:2px;">سعر البيع: <b>${(Number(p.price) || 0).toLocaleString()} ج.م</b></div>
+            ${p.status === 'sold_cash' ? `
+              <div style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;background:rgba(245,158,11,0.1);padding:6px 10px;border-radius:8px;border:1px solid rgba(245,158,11,0.35);">
+                <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;font-weight:700;color:var(--text);">
+                  <input type="checkbox" id="brDeductDailySaleChk" checked style="width:auto;margin:0;" />
+                  <span>خصم (${(Number(p.price) || 0).toLocaleString()} ج.م) من مبيعات اليوم</span>
+                </label>
+                <select id="brRefundPayMethod" style="width:auto;margin:0;padding:3px 8px;font-size:11.5px;font-weight:700;">
+                  <option value="cash">كاش</option>
+                  <option value="instapay">إنستاباي</option>
+                  <option value="wallet">محفظة</option>
+                </select>
+              </div>
+            ` : (p.status === 'sold_installment' ? `<div style="font-size:11px;color:var(--warning);margin-top:6px;">ℹ️ للخصم من رصيد عقد تقسيط أو رد مبلغ، يُفضّل استخدام زر «مرتجع / استبدال» من بطاقة العقد.</div>` : '')}
           </div>
           <button type="button" class="btn btn-warning" onclick="executeBarcodeReturn('${escapeHtml(p.id)}')" style="white-space:nowrap;">↩️ تأكيد الإرجاع للمخزن</button>
         </div>
@@ -11126,11 +11302,56 @@
   function executeBarcodeReturn(productId) {
     const p = (state.products || []).find(x => x.id === productId);
     if (!p) return;
-    const prevStatusLabel = getBrStatusLabel(p.status);
+    const prevStatus = p.status;
+    const prevStatusLabel = getBrStatusLabel(prevStatus);
     const prevSoldTo = p.soldTo || '';
+    const prevContractId = p.contractId || '';
     const reason = ((document.getElementById('brReasonInput') && document.getElementById('brReasonInput').value) || '').trim();
-    const nowIso = new Date().toISOString();
-    const timeStr = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    const deductChk = document.getElementById('brDeductDailySaleChk');
+    const shouldDeductCash = prevStatus === 'sold_cash' && (!deductChk || deductChk.checked);
+    const selPayMethod = (document.getElementById('brRefundPayMethod') && document.getElementById('brRefundPayMethod').value) || '';
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const localDate = getLocalTodayIso();
+    const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+    const actorRole = state.role || 'admin';
+    const actorLabel = (typeof getActorArabicLabel === 'function') ? getActorArabicLabel(actorRole) : actorRole;
+
+    let refundAmt = 0;
+    let refundMethod = selPayMethod || 'cash';
+    let cashInvoiceNote = '';
+
+    if (shouldDeductCash) {
+      refundAmt = Number(p.price) || 0;
+      const cs = (state.cashSales || []).find(s => s && s.status !== 'returned' && Array.isArray(s.items) && s.items.some(it =>
+        (it.stockId && it.stockId === p.id) || (it.serial && p.serial && String(it.serial).toLowerCase() === String(p.serial).toLowerCase())
+      ));
+      if (cs) {
+        if (!selPayMethod && cs.payMethod) refundMethod = cs.payMethod;
+        const itemIdx = cs.items.findIndex(it =>
+          (it.stockId && it.stockId === p.id) || (it.serial && p.serial && String(it.serial).toLowerCase() === String(p.serial).toLowerCase())
+        );
+        if (itemIdx !== -1) {
+          const matchedItem = cs.items[itemIdx];
+          if (Number(matchedItem.price) > 0) refundAmt = Number(matchedItem.price);
+          const remaining = cs.items.filter((_, idx) => idx !== itemIdx);
+          if (remaining.length === 0) {
+            cs.status = 'returned';
+            cs.totalAmount = 0;
+            cs.costTotal = 0;
+            cs.profit = 0;
+          } else {
+            cs.items = remaining;
+            cs.totalAmount = remaining.reduce((sum, it) => sum + (Number(it.price) || 0), 0);
+            cs.costTotal = remaining.reduce((sum, it) => sum + (Number(it.costPrice) || 0), 0);
+            cs.profit = cs.totalAmount - cs.costTotal;
+          }
+          cashInvoiceNote = ` • خُصم ${refundAmt.toLocaleString()} ج.م من مبيعات اليوم`;
+        }
+      } else if (refundAmt > 0) {
+        cashInvoiceNote = ` • خُصم ${refundAmt.toLocaleString()} ج.م من مبيعات اليوم`;
+      }
+    }
 
     p.status = 'available';
     p.soldTo = '';
@@ -11149,14 +11370,24 @@
       productId: p.id,
       productName: p.name,
       serial: p.serial,
-      clientName: prevSoldTo,
+      clientName: prevSoldTo || 'مخزن (مرتجع بالباركود)',
       reason: reason || 'مرتجع سريع بالباركود',
-      date: nowIso.split('T')[0],
+      summaryText: `إرجاع "${p.name}" [${p.serial}] إلى المخزن${prevSoldTo ? ' (كان مباع لـ: ' + prevSoldTo + ')' : ''}${cashInvoiceNote}`,
+      netAmount: shouldDeductCash ? -refundAmt : 0,
+      payMethod: shouldDeductCash ? refundMethod : '',
+      date: localDate,
+      time: timeStr,
+      actor: actorRole,
+      actorLabel: actorLabel,
       createdAt: nowIso
     });
 
     if (typeof logActivity === 'function') {
-      logActivity('return', `مرتجع سريع بالباركود: ${p.name}`, `إرجاع [${p.serial}] للمخزن${prevSoldTo ? ' من: ' + prevSoldTo : ''}${reason ? ' — ' + reason : ''}`, Number(p.price) || 0, prevSoldTo || p.name, p.contractId || '');
+      logActivity('return', `مرتجع سريع بالباركود: ${p.name}`, `إرجاع [${p.serial}] للمخزن${prevSoldTo ? ' من: ' + prevSoldTo : ''}${cashInvoiceNote}${reason ? ' — ' + reason : ''}`, refundAmt || (Number(p.price) || 0), prevSoldTo || p.name, prevContractId);
+      if (shouldDeductCash && refundAmt > 0 && state.activityLog && state.activityLog[0]) {
+        state.activityLog[0].payMethod = refundMethod;
+        state.activityLog[0].signedAmount = -refundAmt;
+      }
     }
 
     brSessionReturned.unshift({
@@ -11515,8 +11746,18 @@
     const wrap = document.getElementById('qplResultsWrap');
     const clearBtn = document.getElementById('qplClearBtn');
     if (!wrap) return;
+    const normalizeQplText = (str) => String(str || '')
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+      .replace(/\s+/g, ' ')
+      .trim();
+
     const rawQ = ((document.getElementById('qplSearchInput') && document.getElementById('qplSearchInput').value) || '').trim();
-    const q = rawQ.toLowerCase();
+    const q = normalizeQplText(rawQ);
     if (clearBtn) clearBtn.classList.toggle('hidden', !rawQ);
 
     // Privacy-first: never dump the store inventory before an explicit search
@@ -11534,7 +11775,18 @@
     }
 
     const all = state.products || [];
-    const matched = all.filter(p => `${p.name || ''} ${p.serial || ''}`.toLowerCase().includes(q));
+    const qTokens = q.split(' ').filter(Boolean);
+    const qCompact = q.replace(/[-_\s/]+/g, '');
+    const scannedNorm = (typeof normalizeScannedCode === 'function') ? normalizeQplText(normalizeScannedCode(rawQ)) : q;
+    const matched = all.filter(p => {
+      if (!p) return false;
+      const catLbl = (typeof getProductCategoryLabel === 'function') ? getProductCategoryLabel(p.category || '') : (p.category || '');
+      const hay = normalizeQplText(`${p.name || ''} ${p.serial || ''} ${p.note || ''} ${catLbl}`);
+      const serialCompact = normalizeQplText(p.serial || '').replace(/[-_\s/]+/g, '');
+      if (qCompact.length >= 2 && serialCompact.includes(qCompact)) return true;
+      if (scannedNorm && scannedNorm !== q && normalizeQplText(p.serial || '').includes(scannedNorm)) return true;
+      return qTokens.every(tok => hay.includes(tok));
+    });
 
     if (matched.length === 0) {
       wrap.innerHTML = `
@@ -11566,7 +11818,9 @@
       else g.sold++;
     });
 
-    const list = Object.values(groups).sort((a, b) => b.avail - a.avail).slice(0, 12);
+    const allGroups = Object.values(groups).sort((a, b) => b.avail - a.avail);
+    const list = allGroups.slice(0, 60);
+    const moreCount = Math.max(0, allGroups.length - list.length);
     wrap.innerHTML = list.map(g => {
       const statusBadge = g.avail > 0
         ? `<span class="badge badge-ok" style="font-size:12px;padding:5px 11px;">🟢 متاح: ${g.avail} قطعة</span>`
@@ -11588,7 +11842,7 @@
           </div>
         </div>
       `;
-    }).join('');
+    }).join('') + (moreCount > 0 ? `<div style="text-align:center;color:var(--muted);font-size:12px;padding:8px;">يوجد ${moreCount} منتج إضافي مطابق — اكتب كلمة أدق لتضييق النتائج.</div>` : '');
   }
 
   const DEFAULT_PRODUCT_CATEGORIES = [
@@ -13716,6 +13970,7 @@
       stockMatch.soldDate = '';
       stockMatch.soldTo = '';
       stockMatch.contractId = '';
+      stockMatch.updatedAt = new Date().toISOString();
     }
   }
 
@@ -13796,6 +14051,7 @@
         date: opDate,
         time: nowTime,
         actor: state.role,
+        actorLabel: (typeof getActorArabicLabel === 'function') ? getActorArabicLabel(state.role) : state.role,
         createdAt: now.toISOString()
       });
 
@@ -13807,6 +14063,10 @@
         cs.clientName || 'عميل نقدي',
         ''
       );
+      if (state.activityLog && state.activityLog[0]) {
+        state.activityLog[0].payMethod = payMethod;
+        state.activityLog[0].signedAmount = Number(calc.netDiff) || 0;
+      }
     } else {
       const c = (state.contracts || []).find(x => x.id === retExState.recordId);
       if (!c) return;
@@ -13824,6 +14084,7 @@
           sp.soldDate = opDate;
           sp.soldTo = c.clientName;
           sp.contractId = c.id;
+          sp.updatedAt = now.toISOString();
         }
       });
 
@@ -13875,6 +14136,7 @@
         date: opDate,
         time: nowTime,
         actor: state.role,
+        actorLabel: (typeof getActorArabicLabel === 'function') ? getActorArabicLabel(state.role) : state.role,
         createdAt: now.toISOString()
       });
 
@@ -13882,10 +14144,14 @@
         'return_exchange',
         `${isExchange ? 'استبدال جهاز في عقد تقسيط' : 'مرتجع عقد تقسيط'}: ${c.clientName}`,
         summaryText + (reason ? ` • السبب: ${reason}` : ''),
-        calc.isFullReturn ? calc.refundToClient : 0,
+        calc.isFullReturn ? calc.refundToClient : (calc.overpaidRefund || 0),
         c.clientName,
         c.id
       );
+      if (state.activityLog && state.activityLog[0]) {
+        state.activityLog[0].payMethod = payMethod;
+        state.activityLog[0].signedAmount = calc.isFullReturn ? -(Number(calc.refundToClient) || 0) : (calc.overpaidRefund ? -(Number(calc.overpaidRefund) || 0) : 0);
+      }
     }
 
     persistLocal(true);
@@ -14995,6 +15261,7 @@
     const emp = findEmployeeById(empId);
     if (!emp) return;
     if (!await appConfirm(`هل تريد حذف حساب الموظف "${emp.name}" نهائياً؟`)) return;
+    state.settings.deletedEmployeeIds = Array.from(new Set([...(state.settings.deletedEmployeeIds || []), empId])).slice(-200);
     state.settings.employees = getCustomEmployees().filter(e => e.id !== empId);
     recordAuditEvent('employee_delete', `حذف حساب موظف: ${emp.name}`, 'نشط', 'محذوف');
     persistLocal(true);
