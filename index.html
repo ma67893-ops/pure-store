@@ -8799,6 +8799,9 @@
           if (Array.isArray(pullData.settings.partnerPayouts)) {
             state.settings.partnerPayouts = mergeArrayById(state.settings.partnerPayouts, pullData.settings.partnerPayouts, { sortDescByDate: true });
           }
+          if (Array.isArray(pullData.settings.cameraPartnerPayouts)) {
+            state.settings.cameraPartnerPayouts = mergeArrayById(state.settings.cameraPartnerPayouts, pullData.settings.cameraPartnerPayouts, { sortDescByDate: true });
+          }
           if (Array.isArray(pullData.settings.productCategories) && pullData.settings.productCategories.length > 0) {
             state.settings.productCategories = mergeArrayById(state.settings.productCategories, pullData.settings.productCategories);
           }
@@ -8819,6 +8822,7 @@
           const localAuditLog = state.settings.auditLog;
           const localTrashBin = state.settings.trashBin;
           const localPartnerPayouts = state.settings.partnerPayouts;
+          const localCamPartnerPayouts = state.settings.cameraPartnerPayouts;
           let localBarcodeCfg = state.settings.barcodePrintConfig || null;
           try {
             const rawBc = localStorage.getItem('ps_barcode_print_config');
@@ -8854,6 +8858,9 @@
           }
           if (Array.isArray(localPartnerPayouts) && localPartnerPayouts.length > 0) {
             state.settings.partnerPayouts = localPartnerPayouts;
+          }
+          if (Array.isArray(localCamPartnerPayouts) && localCamPartnerPayouts.length > 0) {
+            state.settings.cameraPartnerPayouts = localCamPartnerPayouts;
           }
           state.settings.deletedContractIds = combinedDeleted;
           state.settings.deletedProductIds = combinedDeletedProducts;
@@ -12540,6 +12547,7 @@
         stockItem.status = 'sold_cash';
         stockItem.soldDate = saleDate;
         stockItem.soldTo = clientName;
+        stockItem.updatedAt = new Date().toISOString();
       }
     });
 
@@ -12832,11 +12840,30 @@
 
   function _extractRecordTimestampMs(rec, dateField) {
     if (!rec) return 0;
+    if (rec.createdAt) {
+      const ca = Date.parse(String(rec.createdAt));
+      if (!isNaN(ca)) return ca;
+    }
     const idStr = String(rec.id || '');
-    const m = idStr.match(/(?:CASH_|PAY_|C_|P_)(\d{12,15})/);
+    const m = idStr.match(/(?:CASH_|CS_PP_|CS_|PAY_|RET_|C_|P_|_)(\d{12,15})(?:_|$)/) || idStr.match(/(\d{13})/);
     if (m) return parseInt(m[1], 10) || 0;
-    const dStr = String(rec[dateField] || rec.date || rec.contractDate || '');
+    const dStr = String(rec[dateField] || rec.date || rec.contractDate || '').trim();
     if (!dStr) return 0;
+    if (dStr.length === 10 && rec.time) {
+      const tRaw = String(rec.time).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).trim();
+      const tm = tRaw.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+      if (tm) {
+        let hh = parseInt(tm[1], 10) || 0;
+        const mm = parseInt(tm[2], 10) || 0;
+        const ss = parseInt(tm[3] || '0', 10) || 0;
+        const isPM = /م|pm/i.test(tRaw);
+        const isAM = /ص|am/i.test(tRaw);
+        if (isPM && hh < 12) hh += 12;
+        if (isAM && hh === 12) hh = 0;
+        const composed = Date.parse(`${dStr}T${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`);
+        if (!isNaN(composed)) return composed;
+      }
+    }
     const parsed = Date.parse(dStr.length === 10 ? dStr + 'T00:00:00' : dStr);
     return isNaN(parsed) ? 0 : parsed;
   }
