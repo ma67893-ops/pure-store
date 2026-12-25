@@ -2665,6 +2665,7 @@
             <span>🤝 حساب الشراكة (الكاميرات وأدوات الكهرباء والدش 50/50)</span>
           </span>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm admin-only" onclick="openPartnerCashAuditModal()" style="padding:6px 10px;font-size:11.5px;border-color:rgba(14,165,233,0.45);color:var(--primary);" title="فحص آخر فواتير الكاش ومعرفة سبب عدم ظهور أي فاتورة">🔍 فحص الفواتير</button>
             <select id="camPartnerCategorySelect" onchange="renderCameraPartnerReport()" style="margin-bottom:0;width:auto;padding:6px 12px;">
               <option value="all">كل أقسام الشراكة (كاميرات + كهرباء + دش)</option>
             </select>
@@ -12827,12 +12828,18 @@
     if (!item) return '';
     if (item.category && item.category !== 'appliances') return item.category;
     const itemSerialLow = item.serial ? String(item.serial).trim().toLowerCase() : '';
-    const itemNameLow = (item.baseName || item.name) ? String(item.baseName || item.name).trim().toLowerCase() : '';
-    const stockMatch = (state.products || []).find(p =>
-      (item.stockId && p.id === item.stockId) ||
-      (itemSerialLow && p.serial && String(p.serial).trim().toLowerCase() === itemSerialLow) ||
-      (!itemSerialLow && itemNameLow && p.name && String(p.name).trim().toLowerCase() === itemNameLow)
-    );
+    const rawName = String(item.baseName || item.name || '').trim().toLowerCase();
+    const cleanName = rawName.replace(/\s*\([^)]*\)\s*$/g, '').trim();
+    const stockMatch = (state.products || []).find(p => {
+      if (!p) return false;
+      if (item.stockId && p.id === item.stockId) return true;
+      if (itemSerialLow && p.serial && String(p.serial).trim().toLowerCase() === itemSerialLow) return true;
+      if (rawName && p.name) {
+        const pn = String(p.name).trim().toLowerCase();
+        if (pn === rawName || (cleanName && pn === cleanName)) return true;
+      }
+      return false;
+    });
     if (stockMatch && stockMatch.category) return stockMatch.category;
     return item.category || '';
   }
@@ -12937,9 +12944,10 @@
     (state.cashSales || []).forEach(cs => {
       if (cs.status === 'returned') return;
       if (!isAfterPartnerReset(cs, 'date')) return;
-      const d = String(cs.date || '');
-      if (targetYear && !d.startsWith(targetYear)) return;
-      if (targetMonth && targetMonth !== 'all' && d.slice(5, 7) !== targetMonth) return;
+      const dRaw = String(cs.date || '');
+      const d = (typeof normalizeDateToIso === 'function' ? normalizeDateToIso(dRaw) : dRaw) || dRaw;
+      if (targetYear && d && !d.startsWith(targetYear)) return;
+      if (targetMonth && targetMonth !== 'all' && d && d.slice(5, 7) !== targetMonth) return;
 
       const sharedItems = (cs.items || []).filter(it => {
         const cat = resolveItemCategory(it);
@@ -12980,9 +12988,10 @@
     (state.contracts || []).forEach(c => {
       if (c.status === 'returned') return;
       if (!isAfterPartnerReset(c, 'contractDate')) return;
-      const d = String(c.contractDate || '');
-      if (targetYear && !d.startsWith(targetYear)) return;
-      if (targetMonth && targetMonth !== 'all' && d.slice(5, 7) !== targetMonth) return;
+      const dRaw = String(c.contractDate || '');
+      const d = (typeof normalizeDateToIso === 'function' ? normalizeDateToIso(dRaw) : dRaw) || dRaw;
+      if (targetYear && d && !d.startsWith(targetYear)) return;
+      if (targetMonth && targetMonth !== 'all' && d && d.slice(5, 7) !== targetMonth) return;
 
       const allProds = c.products || [];
       const sharedItems = allProds.filter(it => {
@@ -13559,6 +13568,93 @@
         </div>
       `;
     }).join('');
+  }
+
+  function openPartnerCashAuditModal() {
+    if (state.role !== 'admin') return;
+    let overlay = document.getElementById('partnerCashAuditModal');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'partnerCashAuditModal';
+      overlay.className = 'modal-overlay hidden';
+      overlay.style.zIndex = '10680';
+      overlay.onclick = (e) => { if (e.target === overlay) overlay.classList.add('hidden'); };
+      overlay.innerHTML = `<div class="modal-card" style="max-width:720px;max-height:85vh;overflow-y:auto;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;font-size:16px;">🔍 فحص آخر فواتير الكاش (سبب الظهور / الإخفاء في الشريك)</h3>
+          <button type="button" class="icon-btn" onclick="document.getElementById('partnerCashAuditModal').classList.add('hidden')">✕</button>
+        </div>
+        <div id="partnerCashAuditBody"></div>
+      </div>`;
+      document.body.appendChild(overlay);
+    }
+    const body = document.getElementById('partnerCashAuditBody');
+    const excl = getPartnerExcludedSet();
+    const list = (state.cashSales || []).slice(0, 15);
+    const partnerCats = getProductCategories().filter(c => isCategoryPartner(c.id));
+    const defaultPartnerCatId = (partnerCats[0] && partnerCats[0].id) || 'cameras';
+
+    if (list.length === 0) {
+      body.innerHTML = `<div style="text-align:center;color:var(--muted);padding:18px;">لا توجد أي فواتير كاش مسجلة في state.cashSales!</div>`;
+    } else {
+      body.innerHTML = list.map(cs => {
+        const items = Array.isArray(cs.items) ? cs.items : [];
+        const itemsHtml = items.map((it, idx) => {
+          const resolvedCat = resolveItemCategory(it);
+          const isP = isCategoryPartner(resolvedCat);
+          const catLbl = getProductCategoryLabel(resolvedCat || 'appliances');
+          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 8px;background:var(--card);border-radius:8px;margin-top:5px;font-size:12px;">
+            <div>
+              <b>${escapeHtml(it.name || 'صنف بدون اسم')}</b>
+              ${it.serial ? `<span style="color:var(--muted);font-family:monospace;"> [${escapeHtml(it.serial)}]</span>` : ''}
+              <div style="font-size:11px;color:${isP ? 'var(--accent)' : 'var(--danger)'};">القسم الفعلي: ${escapeHtml(catLbl)} (${isP ? '✅ شراكة' : '❌ ليس شراكة'}) • بيع: ${(Number(it.price)||0).toLocaleString()} • تكلفة: ${(Number(it.costPrice)||0).toLocaleString()}</div>
+            </div>
+            ${!isP ? `<button type="button" class="btn btn-primary btn-sm" style="padding:3px 8px;font-size:11px;" onclick="assignCashSaleItemToPartner('${escapeHtml(cs.id)}', ${idx}, '${escapeHtml(defaultPartnerCatId)}')">➕ ضم للشريك</button>` : ''}
+          </div>`;
+        }).join('');
+        const isExcl = excl.has(String(cs.id));
+        const isRet = cs.status === 'returned';
+        return `<div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--bg);margin-bottom:8px;font-size:12.5px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+            <div><b>${escapeHtml(cs.clientName || 'عميل نقدي')}</b> • ${(Number(cs.totalAmount)||0).toLocaleString()} ج.م • <span style="color:var(--muted);">${escapeHtml(cs.date || '')} ${escapeHtml(cs.time || '')}</span></div>
+            <div>
+              ${isRet ? '<span class="badge badge-late">مرتجع</span>' : ''}
+              ${isExcl ? '<span class="badge badge-late">مستبعد من الشريك</span>' : ''}
+              <span style="font-size:10.5px;color:var(--muted);font-family:monospace;">${escapeHtml(cs.id || '')}</span>
+            </div>
+          </div>
+          ${itemsHtml || '<div style="color:var(--danger);font-size:11.5px;margin-top:4px;">⚠️ هذه الفاتورة لا تحتوي على أصناف (items فارغة)</div>'}
+        </div>`;
+      }).join('');
+    }
+    overlay.classList.remove('hidden');
+  }
+
+  function assignCashSaleItemToPartner(saleId, itemIdx, catId) {
+    if (state.role !== 'admin') return;
+    const cs = (state.cashSales || []).find(s => s && s.id === saleId);
+    if (!cs || !Array.isArray(cs.items) || !cs.items[itemIdx]) return;
+    const it = cs.items[itemIdx];
+    it.category = catId || 'cameras';
+    cs.updatedAt = new Date().toISOString();
+    // Also update matching product in stock if found
+    const stockMatch = (state.products || []).find(p =>
+      (it.stockId && p.id === it.stockId) ||
+      (it.serial && p.serial && String(p.serial).toLowerCase() === String(it.serial).toLowerCase())
+    );
+    if (stockMatch) {
+      stockMatch.category = it.category;
+      stockMatch.updatedAt = new Date().toISOString();
+    }
+    // Remove from excluded list if present
+    if (state.settings && Array.isArray(state.settings.partnerExcludedIds)) {
+      state.settings.partnerExcludedIds = state.settings.partnerExcludedIds.filter(x => x !== String(saleId));
+    }
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderCameraPartnerReport();
+    openPartnerCashAuditModal();
+    showToast('✅ تم ضم الصنف لقسم الشراكة وظهوره في حساب الشريك فوراً');
   }
 
   function renderCameraPartnerReport() {
