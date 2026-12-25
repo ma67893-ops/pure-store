@@ -2692,14 +2692,6 @@
           ⚖️ <b>قاعدة التوزيع المعتمدة:</b> ربح بضاعة أقسام الشراكة الثلاثة (<b>كاميرات المراقبة + أدوات الكهرباء + الدش والأقمار الصناعية</b>) = (<b>سعر البيع كاش − سعر التكلفة</b>) ويُقسّم <b>50% للمدير / 50% للشريك</b>، أما <b>فائدة التقسيط</b> فتُحتسب للمدير 100%، وأجرة التركيب يحصلها الشريك لنفسه خارج الحساب.
         </div>
 
-        <div class="admin-only" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--border);">
-          <div id="partnerResetStatusText" style="font-size:12px;color:var(--muted);">يتم حساب كل المبيعات المسجلة لأقسام الشراكة.</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-outline btn-sm hidden" id="partnerClearResetBtn" style="font-size:11.5px;" onclick="clearPartnerCounterReset()">↩️ إلغاء التصفير (عرض الكل)</button>
-            <button type="button" class="btn btn-outline btn-sm" style="font-size:11.5px;border-color:rgba(245,158,11,0.45);color:var(--warning);" onclick="resetPartnerCounter()">🔄 تصفير عداد الشريك (بدء من جديد)</button>
-          </div>
-        </div>
-
         <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);">
           <div class="stat-box" style="background:var(--bg);"><div class="val" id="camGoodsProfitVal" style="color:var(--primary);font-size:19px;">0</div><div class="lbl">صافي ربح بضاعة الشراكة (ج.م)</div></div>
           <div class="stat-box" style="background:var(--bg);"><div class="val" id="camPartnerShareVal" style="color:var(--accent);font-size:20px;">0</div><div class="lbl">نصيب الشريك 50% (ج.م)</div></div>
@@ -2729,6 +2721,7 @@
                 <td style="padding:7px;text-align:center;">ربح البضاعة</td>
                 <td style="padding:7px;text-align:center;color:var(--accent);">نصيب الشريك (50%)</td>
                 <td style="padding:7px;text-align:left;color:#8b5cf6;">نصيبك (50% + القسط)</td>
+                <td style="padding:7px;text-align:center;" class="admin-only">حذف</td>
               </tr>
             </thead>
             <tbody id="camPartnerSalesBody"></tbody>
@@ -5750,9 +5743,14 @@
         (item.serial && sp.serial && sp.serial.toLowerCase() === item.serial.toLowerCase())
       );
       if (stockMatch) {
+        if (stockMatch.category && (!item.category || item.category === 'appliances')) {
+          item.category = stockMatch.category;
+        }
+        if (!item.stockId) item.stockId = stockMatch.id;
         stockMatch.status = 'sold_cash';
         stockMatch.soldDate = saleDate;
         stockMatch.soldTo = clientName;
+        stockMatch.updatedAt = new Date().toISOString();
       }
     });
 
@@ -5765,7 +5763,9 @@
       clientPhone: clientPhone,
       payMethod: payMethod,
       items: products.map(it => ({
+        stockId: it.stockId || '',
         name: it.name,
+        baseName: it.baseName || '',
         serial: it.serial,
         category: it.category || 'appliances',
         price: Number(it.price) || 0,
@@ -8805,6 +8805,9 @@
           if (Array.isArray(pullData.settings.productCategories) && pullData.settings.productCategories.length > 0) {
             state.settings.productCategories = mergeArrayById(state.settings.productCategories, pullData.settings.productCategories);
           }
+          const cloudPartnerExcl = Array.isArray(pullData.settings.partnerExcludedIds) ? pullData.settings.partnerExcludedIds : [];
+          const combinedPartnerExcl = Array.from(new Set([...(state.settings.partnerExcludedIds || []), ...cloudPartnerExcl])).slice(-1000);
+          state.settings.partnerExcludedIds = combinedPartnerExcl;
           const cloudDelEmps = Array.isArray(pullData.settings.deletedEmployeeIds) ? pullData.settings.deletedEmployeeIds : [];
           const combinedDelEmps = Array.from(new Set([...(state.settings.deletedEmployeeIds || []), ...cloudDelEmps])).slice(-200);
           state.settings.deletedEmployeeIds = combinedDelEmps;
@@ -8865,6 +8868,7 @@
           state.settings.deletedContractIds = combinedDeleted;
           state.settings.deletedProductIds = combinedDeletedProducts;
           state.settings.deletedAdvanceIds = combinedDeletedAdv;
+          if (typeof combinedPartnerExcl !== 'undefined') state.settings.partnerExcludedIds = combinedPartnerExcl;
           state.settings.purgedTrashIds = combinedPurgedTrash;
           if (Array.isArray(state.settings.trashBin)) {
             const purgedSet = new Set(combinedPurgedTrash);
@@ -12821,12 +12825,16 @@
 
   function resolveItemCategory(item) {
     if (!item) return '';
-    if (item.category) return item.category;
+    if (item.category && item.category !== 'appliances') return item.category;
+    const itemSerialLow = item.serial ? String(item.serial).trim().toLowerCase() : '';
+    const itemNameLow = (item.baseName || item.name) ? String(item.baseName || item.name).trim().toLowerCase() : '';
     const stockMatch = (state.products || []).find(p =>
       (item.stockId && p.id === item.stockId) ||
-      (item.serial && p.serial && String(p.serial).toLowerCase() === String(item.serial).toLowerCase())
+      (itemSerialLow && p.serial && String(p.serial).trim().toLowerCase() === itemSerialLow) ||
+      (!itemSerialLow && itemNameLow && p.name && String(p.name).trim().toLowerCase() === itemNameLow)
     );
-    return stockMatch ? (stockMatch.category || '') : '';
+    if (stockMatch && stockMatch.category) return stockMatch.category;
+    return item.category || '';
   }
 
   function isPartnerItem(item) {
@@ -12868,11 +12876,31 @@
     return isNaN(parsed) ? 0 : parsed;
   }
 
+  function getPartnerExcludedSet() {
+    const arr = (state.settings && Array.isArray(state.settings.partnerExcludedIds)) ? state.settings.partnerExcludedIds : [];
+    return new Set(arr);
+  }
+
   function isAfterPartnerReset(rec, dateField = 'date') {
-    const resetMs = Number(state.settings && state.settings.partnerCalcResetAt) || 0;
-    if (!resetMs) return true;
-    const recMs = _extractRecordTimestampMs(rec, dateField);
-    return recMs > resetMs;
+    if (!rec) return false;
+    const excl = getPartnerExcludedSet();
+    if (rec.id && excl.has(String(rec.id))) return false;
+    return true;
+  }
+
+  async function removePartnerLedgerEntry(recId, titleLabel) {
+    if (state.role !== 'admin') return showToast('⛔ حذف المعاملة متاح للمدير فقط');
+    if (!recId) return;
+    if (!await appConfirm(`هل تريد إزالة هذه المعاملة من حساب الشريك؟\n\n"${titleLabel || recId}"\n\nملاحظة: ستبقى الفاتورة الأصلية محفوظة في سجل المحل ودفتر اليومية ولن يُحذف سوى حسابها من قسم الشريك.`)) return;
+    state.settings = state.settings || {};
+    state.settings.partnerExcludedIds = Array.from(new Set([...(state.settings.partnerExcludedIds || []), String(recId)])).slice(-1000);
+    if (typeof logActivity === 'function') {
+      logActivity('expense', `إزالة معاملة من حساب الشريك`, `${titleLabel || recId}`, 0, 'شريك الكاميرات', '');
+    }
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderCameraPartnerReport();
+    showToast('✅ تمت إزالة المعاملة من حساب الشريك');
   }
 
   function resetPartnerCounter() {
@@ -12935,6 +12963,7 @@
       totalManagerShare += managerHalf;
 
       entries.push({
+        recordId: cs.id || '',
         date: d,
         title: `${cs.clientName || 'عميل نقدي'} — ${sharedItems.map(x => x.name).join(' + ')}`,
         categoryLabel: Array.from(catNamesSet).join(' + '),
@@ -12988,6 +13017,7 @@
       totalManagerShare += managerShare;
 
       entries.push({
+        recordId: c.id || '',
         date: d,
         title: `${c.clientName || ''} — ${sharedItems.map(x => x.name).join(' + ')}`,
         categoryLabel: Array.from(catNamesSet).join(' + '),
@@ -13565,20 +13595,7 @@
 
     const data = computeCameraPartnerData(targetYear, targetMonth, targetCat);
     const allTimeData = computeCameraPartnerData('', 'all', 'all');
-    const resetMs = Number(state.settings && state.settings.partnerCalcResetAt) || 0;
-    const resetStatusEl = document.getElementById('partnerResetStatusText');
-    const clearResetBtn = document.getElementById('partnerClearResetBtn');
-    if (resetStatusEl) {
-      if (resetMs > 0) {
-        const rd = new Date(resetMs);
-        const rdIso = `${rd.getFullYear()}-${String(rd.getMonth() + 1).padStart(2, '0')}-${String(rd.getDate()).padStart(2, '0')}`;
-        const rt = `${String(rd.getHours()).padStart(2, '0')}:${String(rd.getMinutes()).padStart(2, '0')}`;
-        resetStatusEl.innerHTML = `🆕 العداد يبدأ بعد التصفير: <b style="color:var(--accent);">${formatDateDMY(rdIso)} (${rt})</b> — المبيعات القديمة محفوظة في النظام`;
-      } else {
-        resetStatusEl.textContent = 'يتم حساب كل المبيعات المسجلة لأقسام الشراكة.';
-      }
-    }
-    if (clearResetBtn) clearResetBtn.classList.toggle('hidden', !resetMs);
+
 
     const payouts = getCameraPartnerPayouts().filter(p => isAfterPartnerReset(p, 'date'));
     const totalPaidOut = payouts.reduce((s, p) => s + (Number(p.amount) || 0), 0);
@@ -13593,14 +13610,14 @@
 
     const tbody = document.getElementById('camPartnerSalesBody');
     if (data.entries.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px;">لا توجد مبيعات مسجلة في أقسام الشراكة خلال هذه الفترة.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px;">لا توجد مبيعات مسجلة في أقسام الشراكة خلال هذه الفترة.</td></tr>`;
     } else {
       tbody.innerHTML = data.entries.map(e => `
         <tr>
           <td style="white-space:nowrap;">${formatDateDMY(e.date)}</td>
           <td style="font-weight:700;">
-            <div>${e.title}</div>
-            <div style="font-size:10.5px;color:var(--primary);font-weight:600;">${e.categoryLabel || ''}</div>
+            <div>${escapeHtml(e.title)}</div>
+            <div style="font-size:10.5px;color:var(--primary);font-weight:600;">${escapeHtml(e.categoryLabel || '')}</div>
           </td>
           <td style="text-align:center;">
             <span class="badge ${e.type === 'كاش' ? 'badge-ok' : 'badge-info'}">${e.type}</span>
@@ -13610,6 +13627,9 @@
           <td style="text-align:left;font-weight:800;color:#8b5cf6;">
             ${Math.round(e.managerShare).toLocaleString()} ج.م
             ${e.instInterest > 0 ? `<div style="font-size:10px;color:var(--muted);font-weight:600;">(منها ${Math.round(e.instInterest).toLocaleString()} فائدة قسط)</div>` : ''}
+          </td>
+          <td style="text-align:center;" class="admin-only">
+            ${(state.role === 'admin' && e.recordId) ? `<button type="button" class="btn btn-outline btn-sm" style="padding:3px 7px;font-size:11px;border-color:rgba(239,68,68,0.4);color:var(--danger);" title="إزالة هذه المعاملة من حساب الشريك" onclick="removePartnerLedgerEntry('${escapeHtml(e.recordId)}', '${escapeHtml(String(e.title || '').replace(/'/g, ''))}')">🗑️</button>` : '—'}
           </td>
         </tr>
       `).join('');
