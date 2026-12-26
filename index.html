@@ -5918,6 +5918,7 @@
         stockMatch.soldDate = cDateVal;
         stockMatch.soldTo = name;
         stockMatch.contractId = contractId;
+        stockMatch.updatedAt = new Date().toISOString();
       }
     });
 
@@ -8836,7 +8837,30 @@
           const combinedDelPP = Array.from(new Set([...(state.settings.deletedPartnerPayoutIds || []), ...cloudDelPP])).slice(-500);
           state.settings.deletedPartnerPayoutIds = combinedDelPP;
           if (Array.isArray(pullData.settings.cameraPartnerPayouts)) {
-            state.settings.cameraPartnerPayouts = mergeArrayById(state.settings.cameraPartnerPayouts, pullData.settings.cameraPartnerPayouts, { deletedIds: combinedDelPP, sortDescByDate: true });
+            const _delPPSet = new Set(combinedDelPP);
+            const _ppKey = (x) => x && (x.id ? x.id : `${x.date || ''}|${Number(x.amount) || 0}|${String(x.note || '').trim()}`);
+            const _ppMap = {};
+            pullData.settings.cameraPartnerPayouts.forEach(x => {
+              if (!x) return;
+              const k = _ppKey(x);
+              const fk = `${x.date || ''}|${Number(x.amount) || 0}|${String(x.note || '').trim()}`;
+              if (_delPPSet.has(k) || (x.id && _delPPSet.has(x.id)) || _delPPSet.has(fk)) return;
+              _ppMap[k] = Object.assign({}, x);
+            });
+            (state.settings.cameraPartnerPayouts || []).forEach(x => {
+              if (!x) return;
+              const k = _ppKey(x);
+              const fk = `${x.date || ''}|${Number(x.amount) || 0}|${String(x.note || '').trim()}`;
+              if (_delPPSet.has(k) || (x.id && _delPPSet.has(x.id)) || _delPPSet.has(fk)) return;
+              if (!_ppMap[k]) {
+                _ppMap[k] = Object.assign({}, x);
+              } else {
+                const lTs = x.updatedAt ? new Date(x.updatedAt).getTime() : 0;
+                const rTs = _ppMap[k].updatedAt ? new Date(_ppMap[k].updatedAt).getTime() : 0;
+                if (lTs >= rTs) _ppMap[k] = Object.assign({}, x);
+              }
+            });
+            state.settings.cameraPartnerPayouts = Object.values(_ppMap).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
           }
           if (Array.isArray(pullData.settings.productCategories) && pullData.settings.productCategories.length > 0) {
             state.settings.productCategories = mergeArrayById(state.settings.productCategories, pullData.settings.productCategories);
@@ -8892,14 +8916,22 @@
           if (Array.isArray(localAuditLog) && localAuditLog.length > 0) {
             state.settings.auditLog = localAuditLog;
           }
-          if (Array.isArray(localTrashBin) && localTrashBin.length > 0) {
+          if (Array.isArray(localTrashBin)) {
             state.settings.trashBin = localTrashBin;
           }
-          if (Array.isArray(localPartnerPayouts) && localPartnerPayouts.length > 0) {
+          if (Array.isArray(localPartnerPayouts)) {
             state.settings.partnerPayouts = localPartnerPayouts;
           }
-          if (Array.isArray(localCamPartnerPayouts) && localCamPartnerPayouts.length > 0) {
+          if (Array.isArray(localCamPartnerPayouts)) {
             state.settings.cameraPartnerPayouts = localCamPartnerPayouts;
+          }
+          if (typeof combinedDelPP !== 'undefined' && Array.isArray(state.settings.cameraPartnerPayouts)) {
+            const _delPPSet = new Set(combinedDelPP);
+            state.settings.cameraPartnerPayouts = state.settings.cameraPartnerPayouts.filter(x => {
+              if (!x) return false;
+              const fk = `${x.date || ''}|${Number(x.amount) || 0}|${String(x.note || '').trim()}`;
+              return !(x.id && _delPPSet.has(x.id)) && !_delPPSet.has(fk);
+            });
           }
           state.settings.deletedContractIds = combinedDeleted;
           state.settings.deletedProductIds = combinedDeletedProducts;
@@ -11394,6 +11426,7 @@
             cs.costTotal = remaining.reduce((sum, it) => sum + (Number(it.costPrice) || 0), 0);
             cs.profit = cs.totalAmount - cs.costTotal;
           }
+          cs.updatedAt = new Date().toISOString();
           cashInvoiceNote = ` • خُصم ${refundAmt.toLocaleString()} ج.م من مبيعات اليوم`;
         }
       } else if (refundAmt > 0) {
@@ -11965,6 +11998,8 @@
     const currentStatus = isCategoryPartner(cats[idx].id);
     const nextStatus = !currentStatus;
     cats[idx].isPartner = nextStatus;
+    cats[idx].partnerDisabledByAdmin = !nextStatus;
+    cats[idx].updatedAt = new Date().toISOString();
     if (cats[idx].id === 'cameras') cats[idx].isCamera = nextStatus;
     recordAuditEvent('category_edit', `تغيير حالة الشراكة 50/50 للفئة (${cats[idx].name})`, currentStatus ? 'مشمولة بالشراكة' : 'غير مشمولة', nextStatus ? 'مشمولة بالشراكة 50/50' : 'غير مشمولة');
     persistLocal(true);
@@ -12002,6 +12037,7 @@
     if (!clean) return renderDynamicCategoriesSettings();
     pushUndoSnapshot(`تعديل فئة: ${cats[idx].name}`);
     cats[idx][field] = clean;
+    cats[idx].updatedAt = new Date().toISOString();
     recordAuditEvent('category_edit', `تعديل ${field === 'name' ? 'اسم' : 'أيقونة'} الفئة (${cats[idx].id})`, oldVal, clean);
     persistLocal(true);
     syncWithCloud(false, true);
@@ -13431,6 +13467,7 @@
       if (sp && sp.status === 'available') {
         sp.status = 'partner_pending';
         sp.soldTo = note;
+        sp.updatedAt = new Date().toISOString();
         batchItems.push({
           productId: sp.id,
           serial: sp.serial || '',
@@ -13527,6 +13564,7 @@
         sp.status = 'sold_cash';
         sp.soldDate = todayIso;
         sp.soldTo = `بيع تحت المراجعة — ${b.note}`;
+        sp.updatedAt = new Date().toISOString();
       }
       state.cashSales = state.cashSales || [];
       state.cashSales.unshift({
@@ -13568,6 +13606,7 @@
         sp.status = 'available';
         sp.soldTo = '';
         sp.soldDate = '';
+        sp.updatedAt = new Date().toISOString();
       }
       logActivity('advance', `إرجاع للمخزن من تحت المراجعة: ${it.name}`, `${b.note}`, 0);
       showToast(`↩️ تم إرجاع "${it.name}" إلى المخزن بنجاح`);
@@ -14122,10 +14161,10 @@
     const target = payouts[realIdx];
     if (!target) return;
     if (!await appConfirm(`هل تريد حذف سجل هذه الدفعة (${(Number(target.amount) || 0).toLocaleString()} ج.م)؟`)) return;
-    if (target.id) {
-      state.settings = state.settings || {};
-      state.settings.deletedPartnerPayoutIds = Array.from(new Set([...(state.settings.deletedPartnerPayoutIds || []), target.id])).slice(-500);
-    }
+    state.settings = state.settings || {};
+    const _fk = `${target.date || ''}|${Number(target.amount) || 0}|${String(target.note || '').trim()}`;
+    const _toTomb = target.id ? [target.id, _fk] : [_fk];
+    state.settings.deletedPartnerPayoutIds = Array.from(new Set([...(state.settings.deletedPartnerPayoutIds || []), ..._toTomb])).slice(-500);
     payouts.splice(realIdx, 1);
     logActivity('expense', `حذف دفعة شريك: ${(Number(target.amount) || 0).toLocaleString()} ج.م`, target.note || '', 0, 'شريك الكاميرات', '');
     persistLocal(true);
@@ -14507,6 +14546,7 @@
           sp.status = 'sold_cash';
           sp.soldDate = opDate;
           sp.soldTo = cs.clientName || 'عميل نقدي';
+          sp.updatedAt = new Date().toISOString();
         }
       });
 
@@ -14524,6 +14564,7 @@
         cs.costTotal = updatedItems.reduce((s, it) => s + (Number(it.costPrice) || 0), 0);
         cs.profit = cs.totalAmount - cs.costTotal;
       }
+      cs.updatedAt = new Date().toISOString();
 
       const retNames = returnedObjs.map(x => x.name).join(' + ');
       const repNames = repItems.map(x => x.name).join(' + ');
@@ -15314,7 +15355,7 @@
       }
       (item.payload.items || []).forEach(it => {
         const sp = (state.products || []).find(p => p.serial && it.serial && p.serial === it.serial);
-        if (sp) { sp.status = 'sold_cash'; sp.soldTo = item.payload.clientName || 'عميل نقدي'; }
+        if (sp) { sp.status = 'sold_cash'; sp.soldTo = item.payload.clientName || 'عميل نقدي'; sp.updatedAt = new Date().toISOString(); }
       });
     } else if (item.itemType === 'payment' && item.payload) {
       const c = state.contracts.find(x => x.id === item.payload.contractId);
@@ -15324,6 +15365,7 @@
         const totalPaid = c.payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
         const baseToPay = Math.max(0, (Number(c.totalAmount) || 0) - (Number(c.downPayment) || 0));
         c.remainingAmount = Math.max(0, baseToPay - totalPaid);
+        c.updatedAt = new Date().toISOString();
       }
     }
 
@@ -16131,6 +16173,7 @@
 
     if (newName.trim()) m.name = newName.trim();
     if (!isNaN(newBal)) m.balance = newBal;
+    m.updatedAt = new Date().toISOString();
     persistLocal(true);
     syncWithCloud(false, true);
     renderChargingMachineTab();
@@ -16150,6 +16193,7 @@
 
     const photo = cmPendingPhotos.dayOpen || '';
     m.balance = openBal;
+    m.updatedAt = new Date().toISOString();
     if (photo) m.openingPhoto = photo;
 
     const now = new Date();
@@ -16256,6 +16300,7 @@
     } else {
       m.balance = (Number(m.balance) || 0) - deducted;
     }
+    m.updatedAt = new Date().toISOString();
 
     logs.unshift({
       id: 'CML_' + now.getTime(),
@@ -16346,6 +16391,7 @@
 
     const closingPhoto = cmPendingPhotos.dayClose || '';
     m.balance = actualBal;
+    m.updatedAt = new Date().toISOString();
     const now = new Date();
     const dateStr = now.toISOString().split('T')[0];
     const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true });
@@ -18184,6 +18230,7 @@
     c.interestRatePct = calc.pct;
     c.remainingAmount = 0;
     c.status = 'settled';
+    c.updatedAt = new Date().toISOString();
     c.settlementInfo = {
       date: settleDate,
       months: calc.months,
