@@ -1988,9 +1988,19 @@
         <input type="date" id="ecsDate" style="margin-bottom:0;" />
       </div>
     </div>
-    <div style="margin-bottom:10px;">
-      <label>📝 ملاحظات الفاتورة (اختياري)</label>
-      <input type="text" id="ecsNote" placeholder="مثال: خصم عميل دائم، توصيل للمنزل، ضمان..." style="margin-bottom:0;" />
+    <div class="row-2" style="margin-bottom:10px;">
+      <div>
+        <label>📝 ملاحظات الفاتورة (اختياري)</label>
+        <input type="text" id="ecsNote" placeholder="مثال: خصم عميل دائم، توصيل للمنزل، ضمان..." style="margin-bottom:0;" />
+      </div>
+      <div>
+        <label>💰 مستلم النقود</label>
+        <select id="ecsCashHolder" style="margin-bottom:0;">
+          <option value="">افتراضي (الخزينة / المدير)</option>
+          <option value="manager">✅ المدير استلم النقود</option>
+          <option value="partner">🤝 النقود مع الشريك</option>
+        </select>
+      </div>
     </div>
 
     <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px;">
@@ -2001,7 +2011,7 @@
       <span>اسم المنتج</span>
       <span>السيريال / الكود</span>
       <span>سعر البيع</span>
-      <span>التكلفة</span>
+      <span class="admin-only">التكلفة</span>
       <span></span>
     </div>
     <div id="ecsItemsContainer" style="max-height:260px;overflow-y:auto;margin-bottom:10px;"></div>
@@ -2347,6 +2357,7 @@
               <button type="button" class="pill active" data-csfilter="all" onclick="setCashInvoiceFilter('all', this)">الكل (<span id="csCountAll">0</span>)</button>
               <button type="button" class="pill" data-csfilter="active" onclick="setCashInvoiceFilter('active', this)">النشطة (<span id="csCountActive">0</span>)</button>
               <button type="button" class="pill" data-csfilter="returned" onclick="setCashInvoiceFilter('returned', this)">المرتجعات (<span id="csCountReturned">0</span>)</button>
+              <button type="button" class="pill" data-csfilter="mine" onclick="setCashInvoiceFilter('mine', this)">فواتيري فقط (<span id="csCountMine">0</span>)</button>
               <button type="button" class="pill" data-csfilter="named" onclick="setCashInvoiceFilter('named', this)">عملاء بالاسم/الهاتف</button>
             </div>
             <div class="kpi-strip" style="margin:0;">
@@ -6027,7 +6038,8 @@
       totalAmount: totalAmount,
       costTotal: totalCost,
       profit: profit,
-      soldBy: state.role
+      soldBy: state.role,
+      updatedAt: new Date().toISOString()
     };
 
     if (state.role !== 'admin' && hasPerm('partnerLedger')) {
@@ -14321,8 +14333,9 @@
             ${Math.round(e.managerShare).toLocaleString()} ج.م
             ${e.instInterest > 0 ? `<div style="font-size:10px;color:var(--muted);font-weight:600;">(منها ${Math.round(e.instInterest).toLocaleString()} فائدة قسط)</div>` : ''}
           </td>
-          <td style="text-align:center;vertical-align:top;" class="admin-only">
-            ${(state.role === 'admin' && e.recordId) ? `<button type="button" class="btn btn-outline btn-sm" style="padding:3px 7px;font-size:11px;border-color:rgba(239,68,68,0.4);color:var(--danger);" title="إزالة هذه المعاملة من حساب الشريك" onclick="removePartnerLedgerEntry('${escapeHtml(e.recordId)}', '${escapeHtml(String(e.title || '').replace(/'/g, ''))}')">🗑️</button>` : '—'}
+          <td style="text-align:center;vertical-align:top;white-space:nowrap;">
+            ${(e.type === 'كاش' && e.recordId && typeof canEditCashSale === 'function' && canEditCashSale((state.cashSales || []).find(x => x.id === e.recordId))) ? `<button type="button" class="btn btn-outline btn-sm" style="padding:3px 7px;font-size:11px;border-color:rgba(56,189,248,0.45);color:var(--primary);margin-left:3px;" title="عرض وتعديل الفاتورة" onclick="openEditCashSaleModal('${escapeHtml(e.recordId)}')">✏️</button>` : ''}
+            ${(state.role === 'admin' && e.recordId) ? `<button type="button" class="btn btn-outline btn-sm admin-only" style="padding:3px 7px;font-size:11px;border-color:rgba(239,68,68,0.4);color:var(--danger);" title="إزالة هذه المعاملة من حساب الشريك" onclick="removePartnerLedgerEntry('${escapeHtml(e.recordId)}', '${escapeHtml(String(e.title || '').replace(/'/g, ''))}')">🗑️</button>` : ''}
           </td>
         </tr>
       `;
@@ -15500,13 +15513,16 @@
 
     const activeSales = allSales.filter(cs => cs.status !== 'returned');
     const returnedSales = allSales.filter(cs => cs.status === 'returned');
+    const mineSales = allSales.filter(cs => String(cs.soldBy || '') === String(state.role || ''));
 
     const cAllEl = document.getElementById('csCountAll');
     const cActEl = document.getElementById('csCountActive');
     const cRetEl = document.getElementById('csCountReturned');
+    const cMineEl = document.getElementById('csCountMine');
     if (cAllEl) cAllEl.textContent = allSales.length;
     if (cActEl) cActEl.textContent = activeSales.length;
     if (cRetEl) cRetEl.textContent = returnedSales.length;
+    if (cMineEl) cMineEl.textContent = mineSales.length;
 
     const qRaw = (document.getElementById('cashInvoiceSearchInput') && document.getElementById('cashInvoiceSearchInput').value) || '';
     const qTokens = _csNorm(qRaw).split(/\s+/).filter(Boolean);
@@ -15514,6 +15530,7 @@
     const filtered = allSales.filter(cs => {
       if (cashInvoiceFilter === 'active' && cs.status === 'returned') return false;
       if (cashInvoiceFilter === 'returned' && cs.status !== 'returned') return false;
+      if (cashInvoiceFilter === 'mine' && String(cs.soldBy || '') !== String(state.role || '')) return false;
       if (cashInvoiceFilter === 'named') {
         const cn = String(cs.clientName || '').trim();
         const hasPhone = Boolean(cs.clientPhone && String(cs.clientPhone).trim());
@@ -15597,6 +15614,13 @@
             <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
               ${statusBadge}
               <span class="badge" style="background:rgba(255,255,255,0.06);color:var(--text);font-size:10.5px;">${escapeHtml(methodLabel)}</span>
+              ${cs.cashHolder === 'partner'
+                ? `<span class="badge" style="background:rgba(245,158,11,0.16);color:#fbbf24;font-size:10px;">🤝 مع الشريك</span>`
+                : (cs.cashHolder === 'manager' && cs.cashConfirmStatus === 'pending'
+                  ? `<span class="badge" style="background:rgba(56,189,248,0.16);color:#38bdf8;font-size:10px;">⏳ بانتظار تأكيد المدير</span>`
+                  : (cs.cashHolder === 'manager'
+                    ? `<span class="badge" style="background:rgba(16,185,129,0.16);color:#34d399;font-size:10px;">✅ استلمها المدير</span>`
+                    : ''))}
             </div>
           </div>
           ${cs.note ? `<div style="font-size:11.5px;color:#bae6fd;background:rgba(14,165,233,0.08);border-radius:8px;padding:5px 8px;">📝 ${escapeHtml(cs.note)}</div>` : ''}
@@ -15606,7 +15630,8 @@
             ${isAdmin ? `<div style="font-size:12px;color:var(--muted);">الربح: <b style="color:#38bdf8;">${(Number(cs.profit) || 0).toLocaleString()} ج.م</b></div>` : ''}
           </div>
           <div class="cash-inv-actions">
-            ${isAdmin ? `<button type="button" class="btn btn-primary btn-sm" style="font-size:11.5px;padding:5px 10px;" onclick="openEditCashSaleModal('${cs.id}')">✏️ تعديل</button>` : ''}
+            ${(isAdmin && cs.cashHolder === 'manager' && cs.cashConfirmStatus === 'pending') ? `<button type="button" class="btn btn-success btn-sm" style="font-size:11.5px;padding:5px 10px;" onclick="confirmManagerReceivedCash('${cs.id}')">✅ تأكيد استلام الفلوس</button>` : ''}
+            ${canEditCashSale(cs) ? `<button type="button" class="btn btn-primary btn-sm" style="font-size:11.5px;padding:5px 10px;" onclick="openEditCashSaleModal('${cs.id}')">✏️ تعديل</button>` : ''}
             ${!isRet ? `<button type="button" class="btn btn-outline btn-sm" style="font-size:11.5px;padding:5px 10px;border-color:rgba(245,158,11,0.5);color:#fbbf24;" onclick="openReturnExchangeModal('cash', '${cs.id}')">↩️ مرتجع / استبدال</button>` : ''}
             <button type="button" class="btn btn-outline btn-sm" style="font-size:11.5px;padding:5px 10px;" onclick="printThermalCashReceipt('${cs.id}')">🖨️ طباعة</button>
             ${isAdmin ? `<button type="button" class="btn btn-danger btn-sm" style="font-size:11.5px;padding:5px 9px;margin-right:auto;" onclick="adminDeleteCashSale('${cs.id}')" title="حذف الفاتورة">🗑️</button>` : ''}
@@ -15616,8 +15641,15 @@
     }).join('') + (filtered.length > 120 ? `<div class="card" style="grid-column:1/-1;text-align:center;color:var(--muted);font-size:12px;">يتم عرض أحدث 120 فاتورة من أصل ${filtered.length}. استخدم البحث لتضييق النتائج.</div>` : '');
   }
 
+  function canEditCashSale(cs) {
+    if (!cs) return false;
+    if (state.role === 'admin') return true;
+    return hasPerm('partnerLedger') && String(cs.soldBy || '') === String(state.role || '');
+  }
+
   function openEditCashSaleModal(saleId) {
-    if (state.role !== 'admin') return showToast('⚠️ تعديل فواتير الكاش متاح للمدير فقط');
+    const csCheck = (state.cashSales || []).find(x => x.id === saleId);
+    if (!canEditCashSale(csCheck)) return showToast('⚠️ يمكنك تعديل الفواتير التي أصدرتها فقط');
     const cs = (state.cashSales || []).find(x => x.id === saleId);
     if (!cs) return showToast('⚠️ لم يتم العثور على الفاتورة');
 
@@ -15628,6 +15660,8 @@
     document.getElementById('ecsPayMethod').value = cs.payMethod || 'cash';
     document.getElementById('ecsDate').value = cs.date || getLocalTodayIso();
     document.getElementById('ecsNote').value = cs.note || '';
+    const chEl = document.getElementById('ecsCashHolder');
+    if (chEl) chEl.value = cs.cashHolder || '';
 
     const container = document.getElementById('ecsItemsContainer');
     container.innerHTML = '';
@@ -15659,7 +15693,7 @@
       <div class="ecs-name-wrap"><input type="text" class="ecs-item-name" value="${safeName}" placeholder="اسم المنتج" /></div>
       <div><input type="text" class="ecs-item-serial" value="${safeSerial}" placeholder="سيريال" dir="ltr" /></div>
       <div><input type="number" class="ecs-item-price" value="${safePrice}" placeholder="السعر" step="any" min="0" oninput="recalcEditCashSaleTotals()" /></div>
-      <div><input type="number" class="ecs-item-cost" value="${safeCost}" placeholder="التكلفة" step="any" min="0" oninput="recalcEditCashSaleTotals()" /></div>
+      <div class="admin-only"><input type="number" class="ecs-item-cost" value="${safeCost}" placeholder="التكلفة" step="any" min="0" oninput="recalcEditCashSaleTotals()" /></div>
       <div style="text-align:center;"><button type="button" class="btn btn-danger btn-sm" style="padding:5px 8px;font-size:11px;" onclick="this.closest('.edit-cs-item-row').remove();recalcEditCashSaleTotals();" title="حذف الصنف">✕</button></div>
     `;
     container.appendChild(row);
@@ -15683,10 +15717,10 @@
   }
 
   function saveEditCashSaleModal(andPrint = false) {
-    if (state.role !== 'admin') return;
     const saleId = document.getElementById('ecsSaleId').value;
     const cs = (state.cashSales || []).find(x => x.id === saleId);
     if (!cs) return showToast('⚠️ لم يتم العثور على الفاتورة');
+    if (!canEditCashSale(cs)) return showToast('⚠️ يمكنك تعديل الفواتير التي أصدرتها فقط');
 
     const newClient = (document.getElementById('ecsClientName').value || '').trim() || 'عميل نقدي';
     const newPhone = (typeof normalizePhone11 === 'function')
@@ -15732,6 +15766,24 @@
     cs.payMethod = newPayMethod;
     cs.date = newDate;
     cs.note = newNote;
+    const chSel = document.getElementById('ecsCashHolder');
+    if (chSel) {
+      const nextHolder = chSel.value || '';
+      if (nextHolder) {
+        cs.cashHolder = nextHolder;
+        if (nextHolder === 'manager') {
+          cs.cashConfirmStatus = (state.role === 'admin') ? 'confirmed_manager' : 'pending';
+          if (state.role === 'admin') cs.managerReceivedAmount = totalAmount;
+        } else if (nextHolder === 'partner') {
+          cs.cashConfirmStatus = 'confirmed_none';
+          cs.partnerKeptAmount = totalAmount;
+          cs.managerReceivedAmount = 0;
+        }
+      } else if (cs.cashHolder) {
+        delete cs.cashHolder;
+        delete cs.cashConfirmStatus;
+      }
+    }
     cs.items = newItems;
     cs.totalAmount = totalAmount;
     cs.costTotal = costTotal;
@@ -15745,6 +15797,24 @@
     renderAll();
     showToast('✅ تم حفظ تعديلات فاتورة الكاش');
     if (andPrint) printThermalCashReceipt(cs);
+  }
+
+  function confirmManagerReceivedCash(saleId) {
+    if (state.role !== 'admin') return showToast('⚠️ تأكيد الاستلام متاح للمدير فقط');
+    const cs = (state.cashSales || []).find(x => x.id === saleId);
+    if (!cs) return;
+    pushUndoSnapshot(`تأكيد استلام فاتورة كاش: ${cs.clientName}`);
+    cs.cashHolder = 'manager';
+    cs.cashConfirmStatus = 'confirmed_manager';
+    cs.managerReceivedAmount = Number(cs.totalAmount) || 0;
+    cs.partnerKeptAmount = 0;
+    cs.updatedAt = new Date().toISOString();
+    if (cs.note) cs.note = cs.note.replace(/بانتظار تأكيد استلام المدير/g, 'تم تأكيد استلام المدير');
+    recordAuditEvent('cash_sale_confirm', `تأكيد استلام المدير لقيمة فاتورة كاش: ${cs.clientName}`, 'بانتظار التأكيد', `${(Number(cs.totalAmount) || 0).toLocaleString()} ج.م`);
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderAll();
+    showToast('✅ تم تأكيد استلام المدير للمبلغ');
   }
 
   async function adminEditCashSale(saleId) {
