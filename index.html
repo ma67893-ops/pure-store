@@ -8832,8 +8832,11 @@
           if (Array.isArray(pullData.settings.partnerPayouts)) {
             state.settings.partnerPayouts = mergeArrayById(state.settings.partnerPayouts, pullData.settings.partnerPayouts, { sortDescByDate: true });
           }
+          const cloudDelPP = Array.isArray(pullData.settings.deletedPartnerPayoutIds) ? pullData.settings.deletedPartnerPayoutIds : [];
+          const combinedDelPP = Array.from(new Set([...(state.settings.deletedPartnerPayoutIds || []), ...cloudDelPP])).slice(-500);
+          state.settings.deletedPartnerPayoutIds = combinedDelPP;
           if (Array.isArray(pullData.settings.cameraPartnerPayouts)) {
-            state.settings.cameraPartnerPayouts = mergeArrayById(state.settings.cameraPartnerPayouts, pullData.settings.cameraPartnerPayouts, { sortDescByDate: true });
+            state.settings.cameraPartnerPayouts = mergeArrayById(state.settings.cameraPartnerPayouts, pullData.settings.cameraPartnerPayouts, { deletedIds: combinedDelPP, sortDescByDate: true });
           }
           if (Array.isArray(pullData.settings.productCategories) && pullData.settings.productCategories.length > 0) {
             state.settings.productCategories = mergeArrayById(state.settings.productCategories, pullData.settings.productCategories);
@@ -8902,6 +8905,7 @@
           state.settings.deletedProductIds = combinedDeletedProducts;
           state.settings.deletedAdvanceIds = combinedDeletedAdv;
           if (typeof combinedPartnerExcl !== 'undefined') state.settings.partnerExcludedIds = combinedPartnerExcl;
+          if (typeof combinedDelPP !== 'undefined') state.settings.deletedPartnerPayoutIds = combinedDelPP;
           state.settings.purgedTrashIds = combinedPurgedTrash;
           if (Array.isArray(state.settings.trashBin)) {
             const purgedSet = new Set(combinedPurgedTrash);
@@ -14055,7 +14059,10 @@
             <b>${(Number(p.amount) || 0).toLocaleString()} ج.م</b> — <span>${p.note || 'دفعة أرباح'}</span>
             <span style="color:var(--muted);font-size:11px;margin-right:6px;">(${formatDateDMY(p.date)})</span>
           </div>
-          ${state.role === 'admin' ? `<button type="button" class="btn btn-outline btn-sm" style="padding:3px 7px;font-size:11px;" onclick="deleteCameraPartnerPayout(${idx})">🗑️</button>` : ''}
+          ${state.role === 'admin' ? `<div style="display:flex;gap:4px;">
+            <button type="button" class="btn btn-outline btn-sm" style="padding:3px 7px;font-size:11px;" title="تعديل الدفعة" onclick="editCameraPartnerPayout('${escapeHtml(p.id || '')}', ${idx})">✏️</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:3px 7px;font-size:11px;color:var(--danger);border-color:rgba(239,68,68,0.4);" title="حذف الدفعة" onclick="deleteCameraPartnerPayout('${escapeHtml(p.id || '')}', ${idx})">🗑️</button>
+          </div>` : ''}
         </div>
       `).join('');
     }
@@ -14072,7 +14079,8 @@
       id: 'PAY_' + Date.now(),
       date: todayStr,
       amount: amt,
-      note: note
+      note: note,
+      updatedAt: new Date().toISOString()
     });
 
     document.getElementById('camPayoutAmount').value = '';
@@ -14085,14 +14093,45 @@
     showToast(`✅ تم تسجيل تسليم ${amt.toLocaleString()} ج.م للشريك`);
   }
 
-  async function deleteCameraPartnerPayout(idx) {
-    if (!await appConfirm('هل تريد حذف سجل هذه الدفعة؟')) return;
+  async function editCameraPartnerPayout(payoutId, idx) {
+    if (state.role !== 'admin') return showToast('⛔ تعديل الدفعة متاح للمدير فقط');
     const payouts = getCameraPartnerPayouts();
-    payouts.splice(idx, 1);
+    const target = (payoutId ? payouts.find(x => x && x.id === payoutId) : null) || payouts[idx];
+    if (!target) return;
+    const newAmtStr = await appPrompt('تعديل مبلغ الدفعة المسلمة للشريك (ج.م):', String(target.amount || 0));
+    if (newAmtStr === null) return;
+    const newAmt = parseFloat(newAmtStr);
+    if (isNaN(newAmt) || newAmt <= 0) return showToast('⚠️ أدخل مبلغاً صحيحاً أكبر من صفر');
+    const newNote = await appPrompt('تعديل بيان الدفعة:', String(target.note || 'دفعة أرباح'));
+    if (newNote === null) return;
+    const oldAmt = Number(target.amount) || 0;
+    target.amount = newAmt;
+    target.note = newNote.trim() || 'دفعة أرباح';
+    target.updatedAt = new Date().toISOString();
+    logActivity('expense', `تعديل دفعة شريك: ${oldAmt.toLocaleString()} ← ${newAmt.toLocaleString()} ج.م`, target.note, newAmt, 'شريك الكاميرات', '');
     persistLocal(true);
     syncWithCloud(false, true);
     renderCameraPartnerReport();
-    showToast('🗑️ تم حذف الدفعة');
+    showToast('✅ تم تعديل الدفعة بنجاح');
+  }
+
+  async function deleteCameraPartnerPayout(payoutId, idx) {
+    if (state.role !== 'admin') return showToast('⛔ حذف الدفعة متاح للمدير فقط');
+    const payouts = getCameraPartnerPayouts();
+    const realIdx = payoutId ? payouts.findIndex(x => x && x.id === payoutId) : idx;
+    const target = payouts[realIdx];
+    if (!target) return;
+    if (!await appConfirm(`هل تريد حذف سجل هذه الدفعة (${(Number(target.amount) || 0).toLocaleString()} ج.م)؟`)) return;
+    if (target.id) {
+      state.settings = state.settings || {};
+      state.settings.deletedPartnerPayoutIds = Array.from(new Set([...(state.settings.deletedPartnerPayoutIds || []), target.id])).slice(-500);
+    }
+    payouts.splice(realIdx, 1);
+    logActivity('expense', `حذف دفعة شريك: ${(Number(target.amount) || 0).toLocaleString()} ج.م`, target.note || '', 0, 'شريك الكاميرات', '');
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderCameraPartnerReport();
+    showToast('🗑️ تم حذف الدفعة نهائياً');
   }
 
   function shareCameraPartnerWhatsApp() {
