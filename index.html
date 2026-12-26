@@ -4600,6 +4600,9 @@
     <button class="nav-item perm-partner-tab pc-only-nav" data-tab="partner" onclick="switchTab('partner', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-shield"></use></svg></span><span class="nav-label-txt">الشريك</span>
     </button>
+    <button class="nav-item perm-cash-invoices-btn pc-only-nav hidden" data-tab="cash-invoices" onclick="openCashInvoicesOnlyView()">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-cash"></use></svg></span><span class="nav-label-txt">فواتير الكاش</span>
+    </button>
 
     <div class="nav-group-divider pc-only-nav"></div>
     <div class="nav-group-label pc-only-nav">الماليات والخدمات</div>
@@ -4650,6 +4653,9 @@
     </button>
     <button class="nav-item mobile-only-nav emp-partner-mobile-nav hidden" data-tab="partner" onclick="switchTab('partner', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-shield"></use></svg></span><span class="nav-label-txt">الشريك</span>
+    </button>
+    <button class="nav-item mobile-only-nav emp-cashinv-mobile-nav hidden" data-tab="cash-invoices" onclick="openCashInvoicesOnlyView()">
+      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-cash"></use></svg></span><span class="nav-label-txt">الكاش</span>
     </button>
     <button class="nav-item mobile-only-nav emp-machine-mobile-nav hidden" data-tab="machine" onclick="switchTab('machine', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-bolt"></use></svg></span><span class="nav-label-txt">الماكينة</span>
@@ -5511,6 +5517,9 @@
     const canViewCashInv = (typeof canViewCashInvoices === 'function') ? canViewCashInvoices() : isAdmin;
     document.querySelectorAll('.perm-cash-invoices-btn').forEach(el => {
       el.classList.toggle('hidden', !canViewCashInv);
+    });
+    document.querySelectorAll('.emp-cashinv-mobile-nav').forEach(el => {
+      el.classList.toggle('hidden', isAdmin || !canViewCashInv);
     });
     document.querySelectorAll('.perm-new-contract').forEach(el => {
       el.classList.toggle('hidden', !canNewTab);
@@ -9264,6 +9273,7 @@
           document.querySelectorAll('.perm-clients-tab').forEach(el => el.classList.toggle('hidden', !canViewClients));
           const canViewCashInv = (typeof canViewCashInvoices === 'function') ? canViewCashInvoices() : isAdmin;
           document.querySelectorAll('.perm-cash-invoices-btn').forEach(el => el.classList.toggle('hidden', !canViewCashInv));
+          document.querySelectorAll('.emp-cashinv-mobile-nav').forEach(el => el.classList.toggle('hidden', isAdmin || !canViewCashInv));
           document.querySelectorAll('.perm-new-contract').forEach(el => el.classList.toggle('hidden', !canNewTab));
           document.querySelectorAll('.perm-cash-sale').forEach(el => el.classList.toggle('hidden', !canCashSale));
           document.querySelectorAll('.perm-collect-tab').forEach(el => el.classList.toggle('hidden', !canCollect));
@@ -15510,6 +15520,8 @@
     if (!canViewCashInvoices()) return showToast('🔒 عرض فواتير الكاش غير مفعّل لهذا الحساب من الإدارة');
     if (typeof switchTab === 'function') switchTab('contracts');
     setClientsViewMode('cash');
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.nav-item[data-tab="cash-invoices"]').forEach(b => b.classList.add('active'));
     const canSeeInstallment = (state.role === 'admin' || hasPerm('viewClients'));
     if (!canSeeInstallment) {
       setCashInvoiceFilter('mine');
