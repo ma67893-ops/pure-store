@@ -169,7 +169,133 @@
     color: var(--muted);
     line-height: 1.4;
   }
-</style>
+
+    /* === Cash Invoices & Clients Mode Switch === */
+    .clients-mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 6px;
+    }
+    .clients-mode-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 800;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: all .18s ease;
+    }
+    .clients-mode-btn:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+    .clients-mode-btn.active {
+      background: linear-gradient(135deg, rgba(14,165,233,0.22), rgba(56,189,248,0.12));
+      border-color: rgba(56,189,248,0.5);
+      color: #f8fafc;
+      box-shadow: 0 2px 10px rgba(14,165,233,0.18);
+    }
+    .clients-mode-btn.active.cash-active {
+      background: linear-gradient(135deg, rgba(16,185,129,0.24), rgba(5,150,105,0.12));
+      border-color: rgba(16,185,129,0.55);
+      color: #ecfdf5;
+      box-shadow: 0 2px 10px rgba(16,185,129,0.18);
+    }
+    .cash-invoices-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 520px) {
+      .cash-invoices-grid { grid-template-columns: 1fr; }
+      .clients-mode-btn { font-size: 12.5px; padding: 9px 8px; }
+    }
+    .cash-inv-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      transition: border-color .15s ease;
+    }
+    .cash-inv-card:hover { border-color: rgba(56,189,248,0.38); }
+    .cash-inv-card.is-returned { border-color: rgba(245,158,11,0.45); opacity: 0.9; }
+    .cash-inv-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .cash-inv-title { font-size: 14.5px; font-weight: 800; color: var(--text); }
+    .cash-inv-meta { font-size: 11.5px; color:var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 3px; }
+    .cash-inv-items {
+      background: rgba(15,23,42,0.5);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .cash-inv-item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12px;
+      border-bottom: 1px dashed rgba(255,255,255,0.07);
+      padding-bottom: 4px;
+    }
+    .cash-inv-item-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .cash-inv-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+    .cash-inv-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 2px;
+    }
+    .edit-cs-item-row {
+      display: grid;
+      grid-template-columns: 1.6fr 0.9fr 0.8fr 0.7fr auto;
+      gap: 6px;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px dashed var(--border);
+    }
+    .edit-cs-item-row input { margin-bottom: 0 !important; font-size: 12px; padding: 7px 8px; }
+    @media (max-width: 640px) {
+      .desktop-only-row { display: none !important; }
+      .edit-cs-item-row {
+        grid-template-columns: 1fr 1fr;
+        background: rgba(15,23,42,0.45);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 8px;
+        margin-bottom: 6px;
+      }
+      .edit-cs-item-row .ecs-name-wrap { grid-column: 1 / -1; }
+    }
+
+  </style>
   <style>
     .rep-toolbar-row {
       display: flex;
@@ -1831,6 +1957,68 @@
 </div>
 
 <!-- Return & Exchange Modal (Installment & Cash Sales) -->
+<div id="editCashSaleModal" class="modal-overlay hidden" onclick="if(event.target===this) closeEditCashSaleModal()">
+  <div class="modal-card" style="max-width:680px;width:96%;">
+    <div class="card-title" style="margin-bottom:10px;">
+      <span>✏️ تعديل فاتورة بيع كاش <span id="ecsInvoiceBadge" class="badge badge-info" style="font-size:11px;margin-right:6px;"></span></span>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeEditCashSaleModal()">✖</button>
+    </div>
+    <input type="hidden" id="ecsSaleId" />
+    <div class="row-2" style="margin-bottom:8px;">
+      <div>
+        <label>👤 اسم العميل</label>
+        <input type="text" id="ecsClientName" placeholder="عميل نقدي" style="margin-bottom:0;" />
+      </div>
+      <div>
+        <label>📞 رقم الموبايل (اختياري)</label>
+        <input type="tel" id="ecsClientPhone" placeholder="01xxxxxxxxx" dir="ltr" style="margin-bottom:0;text-align:right;" />
+      </div>
+    </div>
+    <div class="row-2" style="margin-bottom:8px;">
+      <div>
+        <label>💳 طريقة الدفع</label>
+        <select id="ecsPayMethod" style="margin-bottom:0;">
+          <option value="cash">💵 كاش (نقدي)</option>
+          <option value="instapay">📱 إنستاباي</option>
+          <option value="wallet">👛 محفظة إلكترونية</option>
+        </select>
+      </div>
+      <div>
+        <label>📅 تاريخ الفاتورة</label>
+        <input type="date" id="ecsDate" style="margin-bottom:0;" />
+      </div>
+    </div>
+    <div style="margin-bottom:10px;">
+      <label>📝 ملاحظات الفاتورة (اختياري)</label>
+      <input type="text" id="ecsNote" placeholder="مثال: خصم عميل دائم، توصيل للمنزل، ضمان..." style="margin-bottom:0;" />
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px;">
+      <b style="font-size:13px;">📦 أصناف الفاتورة</b>
+      <button type="button" class="btn btn-outline btn-sm" onclick="addEditCashSaleItemRow()">➕ إضافة صنف</button>
+    </div>
+    <div style="font-size:11px;color:var(--muted);display:grid;grid-template-columns:1.6fr 0.9fr 0.8fr 0.7fr auto;gap:6px;padding-bottom:4px;border-bottom:1px solid var(--border);" class="desktop-only-row">
+      <span>اسم المنتج</span>
+      <span>السيريال / الكود</span>
+      <span>سعر البيع</span>
+      <span>التكلفة</span>
+      <span></span>
+    </div>
+    <div id="ecsItemsContainer" style="max-height:260px;overflow-y:auto;margin-bottom:10px;"></div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:rgba(15,23,42,0.55);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:12px;">
+      <div>الإجمالي: <b id="ecsTotalPreview" style="color:#34d399;font-size:15px;">0 ج.م</b></div>
+      <div class="admin-only" style="font-size:12.5px;color:var(--muted);">التكلفة: <b id="ecsCostPreview">0</b> • الربح: <b id="ecsProfitPreview" style="color:#38bdf8;">0 ج.م</b></div>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+      <button type="button" class="btn btn-outline" onclick="closeEditCashSaleModal()">إلغاء</button>
+      <button type="button" class="btn btn-primary" onclick="saveEditCashSaleModal(false)">💾 حفظ التعديلات</button>
+      <button type="button" class="btn btn-success" onclick="saveEditCashSaleModal(true)">🖨️ حفظ وطباعة</button>
+    </div>
+  </div>
+</div>
+
 <div id="returnExchangeModal" class="modal-overlay hidden" onclick="if(event.target===this) closeReturnExchangeModal()">
   <div class="modal-card" style="max-width:740px;">
     <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:14px;">
@@ -2099,6 +2287,18 @@
         <div style="font-size:12px;color:var(--muted);margin-top:3px;">تظهر هنا فقط مجموعة العملاء التي حددتها لك الإدارة للتحصيل.</div>
       </div>
 
+      <div class="clients-mode-switch" role="tablist" aria-label="نوع العملاء">
+        <button type="button" id="clientsModeInstallmentBtn" class="clients-mode-btn active" onclick="setClientsViewMode('installment')">
+          <span>📋 عملاء التقسيط</span>
+          <span class="badge badge-info" id="modeInstallmentCount" style="font-size:11px;padding:1px 7px;">0</span>
+        </button>
+        <button type="button" id="clientsModeCashBtn" class="clients-mode-btn" onclick="setClientsViewMode('cash')">
+          <span>🧾 عملاء وفواتير الكاش</span>
+          <span class="badge badge-success" id="modeCashCount" style="font-size:11px;padding:1px 7px;">0</span>
+        </button>
+      </div>
+
+      <div id="installmentClientsSection">
       <div class="card">
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
           <input type="text" id="searchInput" placeholder="🔍 بحث بالاسم، رقم الهاتف، أو الرقم القومي..." oninput="renderContracts()" style="margin-bottom:0;flex:1;min-width:220px;" />
@@ -2130,6 +2330,40 @@
       </div>
 
       <div id="contractsListContainer" class="contracts-grid"></div>
+      </div>
+
+      <div id="cashInvoicesSection" class="hidden">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <div style="font-size:15px;font-weight:800;color:var(--text);">🧾 عملاء وفواتير البيع كاش</div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="switchTab('new')">➕ فاتورة بيع جديدة</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
+            <input type="text" id="cashInvoiceSearchInput" placeholder="🔍 بحث باسم العميل، الهاتف، رقم الفاتورة، اسم المنتج، السيريال، أو التاريخ..." oninput="renderCashInvoicesTab()" style="margin-bottom:0;flex:1;min-width:220px;" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('cashInvoiceSearchInput').value='';renderCashInvoicesTab();" title="مسح البحث">مسح</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div class="tab-pills" style="margin-bottom:0;">
+              <button type="button" class="pill active" data-csfilter="all" onclick="setCashInvoiceFilter('all', this)">الكل (<span id="csCountAll">0</span>)</button>
+              <button type="button" class="pill" data-csfilter="active" onclick="setCashInvoiceFilter('active', this)">النشطة (<span id="csCountActive">0</span>)</button>
+              <button type="button" class="pill" data-csfilter="returned" onclick="setCashInvoiceFilter('returned', this)">المرتجعات (<span id="csCountReturned">0</span>)</button>
+              <button type="button" class="pill" data-csfilter="named" onclick="setCashInvoiceFilter('named', this)">عملاء بالاسم/الهاتف</button>
+            </div>
+            <div class="kpi-strip" style="margin:0;">
+              <div class="kpi-mini-pill" style="border-color:rgba(16,185,129,0.45);background:rgba(16,185,129,0.1);color:#34d399;">
+                <span>💵 إجمالي النشطة:</span>
+                <span id="csKpiTotalSales" class="kpi-num">0 ج.م</span>
+              </div>
+              <div class="kpi-mini-pill admin-only" style="border-color:rgba(56,189,248,0.45);background:rgba(14,165,233,0.12);color:#38bdf8;">
+                <span>📈 صافي الربح:</span>
+                <span id="csKpiTotalProfit" class="kpi-num">0 ج.م</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="cashInvoicesListContainer" class="cash-invoices-grid"></div>
+      </div>
     </div>
 
 
@@ -8489,6 +8723,7 @@
       renderDynamicCategoriesSettings();
       renderInternetCardsSettings();
       renderAdminCashSalesManage();
+    renderCashInvoicesTab();
       renderTrashAndAudit();
       renderProfitReport();
       renderBarcodeStudio();
@@ -8779,11 +9014,15 @@
           });
           state.products = Object.values(pMap);
         }
+        const cloudDeletedCash = (pullData.settings && Array.isArray(pullData.settings.deletedCashSaleIds)) ? pullData.settings.deletedCashSaleIds : [];
+        const combinedDeletedCash = Array.from(new Set([...(state.settings.deletedCashSaleIds || []), ...cloudDeletedCash])).slice(-500);
+        state.settings.deletedCashSaleIds = combinedDeletedCash;
+        const deletedCashSet = new Set(combinedDeletedCash);
         if (Array.isArray(pullData.cashSales)) {
           const csMap = {};
-          pullData.cashSales.forEach(cs => { if (cs && cs.id) csMap[cs.id] = cs; });
+          pullData.cashSales.forEach(cs => { if (cs && cs.id && !deletedCashSet.has(cs.id)) csMap[cs.id] = cs; });
           (state.cashSales || []).forEach(cs => {
-            if (!cs || !cs.id) return;
+            if (!cs || !cs.id || deletedCashSet.has(cs.id)) return;
             const rc = csMap[cs.id];
             if (!rc) {
               csMap[cs.id] = cs;
@@ -8794,6 +9033,8 @@
             }
           });
           state.cashSales = Object.values(csMap).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+        } else if (deletedCashSet.size > 0) {
+          state.cashSales = (state.cashSales || []).filter(cs => cs && !deletedCashSet.has(cs.id));
         }
         if (pullData.settings && Array.isArray(pullData.settings.returnLogs)) {
           const rMap = {};
@@ -15207,29 +15448,307 @@
     }).join('');
   }
 
-  async function adminEditCashSale(saleId) {
-    if (state.role !== 'admin') return;
-    const cs = (state.cashSales || []).find(x => x.id === saleId);
-    if (!cs) return;
+  let clientsViewMode = 'installment';
+  let cashInvoiceFilter = 'all';
 
-    const newClient = await appPrompt('تعديل اسم العميل في الفاتورة:', cs.clientName || 'عميل نقدي');
-    if (newClient === null) return;
-    const newTotalStr = await appPrompt('تعديل إجمالي مبلغ الفاتورة (ج.م):', String(cs.totalAmount || 0));
-    if (newTotalStr === null) return;
-    const newTotal = parseFloat(newTotalStr);
-    if (isNaN(newTotal) || newTotal < 0) return showToast('⚠️ أدخل مبلغاً صحيحاً');
+  function setClientsViewMode(mode) {
+    clientsViewMode = (mode === 'cash') ? 'cash' : 'installment';
+    const instSec = document.getElementById('installmentClientsSection');
+    const cashSec = document.getElementById('cashInvoicesSection');
+    const instBtn = document.getElementById('clientsModeInstallmentBtn');
+    const cashBtn = document.getElementById('clientsModeCashBtn');
+    if (instSec) instSec.classList.toggle('hidden', clientsViewMode !== 'installment');
+    if (cashSec) cashSec.classList.toggle('hidden', clientsViewMode !== 'cash');
+    if (instBtn) instBtn.classList.toggle('active', clientsViewMode === 'installment');
+    if (cashBtn) {
+      cashBtn.classList.toggle('active', clientsViewMode === 'cash');
+      cashBtn.classList.toggle('cash-active', clientsViewMode === 'cash');
+    }
+    if (clientsViewMode === 'cash') renderCashInvoicesTab();
+    else if (typeof renderContracts === 'function') renderContracts();
+  }
+
+  function setCashInvoiceFilter(filter, btn) {
+    cashInvoiceFilter = filter || 'all';
+    document.querySelectorAll('#cashInvoicesSection [data-csfilter]').forEach(p => p.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    else {
+      const target = document.querySelector(`#cashInvoicesSection [data-csfilter="${cashInvoiceFilter}"]`);
+      if (target) target.classList.add('active');
+    }
+    renderCashInvoicesTab();
+  }
+
+  function _csNorm(s) {
+    if (typeof normalizeQplText === 'function') return normalizeQplText(s);
+    return String(s || '').toLowerCase().trim();
+  }
+
+  function renderCashInvoicesTab() {
+    const modeInstEl = document.getElementById('modeInstallmentCount');
+    const modeCashEl = document.getElementById('modeCashCount');
+    const allSales = (state.cashSales || []).slice().sort((a, b) => {
+      const da = String(b.date || '').localeCompare(String(a.date || ''));
+      if (da !== 0) return da;
+      return String(b.id || '').localeCompare(String(a.id || ''));
+    });
+    if (modeInstEl) modeInstEl.textContent = (state.contracts || []).length;
+    if (modeCashEl) modeCashEl.textContent = allSales.length;
+
+    const listEl = document.getElementById('cashInvoicesListContainer');
+    if (!listEl) return;
+
+    const activeSales = allSales.filter(cs => cs.status !== 'returned');
+    const returnedSales = allSales.filter(cs => cs.status === 'returned');
+
+    const cAllEl = document.getElementById('csCountAll');
+    const cActEl = document.getElementById('csCountActive');
+    const cRetEl = document.getElementById('csCountReturned');
+    if (cAllEl) cAllEl.textContent = allSales.length;
+    if (cActEl) cActEl.textContent = activeSales.length;
+    if (cRetEl) cRetEl.textContent = returnedSales.length;
+
+    const qRaw = (document.getElementById('cashInvoiceSearchInput') && document.getElementById('cashInvoiceSearchInput').value) || '';
+    const qTokens = _csNorm(qRaw).split(/\s+/).filter(Boolean);
+
+    const filtered = allSales.filter(cs => {
+      if (cashInvoiceFilter === 'active' && cs.status === 'returned') return false;
+      if (cashInvoiceFilter === 'returned' && cs.status !== 'returned') return false;
+      if (cashInvoiceFilter === 'named') {
+        const cn = String(cs.clientName || '').trim();
+        const hasPhone = Boolean(cs.clientPhone && String(cs.clientPhone).trim());
+        const isNamed = cn && cn !== 'عميل نقدي';
+        if (!isNamed && !hasPhone) return false;
+      }
+      if (qTokens.length === 0) return true;
+      const itemsText = (cs.items || []).map(it => `${it.name || ''} ${it.serial || ''}`).join(' ');
+      const invNo = String(cs.id || '').replace(/^CASH_/, '').slice(-6);
+      const hay = _csNorm(`${cs.clientName || ''} ${cs.clientPhone || ''} ${cs.id || ''} ${invNo} ${cs.date || ''} ${formatDateDMY(cs.date)} ${cs.note || ''} ${itemsText}`);
+      return qTokens.every(tok => hay.includes(tok));
+    });
+
+    const kpiActive = filtered.filter(cs => cs.status !== 'returned');
+    const totalSalesSum = kpiActive.reduce((s, cs) => s + (Number(cs.totalAmount) || 0), 0);
+    const totalProfitSum = kpiActive.reduce((s, cs) => s + (Number(cs.profit) || 0), 0);
+    const kpiSalesEl = document.getElementById('csKpiTotalSales');
+    const kpiProfitEl = document.getElementById('csKpiTotalProfit');
+    if (kpiSalesEl) kpiSalesEl.textContent = totalSalesSum.toLocaleString() + ' ج.م';
+    if (kpiProfitEl) kpiProfitEl.textContent = totalProfitSum.toLocaleString() + ' ج.م';
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center;color:var(--muted);padding:28px;">
+        <div style="font-size:28px;margin-bottom:6px;">🧾</div>
+        <div style="font-weight:700;margin-bottom:4px;">لا توجد فواتير كاش مطابقة</div>
+        <div style="font-size:12px;">جرّب مسح البحث أو تغيير الفلتر، أو سجّل فاتورة بيع جديدة.</div>
+      </div>`;
+      return;
+    }
+
+    const isAdmin = state.role === 'admin';
+    listEl.innerHTML = filtered.slice(0, 120).map(cs => {
+      const invNo = String(cs.id || '').replace(/^CASH_/, '').slice(-6);
+      const isRet = cs.status === 'returned';
+      const hasPartialRet = !isRet && Array.isArray(cs.returnLogs) && cs.returnLogs.length > 0;
+      const statusBadge = isRet
+        ? `<span class="badge" style="background:rgba(245,158,11,0.18);color:#fbbf24;border:1px solid rgba(245,158,11,0.4);">مرتجع كلي</span>`
+        : (hasPartialRet
+          ? `<span class="badge" style="background:rgba(56,189,248,0.16);color:#38bdf8;border:1px solid rgba(56,189,248,0.35);">مرتجع جزئي</span>`
+          : `<span class="badge badge-success">نشطة</span>`);
+      const methodLabel = (typeof getPayMethodLabel === 'function') ? getPayMethodLabel(cs.payMethod || 'cash') : 'كاش';
+      const actorLbl = (typeof getActorArabicLabel === 'function' && cs.soldBy) ? getActorArabicLabel(cs.soldBy) : '';
+      const phone = cs.clientPhone ? String(cs.clientPhone).trim() : '';
+      const waPhone = phone.startsWith('0') ? ('2' + phone) : phone;
+      const phoneHtml = phone
+        ? `<a href="tel:${escapeHtml(phone)}" style="color:var(--primary);text-decoration:none;">📞 ${escapeHtml(phone)}</a>
+           <a href="https://wa.me/${escapeHtml(waPhone)}" target="_blank" style="color:#4ade80;text-decoration:none;" title="واتساب">💬</a>`
+        : '';
+      const itemsHtml = (cs.items || []).map(it => {
+        const itPrice = Number(it.price) || 0;
+        const itCost = Number(it.costPrice) || 0;
+        const itProfit = itPrice - itCost;
+        return `
+          <div class="cash-inv-item-row">
+            <div>
+              <div style="font-weight:700;color:var(--text);">${escapeHtml(it.name || 'صنف')}</div>
+              ${it.serial ? `<div style="font-size:10.5px;color:var(--muted);font-family:monospace;">[${escapeHtml(it.serial)}]</div>` : ''}
+            </div>
+            <div style="text-align:left;white-space:nowrap;">
+              <div style="font-weight:800;color:#34d399;">${itPrice.toLocaleString()} ج.م</div>
+              ${isAdmin ? `<div style="font-size:10px;color:var(--muted);">تكلفة: ${itCost.toLocaleString()} • ربح: ${itProfit.toLocaleString()}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('') || `<div style="font-size:12px;color:var(--muted);">لا توجد تفاصيل أصناف</div>`;
+
+      return `
+        <div class="cash-inv-card ${isRet ? 'is-returned' : ''}">
+          <div class="cash-inv-head">
+            <div>
+              <div class="cash-inv-title">
+                ${escapeHtml(cs.clientName || 'عميل نقدي')}
+                <span style="font-size:11px;color:var(--muted);font-weight:600;margin-right:4px;">#${escapeHtml(invNo)}</span>
+              </div>
+              <div class="cash-inv-meta">
+                <span>📅 ${formatDateDMY(cs.date)}${cs.time ? ' • ' + escapeHtml(cs.time) : ''}</span>
+                ${phoneHtml}
+                ${actorLbl ? `<span>• 👤 ${escapeHtml(actorLbl)}</span>` : ''}
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+              ${statusBadge}
+              <span class="badge" style="background:rgba(255,255,255,0.06);color:var(--text);font-size:10.5px;">${escapeHtml(methodLabel)}</span>
+            </div>
+          </div>
+          ${cs.note ? `<div style="font-size:11.5px;color:#bae6fd;background:rgba(14,165,233,0.08);border-radius:8px;padding:5px 8px;">📝 ${escapeHtml(cs.note)}</div>` : ''}
+          <div class="cash-inv-items">${itemsHtml}</div>
+          <div class="cash-inv-foot">
+            <div style="font-size:13.5px;">الإجمالي: <b style="color:#34d399;font-size:15px;">${(Number(cs.totalAmount) || 0).toLocaleString()} ج.م</b></div>
+            ${isAdmin ? `<div style="font-size:12px;color:var(--muted);">الربح: <b style="color:#38bdf8;">${(Number(cs.profit) || 0).toLocaleString()} ج.م</b></div>` : ''}
+          </div>
+          <div class="cash-inv-actions">
+            ${isAdmin ? `<button type="button" class="btn btn-primary btn-sm" style="font-size:11.5px;padding:5px 10px;" onclick="openEditCashSaleModal('${cs.id}')">✏️ تعديل</button>` : ''}
+            ${!isRet ? `<button type="button" class="btn btn-outline btn-sm" style="font-size:11.5px;padding:5px 10px;border-color:rgba(245,158,11,0.5);color:#fbbf24;" onclick="openReturnExchangeModal('cash', '${cs.id}')">↩️ مرتجع / استبدال</button>` : ''}
+            <button type="button" class="btn btn-outline btn-sm" style="font-size:11.5px;padding:5px 10px;" onclick="printThermalCashReceipt('${cs.id}')">🖨️ طباعة</button>
+            ${isAdmin ? `<button type="button" class="btn btn-danger btn-sm" style="font-size:11.5px;padding:5px 9px;margin-right:auto;" onclick="adminDeleteCashSale('${cs.id}')" title="حذف الفاتورة">🗑️</button>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('') + (filtered.length > 120 ? `<div class="card" style="grid-column:1/-1;text-align:center;color:var(--muted);font-size:12px;">يتم عرض أحدث 120 فاتورة من أصل ${filtered.length}. استخدم البحث لتضييق النتائج.</div>` : '');
+  }
+
+  function openEditCashSaleModal(saleId) {
+    if (state.role !== 'admin') return showToast('⚠️ تعديل فواتير الكاش متاح للمدير فقط');
+    const cs = (state.cashSales || []).find(x => x.id === saleId);
+    if (!cs) return showToast('⚠️ لم يتم العثور على الفاتورة');
+
+    document.getElementById('ecsSaleId').value = cs.id;
+    document.getElementById('ecsInvoiceBadge').textContent = '#' + String(cs.id || '').replace(/^CASH_/, '').slice(-6);
+    document.getElementById('ecsClientName').value = cs.clientName || 'عميل نقدي';
+    document.getElementById('ecsClientPhone').value = cs.clientPhone || '';
+    document.getElementById('ecsPayMethod').value = cs.payMethod || 'cash';
+    document.getElementById('ecsDate').value = cs.date || getLocalTodayIso();
+    document.getElementById('ecsNote').value = cs.note || '';
+
+    const container = document.getElementById('ecsItemsContainer');
+    container.innerHTML = '';
+    const items = (cs.items && cs.items.length > 0) ? cs.items : [{ name: 'صنف', serial: '', price: cs.totalAmount || 0, costPrice: cs.costTotal || 0 }];
+    items.forEach(it => addEditCashSaleItemRow(it));
+
+    recalcEditCashSaleTotals();
+    document.getElementById('editCashSaleModal').classList.remove('hidden');
+  }
+
+  function closeEditCashSaleModal() {
+    const m = document.getElementById('editCashSaleModal');
+    if (m) m.classList.add('hidden');
+  }
+
+  function addEditCashSaleItemRow(item = null) {
+    const container = document.getElementById('ecsItemsContainer');
+    if (!container) return;
+    const row = document.createElement('div');
+    row.className = 'edit-cs-item-row';
+    row.dataset.stockId = (item && item.stockId) ? item.stockId : '';
+    row.dataset.category = (item && item.category) ? item.category : '';
+    row.dataset.baseName = (item && item.baseName) ? item.baseName : '';
+    const safeName = escapeHtml((item && item.name) ? item.name : '');
+    const safeSerial = escapeHtml((item && item.serial) ? item.serial : '');
+    const safePrice = (item && item.price !== undefined) ? (Number(item.price) || 0) : '';
+    const safeCost = (item && item.costPrice !== undefined) ? (Number(item.costPrice) || 0) : 0;
+    row.innerHTML = `
+      <div class="ecs-name-wrap"><input type="text" class="ecs-item-name" value="${safeName}" placeholder="اسم المنتج" /></div>
+      <div><input type="text" class="ecs-item-serial" value="${safeSerial}" placeholder="سيريال" dir="ltr" /></div>
+      <div><input type="number" class="ecs-item-price" value="${safePrice}" placeholder="السعر" step="any" min="0" oninput="recalcEditCashSaleTotals()" /></div>
+      <div><input type="number" class="ecs-item-cost" value="${safeCost}" placeholder="التكلفة" step="any" min="0" oninput="recalcEditCashSaleTotals()" /></div>
+      <div style="text-align:center;"><button type="button" class="btn btn-danger btn-sm" style="padding:5px 8px;font-size:11px;" onclick="this.closest('.edit-cs-item-row').remove();recalcEditCashSaleTotals();" title="حذف الصنف">✕</button></div>
+    `;
+    container.appendChild(row);
+    recalcEditCashSaleTotals();
+  }
+
+  function recalcEditCashSaleTotals() {
+    let total = 0;
+    let cost = 0;
+    document.querySelectorAll('#ecsItemsContainer .edit-cs-item-row').forEach(row => {
+      total += parseFloat(row.querySelector('.ecs-item-price').value) || 0;
+      cost += parseFloat(row.querySelector('.ecs-item-cost').value) || 0;
+    });
+    const profit = total - cost;
+    const tEl = document.getElementById('ecsTotalPreview');
+    const cEl = document.getElementById('ecsCostPreview');
+    const pEl = document.getElementById('ecsProfitPreview');
+    if (tEl) tEl.textContent = total.toLocaleString() + ' ج.م';
+    if (cEl) cEl.textContent = cost.toLocaleString();
+    if (pEl) pEl.textContent = profit.toLocaleString() + ' ج.م';
+  }
+
+  function saveEditCashSaleModal(andPrint = false) {
+    if (state.role !== 'admin') return;
+    const saleId = document.getElementById('ecsSaleId').value;
+    const cs = (state.cashSales || []).find(x => x.id === saleId);
+    if (!cs) return showToast('⚠️ لم يتم العثور على الفاتورة');
+
+    const newClient = (document.getElementById('ecsClientName').value || '').trim() || 'عميل نقدي';
+    const newPhone = (typeof normalizePhone11 === 'function')
+      ? normalizePhone11(document.getElementById('ecsClientPhone').value || '')
+      : (document.getElementById('ecsClientPhone').value || '').trim();
+    const newPayMethod = document.getElementById('ecsPayMethod').value || 'cash';
+    const newDate = document.getElementById('ecsDate').value || cs.date || getLocalTodayIso();
+    const newNote = (document.getElementById('ecsNote').value || '').trim();
+
+    const newItems = [];
+    let totalAmount = 0;
+    let costTotal = 0;
+    document.querySelectorAll('#ecsItemsContainer .edit-cs-item-row').forEach(row => {
+      const name = (row.querySelector('.ecs-item-name').value || '').trim();
+      const serial = (row.querySelector('.ecs-item-serial').value || '').trim();
+      const price = parseFloat(row.querySelector('.ecs-item-price').value) || 0;
+      const costPrice = parseFloat(row.querySelector('.ecs-item-cost').value) || 0;
+      if (!name) return;
+      const it = {
+        name,
+        baseName: row.dataset.baseName || name,
+        serial,
+        price,
+        costPrice,
+        stockId: row.dataset.stockId || '',
+        category: row.dataset.category || ''
+      };
+      if (!it.category) {
+        const matchSp = (state.products || []).find(sp => (it.stockId && sp.id === it.stockId) || (it.serial && sp.serial && sp.serial.toLowerCase() === it.serial.toLowerCase()));
+        if (matchSp && matchSp.category) it.category = matchSp.category;
+      }
+      newItems.push(it);
+      totalAmount += price;
+      costTotal += costPrice;
+    });
+
+    if (newItems.length === 0) return showToast('⚠️ يجب أن تحتوي الفاتورة على صنف واحد على الأقل');
 
     pushUndoSnapshot(`تعديل فاتورة كاش: ${cs.clientName}`);
     const oldSummary = `${cs.clientName} (${cs.totalAmount} ج.م)`;
-    cs.clientName = newClient.trim() || 'عميل نقدي';
-    cs.totalAmount = newTotal;
-    cs.profit = newTotal - (Number(cs.costTotal) || 0);
+    cs.clientName = newClient;
+    cs.clientPhone = newPhone;
+    cs.payMethod = newPayMethod;
+    cs.date = newDate;
+    cs.note = newNote;
+    cs.items = newItems;
+    cs.totalAmount = totalAmount;
+    cs.costTotal = costTotal;
+    cs.profit = totalAmount - costTotal;
+    cs.updatedAt = new Date().toISOString();
 
-    recordAuditEvent('cash_sale_edit', `تعديل فاتورة كاش (${cs.id})`, oldSummary, `${cs.clientName} (${newTotal} ج.م)`);
+    recordAuditEvent('cash_sale_edit', `تعديل فاتورة كاش (${cs.id})`, oldSummary, `${cs.clientName} (${cs.totalAmount} ج.م)`);
     persistLocal(true);
     syncWithCloud(false, true);
+    closeEditCashSaleModal();
     renderAll();
-    showToast('✅ تم تعديل فاتورة الكاش');
+    showToast('✅ تم حفظ تعديلات فاتورة الكاش');
+    if (andPrint) printThermalCashReceipt(cs);
+  }
+
+  async function adminEditCashSale(saleId) {
+    openEditCashSaleModal(saleId);
   }
 
   async function adminDeleteCashSale(saleId) {
@@ -15242,6 +15761,7 @@
     (cs.items || []).forEach(restoreReturnedStockItem);
     moveItemToTrash('cash_sale', cs, `فاتورة كاش: ${cs.clientName} — ${(Number(cs.totalAmount) || 0).toLocaleString()} ج.م`);
 
+    state.settings.deletedCashSaleIds = Array.from(new Set([...(state.settings.deletedCashSaleIds || []), saleId])).slice(-500);
     state.cashSales = (state.cashSales || []).filter(x => x.id !== saleId);
     recordAuditEvent('cash_sale_delete', `حذف فاتورة كاش وإعادة الأصناف للمخزن: ${cs.clientName}`, `${cs.totalAmount} ج.م`, 'منقول للسلة + المخزن متاح');
     persistLocal(true);
@@ -15350,6 +15870,8 @@
         state.contracts.unshift(item.payload);
       }
     } else if (item.itemType === 'cash_sale' && item.payload) {
+      state.settings.deletedCashSaleIds = (state.settings.deletedCashSaleIds || []).filter(id => id !== item.payload.id);
+      item.payload.updatedAt = new Date().toISOString();
       if (!state.cashSales.some(cs => cs.id === item.payload.id)) {
         state.cashSales.unshift(item.payload);
       }
