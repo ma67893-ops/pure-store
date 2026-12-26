@@ -2304,9 +2304,15 @@
 
         <!-- Products List -->
         <div class="card" style="border-top:3px solid var(--accent);">
-          <div class="card-title">
+          <div class="card-title" style="flex-wrap:wrap;gap:8px;">
             <span>قائمة المنتجات والمخزون</span>
-            <span class="badge badge-info" id="productsFilteredCountBadge">0 قطعة</span>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <div style="display:inline-flex;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:2px;gap:2px;">
+                <button type="button" id="prodViewGroupedBtn" class="btn btn-primary btn-sm" style="padding:3px 9px;font-size:11px;border-radius:6px;" onclick="setProductsViewMode('grouped')">📦 مجمّع</button>
+                <button type="button" id="prodViewIndivBtn" class="btn btn-outline btn-sm" style="padding:3px 9px;font-size:11px;border:none;border-radius:6px;" onclick="setProductsViewMode('individual')">🔢 فردي</button>
+              </div>
+              <span class="badge badge-info" id="productsFilteredCountBadge">0 قطعة</span>
+            </div>
           </div>
 
           <input type="text" id="productsSearchInput" placeholder="🔍 بحث بالسيريال / QR أو اسم المنتج أو اسم المشتري..." oninput="renderProductsTab()" />
@@ -2471,6 +2477,8 @@
                 <img id="prev_gBack" class="id-capture-preview" alt="معاينة" />
               </div>
             </div>
+            <div id="extraGuarantorsContainer" style="margin-top:10px;"></div>
+            <button type="button" class="btn btn-outline btn-sm" style="width:100%;margin-top:10px;border-style:dashed;border-color:var(--accent);color:var(--accent);font-weight:800;" onclick="addExtraGuarantorCard()">+ إضافة ضامن جديد</button>
           </div>
         </div>
 
@@ -2597,8 +2605,9 @@
             </div>
           </div>
 
-          <div class="pinned-save">
-            <button id="unifiedSaveSaleBtn" class="btn btn-success" style="padding:13px;font-size:15px;" onclick="submitUnifiedSale()"><svg class="svg-ic"><use href="#ic-save"></use></svg><span id="unifiedSaveSaleBtnText">حفظ العقد وإرسال ملخص واتساب</span></button>
+          <div class="pinned-save" style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="unifiedSaveSaleBtn" class="btn btn-success" style="flex:1;min-width:170px;padding:13px;font-size:14.5px;" onclick="submitUnifiedSale(false)"><svg class="svg-ic"><use href="#ic-save"></use></svg><span id="unifiedSaveSaleBtnText">حفظ العقد وإرسال ملخص واتساب</span></button>
+            <button id="unifiedSaveAndPrintBtn" type="button" class="btn btn-primary" style="flex:1;min-width:155px;padding:13px;font-size:14.5px;" onclick="submitUnifiedSale(true)">🖨️ <span id="unifiedSaveAndPrintBtnText">حفظ وطباعة الفاتورة</span></button>
           </div>
         </div>
       </div>
@@ -2719,6 +2728,7 @@
                 <td style="padding:7px;">التاريخ</td>
                 <td style="padding:7px;">العملية / الصنف</td>
                 <td style="padding:7px;text-align:center;">النوع</td>
+                <td style="padding:7px;text-align:center;color:var(--primary);">إجمالي البيع</td>
                 <td style="padding:7px;text-align:center;">ربح البضاعة</td>
                 <td style="padding:7px;text-align:center;color:var(--accent);">نصيب الشريك (50%)</td>
                 <td style="padding:7px;text-align:left;color:#8b5cf6;">نصيبك (50% + القسط)</td>
@@ -5685,11 +5695,19 @@
     return Number(row.dataset.costPrice) || 0;
   }
 
-  async function submitUnifiedSale() {
+  async function submitUnifiedSale(andPrint = false) {
     if (currentNewSaleMode === 'cash') {
-      return saveUnifiedCashSale();
+      const savedSale = await saveUnifiedCashSale();
+      if (andPrint && savedSale && typeof printThermalCashReceipt === 'function') {
+        setTimeout(() => printThermalCashReceipt(savedSale), 180);
+      }
+      return savedSale;
     }
-    return saveNewContract();
+    const savedContract = await saveNewContract();
+    if (andPrint && savedContract && typeof printThermalContractReceipt === 'function') {
+      setTimeout(() => printThermalContractReceipt(savedContract.id), 180);
+    }
+    return savedContract;
   }
 
   async function saveUnifiedCashSale() {
@@ -5843,6 +5861,7 @@
     addProductRow();
     recalcContract();
     renderAll();
+    return saleRecord;
   }
 
   async function saveNewContract() {
@@ -5914,6 +5933,7 @@
       guarantorPhone1: normalizePhone11(document.getElementById('gPhone1').value),
       guarantorPhone2: normalizePhone11(document.getElementById('gPhone2').value),
       guarantorNationalId: document.getElementById('gNid').value.trim(),
+      extraGuarantors: collectExtraGuarantorsForSave(),
       products: products,
       cashTotal: calc.cashTotal,
       costTotal: totalCost,
@@ -5958,6 +5978,7 @@
     document.getElementById('gPhone1').value = '';
     document.getElementById('gPhone2').value = '';
     document.getElementById('gNid').value = '';
+    clearExtraGuarantorsDraft();
     document.getElementById('downPayment').value = '0';
     if (document.getElementById('installmentPresetSelect')) {
       document.getElementById('installmentPresetSelect').value = '12';
@@ -5966,6 +5987,7 @@
     document.getElementById('productsContainer').innerHTML = '';
     resetCapturedPhotos();
     addProductRow();
+    return contract;
     recalcContract();
     switchTab('contracts', document.querySelector('.nav-item[data-tab="contracts"]'));
   }
@@ -8759,7 +8781,17 @@
         if (Array.isArray(pullData.cashSales)) {
           const csMap = {};
           pullData.cashSales.forEach(cs => { if (cs && cs.id) csMap[cs.id] = cs; });
-          (state.cashSales || []).forEach(cs => { if (cs && cs.id) csMap[cs.id] = cs; });
+          (state.cashSales || []).forEach(cs => {
+            if (!cs || !cs.id) return;
+            const rc = csMap[cs.id];
+            if (!rc) {
+              csMap[cs.id] = cs;
+            } else {
+              const lTs = cs.updatedAt ? new Date(cs.updatedAt).getTime() : 0;
+              const rTs = rc.updatedAt ? new Date(rc.updatedAt).getTime() : 0;
+              if (lTs >= rTs) csMap[cs.id] = cs;
+            }
+          });
           state.cashSales = Object.values(csMap).sort((a, b) => String(b.date).localeCompare(String(a.date)));
         }
         if (pullData.settings && Array.isArray(pullData.settings.returnLogs)) {
@@ -11871,15 +11903,18 @@
     state.settings = state.settings || {};
     if (!Array.isArray(state.settings.productCategories) || state.settings.productCategories.length === 0) {
       state.settings.productCategories = JSON.parse(JSON.stringify(DEFAULT_PRODUCT_CATEGORIES));
-    } else if (!state.settings.partnerCatsMigratedV2) {
+    } else if (!state.settings.partnerCatsMigratedV3) {
+      const _migNow = new Date().toISOString();
       state.settings.productCategories.forEach(c => {
         if (c.id === 'cameras' || c.id === 'electrical_tools' || c.id === 'satellite' || c.isCamera) {
           c.isPartner = true;
+          c.updatedAt = _migNow;
           if (c.id === 'electrical_tools' && c.name === 'أدوات كهرباء') c.name = 'أدوات كهرباء (شراكة 50/50)';
           if (c.id === 'satellite' && c.name === 'دش وأقمار صناعية') c.name = 'دش وأقمار صناعية (شراكة 50/50)';
         }
       });
       state.settings.partnerCatsMigratedV2 = true;
+      state.settings.partnerCatsMigratedV3 = true;
     }
     return state.settings.productCategories;
   }
@@ -11993,6 +12028,154 @@
     showToast(`✅ تم إضافة فئة "${name}"`);
   }
 
+  // === Multiple Guarantors Support ===
+  let extraGuarantorsDraft = [];
+
+  function addExtraGuarantorCard() {
+    const gid = 'EG_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+    const idxNum = extraGuarantorsDraft.length + 2;
+    extraGuarantorsDraft.push({ id: gid, name: '', phone1: '', phone2: '', nationalId: '', frontPhoto: '', backPhoto: '' });
+    const container = document.getElementById('extraGuarantorsContainer');
+    if (!container) return;
+    const card = document.createElement('div');
+    card.id = 'egCard_' + gid;
+    card.style.cssText = 'margin-top:10px;padding:12px;border:1.5px solid rgba(16,185,129,0.35);border-radius:12px;background:var(--bg);';
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-weight:800;font-size:13.5px;color:var(--accent);">🛡️ بيانات الضامن #${idxNum}</span>
+        <button type="button" class="btn btn-outline btn-sm" style="padding:3px 8px;font-size:11px;color:var(--danger);border-color:rgba(239,68,68,0.4);" onclick="removeExtraGuarantorCard('${gid}')">🗑️ إزالة</button>
+      </div>
+      <label>اسم الضامن</label>
+      <input type="text" id="egName_${gid}" placeholder="اسم الضامن بالكامل" />
+      <div class="row-2">
+        <div>
+          <label>موبايل الضامن 1</label>
+          <input type="tel" id="egPhone1_${gid}" placeholder="01xxxxxxxxx" onpaste="handlePhonePaste(event, this)" onblur="applyPhoneAutoFix(this, true)" />
+        </div>
+        <div>
+          <label>موبايل الضامن 2</label>
+          <input type="tel" id="egPhone2_${gid}" placeholder="اختياري" onpaste="handlePhonePaste(event, this)" onblur="applyPhoneAutoFix(this, true)" />
+        </div>
+      </div>
+      <label>الرقم القومي للضامن</label>
+      <input type="text" id="egNid_${gid}" maxlength="14" inputmode="numeric" placeholder="الرقم القومي للضامن (14 رقم)" />
+      <div class="id-capture-grid">
+        <div class="id-capture-box">
+          <div>
+            <div class="id-capture-title">🪪 بطاقة الضامن #${idxNum} (أمام)</div>
+            <div class="id-capture-actions">
+              <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('egFrontCam_${gid}').click()"><svg class="svg-ic svg-ic-sm"><use href="#ic-camera"></use></svg><span>كاميرا</span></button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('egFrontGal_${gid}').click()"><svg class="svg-ic svg-ic-sm"><use href="#ic-image"></use></svg><span>المعرض</span></button>
+            </div>
+          </div>
+          <input type="file" id="egFrontCam_${gid}" accept="image/*" capture="environment" class="hidden" onchange="handleExtraGuarantorPhoto('${gid}', 'front', this)" />
+          <input type="file" id="egFrontGal_${gid}" accept="image/*" class="hidden" onchange="handleExtraGuarantorPhoto('${gid}', 'front', this)" />
+          <img id="egPrevFront_${gid}" class="id-capture-preview" alt="معاينة" />
+        </div>
+        <div class="id-capture-box">
+          <div>
+            <div class="id-capture-title">🪪 بطاقة الضامن #${idxNum} (خلف)</div>
+            <div class="id-capture-actions">
+              <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('egBackCam_${gid}').click()"><svg class="svg-ic svg-ic-sm"><use href="#ic-camera"></use></svg><span>كاميرا</span></button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('egBackGal_${gid}').click()"><svg class="svg-ic svg-ic-sm"><use href="#ic-image"></use></svg><span>المعرض</span></button>
+            </div>
+          </div>
+          <input type="file" id="egBackCam_${gid}" accept="image/*" capture="environment" class="hidden" onchange="handleExtraGuarantorPhoto('${gid}', 'back', this)" />
+          <input type="file" id="egBackGal_${gid}" accept="image/*" class="hidden" onchange="handleExtraGuarantorPhoto('${gid}', 'back', this)" />
+          <img id="egPrevBack_${gid}" class="id-capture-preview" alt="معاينة" />
+        </div>
+      </div>
+    `;
+    container.appendChild(card);
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function removeExtraGuarantorCard(gid) {
+    extraGuarantorsDraft = extraGuarantorsDraft.filter(g => g.id !== gid);
+    const el = document.getElementById('egCard_' + gid);
+    if (el) el.remove();
+  }
+
+  function clearExtraGuarantorsDraft() {
+    extraGuarantorsDraft = [];
+    const container = document.getElementById('extraGuarantorsContainer');
+    if (container) container.innerHTML = '';
+  }
+
+  function handleExtraGuarantorPhoto(gid, side, input) {
+    const file = input && input.files && input.files[0];
+    if (!file) return;
+    const entry = extraGuarantorsDraft.find(g => g.id === gid);
+    if (!entry) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 900;
+        let w = img.width, h = img.height;
+        if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+        if (side === 'front') entry.frontPhoto = dataUrl;
+        else entry.backPhoto = dataUrl;
+        const prev = document.getElementById((side === 'front' ? 'egPrevFront_' : 'egPrevBack_') + gid);
+        if (prev) { prev.src = dataUrl; prev.style.display = 'block'; }
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function collectExtraGuarantorsForSave() {
+    return extraGuarantorsDraft.map(g => {
+      const name = ((document.getElementById('egName_' + g.id) && document.getElementById('egName_' + g.id).value) || '').trim();
+      const phone1 = normalizePhone11((document.getElementById('egPhone1_' + g.id) && document.getElementById('egPhone1_' + g.id).value) || '');
+      const phone2 = normalizePhone11((document.getElementById('egPhone2_' + g.id) && document.getElementById('egPhone2_' + g.id).value) || '');
+      const nationalId = ((document.getElementById('egNid_' + g.id) && document.getElementById('egNid_' + g.id).value) || '').trim();
+      return {
+        id: g.id,
+        name,
+        phone1,
+        phone2,
+        nationalId,
+        photos: { front: g.frontPhoto || '', back: g.backPhoto || '' }
+      };
+    }).filter(g => g.name || g.phone1 || g.nationalId || (g.photos && (g.photos.front || g.photos.back)));
+  }
+
+  // === Products Grouped View Mode ===
+  let productsViewMode = localStorage.getItem('ps_products_view_mode') || 'grouped';
+
+  function setProductsViewMode(mode) {
+    productsViewMode = (mode === 'individual') ? 'individual' : 'grouped';
+    try { localStorage.setItem('ps_products_view_mode', productsViewMode); } catch (e) {}
+    const gb = document.getElementById('prodViewGroupedBtn');
+    const ib = document.getElementById('prodViewIndivBtn');
+    if (gb && ib) {
+      if (productsViewMode === 'grouped') {
+        gb.className = 'btn btn-primary btn-sm'; gb.style.border = '';
+        ib.className = 'btn btn-outline btn-sm'; ib.style.border = 'none';
+      } else {
+        ib.className = 'btn btn-primary btn-sm'; ib.style.border = '';
+        gb.className = 'btn btn-outline btn-sm'; gb.style.border = 'none';
+      }
+    }
+    renderProductsTab();
+  }
+
+  function getBaseProductCode(serial) {
+    const s = String(serial || '').trim();
+    const m = s.match(/^(.+)-\d+$/);
+    return m ? m[1] : s;
+  }
+
+  function toggleProdGroupSerials(domId) {
+    const el = document.getElementById(domId);
+    if (el) el.classList.toggle('hidden');
+  }
+
   function renderProductsTab() {
     ensureNewInventorySpecsInit();
     const listEl = document.getElementById('productsInventoryList');
@@ -12096,6 +12279,95 @@
     }
 
     const canSeeCost = state.role === 'admin';
+    const gbSync = document.getElementById('prodViewGroupedBtn');
+    const ibSync = document.getElementById('prodViewIndivBtn');
+    if (gbSync && ibSync) {
+      if (productsViewMode === 'grouped') {
+        gbSync.className = 'btn btn-primary btn-sm'; gbSync.style.border = '';
+        ibSync.className = 'btn btn-outline btn-sm'; ibSync.style.border = 'none';
+      } else {
+        ibSync.className = 'btn btn-primary btn-sm'; ibSync.style.border = '';
+        gbSync.className = 'btn btn-outline btn-sm'; gbSync.style.border = 'none';
+      }
+    }
+
+    if (productsViewMode === 'grouped') {
+      const groupsMap = {};
+      filtered.forEach(p => {
+        const key = `${(p.name || '').trim().toLowerCase()}__${p.category || ''}__${Number(p.price) || 0}__${p.status || 'available'}__${p.status !== 'available' ? (p.soldTo || '') : ''}`;
+        if (!groupsMap[key]) {
+          groupsMap[key] = {
+            name: p.name || '',
+            category: p.category || '',
+            price: Number(p.price) || 0,
+            costPrice: Number(p.costPrice) || 0,
+            status: p.status || 'available',
+            soldTo: p.soldTo || '',
+            note: p.note || '',
+            baseCode: getBaseProductCode(p.serial),
+            items: []
+          };
+        }
+        groupsMap[key].items.push(p);
+      });
+
+      const groups = Object.values(groupsMap);
+      if (document.getElementById('productsFilteredCountBadge')) {
+        document.getElementById('productsFilteredCountBadge').textContent = `${filtered.length} قطعة (${groups.length} صنف)`;
+      }
+      listEl.innerHTML = groups.map((g, gIdx) => {
+        const first = g.items[0];
+        const qty = g.items.length;
+        const domId = 'pgSerials_' + gIdx;
+        let statusBadge = `<span class="badge badge-ok" style="font-size:12px;padding:4px 10px;">🟢 متاح: ${qty} قطعة</span>`;
+        if (g.status === 'sold_installment') statusBadge = `<span class="badge badge-info">🔵 مباع قسط: ${qty} (${escapeHtml(g.soldTo)})</span>`;
+        else if (g.status === 'sold_cash') statusBadge = `<span class="badge" style="background:rgba(245,158,11,0.15);color:var(--warning);">🟡 مباع كاش: ${qty} (${escapeHtml(g.soldTo || 'نقدي')})</span>`;
+        else if (g.status === 'partner_pending') statusBadge = `<span class="badge" style="background:rgba(249,115,22,0.16);color:#f97316;">🔄 تحت المراجعة: ${qty}</span>`;
+
+        const costLine = canSeeCost
+          ? `<span>التكلفة: <b>${g.costPrice.toLocaleString()}</b></span> • <span>الربح: <b style="color:var(--accent);">${(g.price - g.costPrice).toLocaleString()}</b></span> • `
+          : '';
+        const codeLabel = qty > 1 ? `كود موحد: ${escapeHtml(g.baseCode)}` : `QR / S/N: ${escapeHtml(first.serial)}`;
+
+        return `
+          <div style="padding:12px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px;background:var(--bg);">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+              <div>
+                <div style="font-weight:800;font-size:14.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span>${escapeHtml(g.name)}</span>
+                  <span class="badge badge-info" style="font-size:10.5px;">${getProductCategoryLabel(g.category)}</span>
+                </div>
+                <div style="font-size:12px;font-family:monospace;color:var(--primary);font-weight:700;margin-top:3px;">${codeLabel}</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:3px;">
+                  ${costLine}<span>سعر الكاش: <b style="color:var(--text);">${g.price.toLocaleString()} ج.م</b></span>
+                </div>
+                ${g.note ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;">📝 ${escapeHtml(g.note)}</div>` : ''}
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+                ${statusBadge}
+                <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
+                  ${g.status === 'available' ? `
+                    <button type="button" class="btn btn-success btn-sm" style="padding:4px 8px;font-size:11px;" onclick="quickSellProductCash('${escapeHtml(first.serial)}')">كاش</button>
+                    <button type="button" class="btn btn-primary btn-sm" style="padding:4px 8px;font-size:11px;" onclick="quickSellProductInstallment('${escapeHtml(first.serial)}')">قسط</button>
+                    ${canSeeCost ? `<button type="button" class="btn btn-outline btn-sm" style="padding:4px 7px;font-size:11px;" onclick="jumpToPrintBarcodeForProduct('${escapeHtml(first.id)}')" title="طباعة باركود">🏷️</button>` : ''}
+                  ` : ''}
+                  ${canSeeCost ? `<button type="button" class="btn btn-outline btn-sm" style="padding:4px 7px;font-size:11px;" onclick="openEditProductModal('${escapeHtml(first.id)}')" title="تعديل المنتج والكمية">✏️</button>` : ''}
+                  ${qty > 1 ? `<button type="button" class="btn btn-outline btn-sm" style="padding:4px 7px;font-size:11px;" onclick="toggleProdGroupSerials('${domId}')" title="عرض السيريالات الفردية">▼ السيريالات (${qty})</button>` : (canSeeCost && g.status === 'available' ? `<button type="button" class="btn btn-outline btn-sm" style="padding:4px 7px;font-size:11px;" onclick="deleteProductItem('${escapeHtml(first.id)}')" title="حذف">🗑️</button>` : '')}
+                </div>
+              </div>
+            </div>
+            ${qty > 1 ? `<div id="${domId}" class="hidden" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);display:flex;flex-wrap:wrap;gap:6px;">
+              ${g.items.map(it => `<span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-family:monospace;padding:3px 7px;border-radius:6px;background:var(--card);border:1px solid var(--border);">
+                ${escapeHtml(it.serial)}
+                ${(canSeeCost && it.status === 'available') ? `<button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;padding:0;font-size:11px;" onclick="deleteProductItem('${escapeHtml(it.id)}')" title="حذف هذه القطعة">✕</button>` : ''}
+              </span>`).join('')}
+            </div>` : ''}
+          </div>
+        `;
+      }).join('');
+      return;
+    }
+
     listEl.innerHTML = filtered.map(p => {
       let statusBadge = `<span class="badge badge-ok">🟢 متاح</span>`;
       if (p.status === 'sold_installment') statusBadge = `<span class="badge badge-info">🔵 مباع قسط (${p.soldTo || ''})</span>`;
@@ -12814,8 +13086,9 @@
     if (!catId) return false;
     const found = getProductCategories().find(c => c.id === catId);
     if (found) {
-      if (typeof found.isPartner === 'boolean') return found.isPartner;
-      if (typeof found.isCamera === 'boolean') return found.isCamera;
+      if (found.partnerDisabledByAdmin === true) return false;
+      if (typeof found.isPartner === 'boolean' && found.isPartner) return true;
+      if (typeof found.isCamera === 'boolean' && found.isCamera) return true;
     }
     return catId === 'cameras' || catId === 'electrical_tools' || catId === 'satellite';
   }
@@ -12958,10 +13231,17 @@
       if (sharedItems.length === 0) return;
 
       let goodsProfit = 0;
+      let sharedSaleTotal = 0;
       const catNamesSet = new Set();
+      const itemBreakdown = [];
       sharedItems.forEach(it => {
-        goodsProfit += ((Number(it.price) || 0) - (Number(it.costPrice) || 0));
+        const pr = Number(it.price) || 0;
+        const co = Number(it.costPrice) || 0;
+        const pf = pr - co;
+        sharedSaleTotal += pr;
+        goodsProfit += pf;
         catNamesSet.add(getProductCategoryLabel(resolveItemCategory(it)));
+        itemBreakdown.push({ name: it.name || 'صنف', price: pr, cost: co, profit: pf });
       });
       const partnerHalf = goodsProfit * 0.5;
       const managerHalf = goodsProfit * 0.5;
@@ -12973,9 +13253,11 @@
       entries.push({
         recordId: cs.id || '',
         date: d,
-        title: `${cs.clientName || 'عميل نقدي'} — ${sharedItems.map(x => x.name).join(' + ')}`,
+        title: cs.clientName || 'عميل نقدي',
         categoryLabel: Array.from(catNamesSet).join(' + '),
         type: 'كاش',
+        saleTotal: sharedSaleTotal,
+        itemBreakdown: itemBreakdown,
         goodsProfit: goodsProfit,
         partnerShare: partnerHalf,
         managerShare: managerHalf,
@@ -13028,9 +13310,15 @@
       entries.push({
         recordId: c.id || '',
         date: d,
-        title: `${c.clientName || ''} — ${sharedItems.map(x => x.name).join(' + ')}`,
+        title: c.clientName || 'عميل تقسيط',
         categoryLabel: Array.from(catNamesSet).join(' + '),
         type: 'تقسيط',
+        saleTotal: sharedCashTotal,
+        itemBreakdown: sharedItems.map(it => {
+          const pr = Number(it.price) || 0;
+          const co = Number(it.costPrice) || 0;
+          return { name: it.name || 'صنف', price: pr, cost: co, profit: pr - co };
+        }),
         goodsProfit: goodsProfit,
         partnerShare: partnerHalf,
         managerShare: managerShare,
@@ -13635,18 +13923,25 @@
     const cs = (state.cashSales || []).find(s => s && s.id === saleId);
     if (!cs || !Array.isArray(cs.items) || !cs.items[itemIdx]) return;
     const it = cs.items[itemIdx];
-    it.category = catId || 'cameras';
+    const resolvedCat = resolveItemCategory(it);
+    const targetCatId = resolvedCat && resolvedCat !== 'appliances' ? resolvedCat : (catId || 'cameras');
+    const cats = getProductCategories();
+    const catObj = cats.find(c => c.id === targetCatId);
+    if (catObj) {
+      catObj.isPartner = true;
+      catObj.partnerDisabledByAdmin = false;
+      catObj.updatedAt = new Date().toISOString();
+    }
+    it.category = targetCatId;
     cs.updatedAt = new Date().toISOString();
-    // Also update matching product in stock if found
     const stockMatch = (state.products || []).find(p =>
       (it.stockId && p.id === it.stockId) ||
       (it.serial && p.serial && String(p.serial).toLowerCase() === String(it.serial).toLowerCase())
     );
     if (stockMatch) {
-      stockMatch.category = it.category;
+      stockMatch.category = targetCatId;
       stockMatch.updatedAt = new Date().toISOString();
     }
-    // Remove from excluded list if present
     if (state.settings && Array.isArray(state.settings.partnerExcludedIds)) {
       state.settings.partnerExcludedIds = state.settings.partnerExcludedIds.filter(x => x !== String(saleId));
     }
@@ -13654,7 +13949,7 @@
     syncWithCloud(false, true);
     renderCameraPartnerReport();
     openPartnerCashAuditModal();
-    showToast('✅ تم ضم الصنف لقسم الشراكة وظهوره في حساب الشريك فوراً');
+    showToast('✅ تم تفعيل الشراكة على هذا القسم وظهوره في حساب الشريك فوراً');
   }
 
   function renderCameraPartnerReport() {
@@ -13706,29 +14001,48 @@
 
     const tbody = document.getElementById('camPartnerSalesBody');
     if (data.entries.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px;">لا توجد مبيعات مسجلة في أقسام الشراكة خلال هذه الفترة.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:16px;">لا توجد مبيعات مسجلة في أقسام الشراكة خلال هذه الفترة.</td></tr>`;
     } else {
-      tbody.innerHTML = data.entries.map(e => `
+      tbody.innerHTML = data.entries.map(e => {
+        const itemsDetailHtml = Array.isArray(e.itemBreakdown) && e.itemBreakdown.length > 0
+          ? `<div style="margin-top:4px;display:flex;flex-direction:column;gap:3px;">` +
+            e.itemBreakdown.map(it =>
+              `<div style="font-size:11px;font-weight:600;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:3px 7px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span style="color:var(--text);">• ${escapeHtml(it.name)}</span>
+                <span style="white-space:nowrap;font-weight:700;">
+                  <span style="color:var(--primary);">بيع: ${Math.round(it.price).toLocaleString()}</span>
+                  <span style="color:var(--muted);margin:0 3px;">|</span>
+                  <span style="color:var(--muted);">تكلفة: ${Math.round(it.cost).toLocaleString()}</span>
+                  <span style="color:var(--muted);margin:0 3px;">|</span>
+                  <span style="color:${it.profit >= 0 ? 'var(--accent)' : 'var(--danger)'};">ربح: ${Math.round(it.profit).toLocaleString()}</span>
+                </span>
+              </div>`
+            ).join('') + `</div>`
+          : '';
+        return `
         <tr>
-          <td style="white-space:nowrap;">${formatDateDMY(e.date)}</td>
-          <td style="font-weight:700;">
+          <td style="white-space:nowrap;vertical-align:top;">${formatDateDMY(e.date)}</td>
+          <td style="font-weight:700;vertical-align:top;">
             <div>${escapeHtml(e.title)}</div>
             <div style="font-size:10.5px;color:var(--primary);font-weight:600;">${escapeHtml(e.categoryLabel || '')}</div>
+            ${itemsDetailHtml}
           </td>
-          <td style="text-align:center;">
+          <td style="text-align:center;vertical-align:top;">
             <span class="badge ${e.type === 'كاش' ? 'badge-ok' : 'badge-info'}">${e.type}</span>
           </td>
-          <td style="text-align:center;font-weight:700;">${Math.round(e.goodsProfit).toLocaleString()} ج.م</td>
+          <td style="text-align:center;vertical-align:top;font-weight:800;color:var(--primary);white-space:nowrap;">${Math.round(Number(e.saleTotal) || 0).toLocaleString()} ج.م</td>
+          <td style="text-align:center;vertical-align:top;font-weight:700;white-space:nowrap;">${Math.round(e.goodsProfit).toLocaleString()} ج.م</td>
           <td style="text-align:center;font-weight:800;color:var(--accent);">${Math.round(e.partnerShare).toLocaleString()} ج.م</td>
           <td style="text-align:left;font-weight:800;color:#8b5cf6;">
             ${Math.round(e.managerShare).toLocaleString()} ج.م
             ${e.instInterest > 0 ? `<div style="font-size:10px;color:var(--muted);font-weight:600;">(منها ${Math.round(e.instInterest).toLocaleString()} فائدة قسط)</div>` : ''}
           </td>
-          <td style="text-align:center;" class="admin-only">
+          <td style="text-align:center;vertical-align:top;" class="admin-only">
             ${(state.role === 'admin' && e.recordId) ? `<button type="button" class="btn btn-outline btn-sm" style="padding:3px 7px;font-size:11px;border-color:rgba(239,68,68,0.4);color:var(--danger);" title="إزالة هذه المعاملة من حساب الشريك" onclick="removePartnerLedgerEntry('${escapeHtml(e.recordId)}', '${escapeHtml(String(e.title || '').replace(/'/g, ''))}')">🗑️</button>` : '—'}
           </td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
     }
 
     const payoutsEl = document.getElementById('camPartnerPayoutsList');
