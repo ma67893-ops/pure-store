@@ -7432,6 +7432,11 @@
       list.splice(idx, 1);
       showToast('🗑️ تم إخفاء العميل من قائمة الموظف الخارجي');
     }
+    const selEl = document.getElementById('assignTargetEmpSelect');
+    if (selEl && selEl.value && selEl.value !== 'external') {
+      const targetEmp = findEmployeeById(selEl.value);
+      if (targetEmp) targetEmp.updatedAt = new Date().toISOString();
+    }
     persistLocal(true);
     syncWithCloud(false, true);
     renderAssignList();
@@ -8383,6 +8388,7 @@
     const tr = (state.incomingTransfers || []).find(t => t.id === transferId);
     if (!tr) return;
     tr.status = 'ignored';
+    tr.updatedAt = new Date().toISOString();
     persistLocal(true);
     syncWithCloud(false, true);
     renderIncomingTransfers();
@@ -8996,8 +9002,14 @@
           pullData.incomingTransfers.forEach(t => { if (t && t.id) trMap[t.id] = t; });
           (state.incomingTransfers || []).forEach(t => {
             if (!t || !t.id) return;
-            if (!trMap[t.id] || (t.status && t.status !== 'pending' && trMap[t.id].status === 'pending')) {
+            if (!trMap[t.id]) {
               trMap[t.id] = t;
+            } else {
+              const lTs = t.updatedAt ? new Date(t.updatedAt).getTime() : 0;
+              const rTs = trMap[t.id].updatedAt ? new Date(trMap[t.id].updatedAt).getTime() : 0;
+              if (lTs > rTs || (lTs === rTs && t.status && t.status !== 'pending' && trMap[t.id].status === 'pending')) {
+                trMap[t.id] = t;
+              }
             }
           });
           state.incomingTransfers = Object.values(trMap)
@@ -9083,8 +9095,14 @@
           if (Array.isArray(pullData.settings.chargingMachineLogs)) {
             state.settings.chargingMachineLogs = mergeArrayById(state.settings.chargingMachineLogs, pullData.settings.chargingMachineLogs, { sortDescByDate: true, limit: 800 });
           }
+          const cloudDelMachines = Array.isArray(pullData.settings.deletedChargingMachineIds) ? pullData.settings.deletedChargingMachineIds : [];
+          const combinedDelMachines = Array.from(new Set([...(state.settings.deletedChargingMachineIds || []), ...cloudDelMachines])).slice(-200);
+          state.settings.deletedChargingMachineIds = combinedDelMachines;
           if (Array.isArray(pullData.settings.chargingMachines)) {
-            state.settings.chargingMachines = mergeArrayById(state.settings.chargingMachines, pullData.settings.chargingMachines);
+            state.settings.chargingMachines = mergeArrayById(state.settings.chargingMachines, pullData.settings.chargingMachines, { deletedIds: combinedDelMachines });
+          } else if (combinedDelMachines.length > 0) {
+            const _dmSet = new Set(combinedDelMachines);
+            state.settings.chargingMachines = (state.settings.chargingMachines || []).filter(m => m && !_dmSet.has(m.id));
           }
           if (Array.isArray(pullData.settings.auditLog)) {
             state.settings.auditLog = mergeArrayById(state.settings.auditLog, pullData.settings.auditLog, { sortDescByDate: true, limit: 1000 });
@@ -9198,6 +9216,9 @@
           state.settings.deletedContractIds = combinedDeleted;
           state.settings.deletedProductIds = combinedDeletedProducts;
           state.settings.deletedAdvanceIds = combinedDeletedAdv;
+          state.settings.deletedCashSaleIds = combinedDeletedCash;
+          if (typeof combinedDelEmps !== 'undefined') state.settings.deletedEmployeeIds = combinedDelEmps;
+          if (typeof combinedDelMachines !== 'undefined') state.settings.deletedChargingMachineIds = combinedDelMachines;
           if (typeof combinedPartnerExcl !== 'undefined') state.settings.partnerExcludedIds = combinedPartnerExcl;
           if (typeof combinedDelPP !== 'undefined') state.settings.deletedPartnerPayoutIds = combinedDelPP;
           state.settings.purgedTrashIds = combinedPurgedTrash;
@@ -9241,6 +9262,8 @@
           const canViewClients = isAdmin || hasPerm('viewClients');
           const canMachine = isAdmin || hasPerm('chargingMachine');
           document.querySelectorAll('.perm-clients-tab').forEach(el => el.classList.toggle('hidden', !canViewClients));
+          const canViewCashInv = (typeof canViewCashInvoices === 'function') ? canViewCashInvoices() : isAdmin;
+          document.querySelectorAll('.perm-cash-invoices-btn').forEach(el => el.classList.toggle('hidden', !canViewCashInv));
           document.querySelectorAll('.perm-new-contract').forEach(el => el.classList.toggle('hidden', !canNewTab));
           document.querySelectorAll('.perm-cash-sale').forEach(el => el.classList.toggle('hidden', !canCashSale));
           document.querySelectorAll('.perm-collect-tab').forEach(el => el.classList.toggle('hidden', !canCollect));
@@ -14042,6 +14065,7 @@
     cs.cashConfirmStatus = statusCode;
     cs.managerReceivedAmount = mgrAmt;
     cs.partnerKeptAmount = partnerAmt;
+    cs.updatedAt = new Date().toISOString();
     cs.confirmedDate = todayIso;
     cs.note = (cs.note || '').replace('بانتظار تأكيد استلام المدير', summaryMsg);
 
@@ -16383,6 +16407,7 @@
     if (!emp) return;
     emp.permissions = emp.permissions || {};
     emp.permissions[permKey] = !!checked;
+    emp.updatedAt = new Date().toISOString();
     persistLocal(true);
     syncWithCloud(false, true);
     showToast(`✅ تم تحديث صلاحية الموظف "${emp.name}"`);
@@ -16393,6 +16418,7 @@
     const emp = findEmployeeById(empId);
     if (!emp) return;
     emp.active = emp.active === false ? true : false;
+    emp.updatedAt = new Date().toISOString();
     recordAuditEvent('employee_toggle', `${emp.active ? 'تفعيل' : 'إيقاف'} حساب الموظف: ${emp.name}`, emp.active ? 'موقوف' : 'نشط', emp.active ? 'نشط' : 'موقوف');
     persistLocal(true);
     syncWithCloud(false, true);
@@ -16415,6 +16441,7 @@
     if (newName.trim()) emp.name = newName.trim();
     if (newUsername.trim()) emp.username = newUsername.trim();
     if (newPin.trim()) emp.pin = newPin.trim();
+    emp.updatedAt = new Date().toISOString();
     persistLocal(true);
     syncWithCloud(false, true);
     populateLoginAccountsSelect();
@@ -16859,6 +16886,7 @@
     const m = machines.find(x => x.id === machineId);
     if (!m) return;
     if (!await appConfirm(`هل تريد حذف "${m.name}"؟`)) return;
+    state.settings.deletedChargingMachineIds = Array.from(new Set([...(state.settings.deletedChargingMachineIds || []), machineId])).slice(-200);
     state.settings.chargingMachines = machines.filter(x => x.id !== machineId);
     persistLocal(true);
     syncWithCloud(false, true);
