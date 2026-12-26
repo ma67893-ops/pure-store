@@ -10364,7 +10364,8 @@
       </div>
       <div class="r-hr-solid"></div>
       <div class="r-row"><span>رقم الفاتورة:</span><b>#${escapeHtml(invNo)}</b></div>
-      <div class="r-row"><span>التاريخ:</span><b>${formatDateDMY(cs.date)}${cs.time ? ' • ' + escapeHtml(cs.time) : ''}</b></div>
+      <div class="r-row"><span>تاريخ الفاتورة:</span><b>${formatDateDMY(cs.date)}${cs.time ? ' • ' + escapeHtml(cs.time) : ''}</b></div>
+      <div class="r-row"><span>تاريخ الطباعة:</span><b>${formatDateDMY(getLocalTodayIso())} • ${escapeHtml(new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true }))}</b></div>
       <div class="r-row"><span>العميل:</span><b>${escapeHtml(cs.clientName || 'عميل نقدي')}</b></div>
       ${cs.clientPhone ? `<div class="r-row"><span>الموبايل:</span><b>${escapeHtml(cs.clientPhone)}</b></div>` : ''}
       ${actorLbl ? `<div class="r-row"><span>الكاشير:</span><b>${escapeHtml(actorLbl)}</b></div>` : ''}
@@ -10377,7 +10378,7 @@
       <div class="r-total"><span>الإجمالي المدفوع:</span><span>${(Number(cs.totalAmount) || 0).toLocaleString()} ج.م</span></div>
       <div class="r-row"><span>طريقة الدفع:</span><b>${escapeHtml(methodLabel)}</b></div>
       <div class="r-hr"></div>
-      <div class="r-foot">شكراً لتعاملكم مع Pure Store<br/>تأكد من اختيار طابعة XP-80 عند الطباعة</div>
+      <div class="r-foot">شكراً لتعاملكم مع Pure Store</div>
     `;
     _printThermal80mmHtml(html, `فاتورة كاش #${invNo} - Pure Store`);
   }
@@ -10415,8 +10416,8 @@
       <div class="r-hr-solid"></div>
       <div class="r-row"><span>العميل:</span><b>${escapeHtml(c.clientName || '')}</b></div>
       ${c.clientPhone1 ? `<div class="r-row"><span>الموبايل:</span><b>${escapeHtml(c.clientPhone1)}</b></div>` : ''}
-      <div class="r-row"><span>تاريخ العقد:</span><b>${formatDateDMY(c.contractDate)}</b></div>
-      <div class="r-row"><span>تاريخ الطباعة:</span><b>${formatDateDMY(getLocalTodayIso())}</b></div>
+      <div class="r-row"><span>تاريخ العقد:</span><b>${formatDateDMY(c.contractDate)}${c.time ? ' • ' + escapeHtml(c.time) : (c.createdAt ? ' • ' + escapeHtml(new Date(c.createdAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true })) : '')}</b></div>
+      <div class="r-row"><span>تاريخ الطباعة:</span><b>${formatDateDMY(getLocalTodayIso())} • ${escapeHtml(new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true }))}</b></div>
       <div class="r-hr"></div>
       <table class="r-tbl">
         <thead><tr><th>الأصناف</th><th class="num">السعر</th></tr></thead>
