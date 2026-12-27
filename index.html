@@ -2285,13 +2285,6 @@
       <button id="incomingAlertPill" class="pending-sync-pill hidden" style="background:rgba(139,92,246,0.16);color:#8b5cf6;border-color:rgba(139,92,246,0.45);" onclick="switchTab('incoming', document.querySelector('.nav-item[data-tab=\'incoming\']'))" title="تحويلات إلكترونية واردة بانتظار الاعتماد">
         <svg class="svg-ic svg-ic-sm"><use href="#ic-inbox"></use></svg><span id="incomingAlertPillText">0 تحويل وارد</span>
       </button>
-      <button type="button" id="quickBackupBtn" class="icon-btn admin-only" onclick="downloadFullJsonBackup()" title="تنزيل نسخة احتياطية كاملة (JSON)" style="border-color:rgba(16,185,129,0.5);background:rgba(16,185,129,0.12);color:#34d399;">
-        <span style="font-size:15px;">💾</span><span class="hide-xs">نسخة</span>
-      </button>
-      <button type="button" id="quickRestoreBtn" class="icon-btn admin-only" onclick="document.getElementById('restoreBackupFileInput').click()" title="استعادة نسخة احتياطية من ملف JSON" style="border-color:rgba(56,189,248,0.5);background:rgba(14,165,233,0.12);color:#38bdf8;">
-        <span style="font-size:15px;">📥</span><span class="hide-xs">استعادة</span>
-      </button>
-      <input type="file" id="restoreBackupFileInput" accept=".json,application/json" class="hidden" onchange="handleRestoreBackupFile(this)" />
       <button id="undoActionBtn" class="icon-btn" onclick="undoLastAction()" title="تراجع عن آخر عملية" style="border-color:rgba(245,158,11,0.55);background:rgba(245,158,11,0.14);color:#fbbf24;">
         <svg class="svg-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;"><path d="M9 14L4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"></path></svg><span class="hide-xs">تراجع</span>
       </button>
@@ -3985,6 +3978,31 @@
             <div class="sec-hub-title">⚡ ماكينة الشحن</div>
             <div class="sec-hub-desc">اسم الماكينة وحد تنبيه انخفاض الرصيد</div>
           </button>
+        </div>
+      </div>
+
+      <!-- Admin Only: Backup & Restore -->
+      <div class="card admin-only" id="backupManagementCard" style="border:1.5px solid rgba(16,185,129,0.45);margin-bottom:16px;">
+        <div class="card-title">
+          <span class="title-with-ic">
+            <span class="title-ic-badge" style="background:rgba(16,185,129,0.14);color:#10b981;">💾</span>
+            <span>النسخ الاحتياطي</span>
+          </span>
+          <span class="badge badge-success" style="background:rgba(16,185,129,0.12);color:#10b981;">نسخة يومية تلقائية 11 م</span>
+        </div>
+        <p style="font-size:12.5px;color:var(--muted);margin-top:0;margin-bottom:12px;">
+          يمكنك تنزيل نسخة احتياطية كاملة (JSON) من بيانات النظام على جهازك، أو استعادة نسخة سابقة تم تحميلها من التطبيق أو من البريد الإلكتروني.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button type="button" id="quickBackupBtn" class="btn" onclick="downloadFullJsonBackup()" style="flex:1;min-width:170px;background:rgba(16,185,129,0.14);color:#10b981;border:1.5px solid rgba(16,185,129,0.45);font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;">
+            <span style="font-size:16px;">💾</span>
+            <span>النسخ (تنزيل نسخة احتياطية)</span>
+          </button>
+          <button type="button" id="quickRestoreBtn" class="btn" onclick="document.getElementById('restoreBackupFileInput').click()" style="flex:1;min-width:170px;background:rgba(14,165,233,0.14);color:#0ea5e9;border:1.5px solid rgba(56,189,248,0.45);font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;">
+            <span style="font-size:16px;">📥</span>
+            <span>الاستعادة (استيراد ملف JSON)</span>
+          </button>
+          <input type="file" id="restoreBackupFileInput" accept=".json,application/json" class="hidden" onchange="handleRestoreBackupFile(this)" />
         </div>
       </div>
 
