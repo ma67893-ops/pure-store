@@ -4687,11 +4687,11 @@
   if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
     window.addEventListener('load', () => {
       const hadController = !!navigator.serviceWorker.controller;
-      let _swReloading = false;
+      let _swNotified = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!hadController || _swReloading) return;
-        _swReloading = true;
-        window.location.reload();
+        if (!hadController || _swNotified) return;
+        _swNotified = true;
+        if (typeof showSwUpdateBanner === 'function') showSwUpdateBanner();
       });
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
         .then((reg) => {
@@ -5248,11 +5248,34 @@
         : '');
   }
 
+  function showSwUpdateBanner() {
+    if (document.getElementById('swUpdateBanner')) return;
+    const b = document.createElement('div');
+    b.id = 'swUpdateBanner';
+    b.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99999;background:#0f172a;border:1px solid rgba(56,189,248,0.65);color:#f8fafc;padding:10px 14px;border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,0.45);display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;font-family:inherit;font-size:13px;max-width:94vw;';
+    b.innerHTML = '<span>🔄 يتوفر تحديث جديد للتطبيق</span>' +
+      '<button type="button" class="btn btn-primary btn-sm" style="padding:5px 12px;font-size:12px;" onclick="window.location.reload()">تحديث الآن</button>' +
+      '<button type="button" class="btn btn-outline btn-sm" style="padding:5px 10px;font-size:12px;" onclick="this.closest(\'#swUpdateBanner\').remove()">لاحقاً</button>';
+    document.body.appendChild(b);
+  }
+
+  function _isUserActivelyWorking() {
+    try {
+      if (document.querySelector('.modal-overlay:not(.hidden)')) return true;
+      const ae = document.activeElement;
+      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return true;
+      const journalTab = document.getElementById('tab-journal');
+      if (journalTab && !journalTab.classList.contains('hidden')) return true;
+    } catch (e) {}
+    return false;
+  }
+
   setInterval(() => {
     if (state.role && navigator.onLine && state.settings && state.settings.scriptUrl) {
       touchMyPresence(false);
       updateOnlineUsersBadge();
-      if (!state.isSyncing) syncWithCloud(false, false);
+      // Push-First rule: if there are unsynced local changes, push them first!
+      if (!state.isSyncing) syncWithCloud(false, !!state.pendingSync);
     }
   }, 60000);
 
@@ -9336,7 +9359,7 @@
       }
       const mySess = (state.role && state.settings.activeSessions) ? state.settings.activeSessions[state.role] : null;
       const needPresencePush = Boolean(pullSucceeded && state.role && (!mySess || !mySess.online || (Date.now() - (Number(mySess.pushedAt) || 0) > 90000)));
-      const safeToPush = !emptyWipeBlocked && ((shouldPush && (pullSucceeded || state.contracts.length > 0)) || needPresencePush);
+      const safeToPush = !emptyWipeBlocked && ((shouldPush && (pullSucceeded || state.pendingSync || state.contracts.length > 0)) || needPresencePush);
       if (safeToPush) {
         if (state.role) touchMyPresence(true);
         if (shouldPush) statusEl.textContent = 'جاري رفع الصور والتعديلات...';
@@ -9383,7 +9406,14 @@
       }
       processNewEventNotifications();
       autoRunSilentOverdueWa();
-      if (state.role) renderAll();
+      if (state.role) {
+        if (!manual && !push && typeof _isUserActivelyWorking === 'function' && _isUserActivelyWorking()) {
+          window._deferredSyncRender = true;
+        } else {
+          window._deferredSyncRender = false;
+          renderAll();
+        }
+      }
       updateOnlineUsersBadge();
       statusEl.textContent = (state.role === 'admin')
         ? `تمت المزامنة (${state.contracts.length} عقد) ✓`
