@@ -171,6 +171,32 @@
   }
 
     /* === Cash Invoices & Clients Mode Switch === */
+    .voice-search-btn {
+      min-width: 42px;
+      height: 42px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      border-radius: 10px;
+      border: 1px solid rgba(56,189,248,0.45);
+      background: rgba(14,165,233,0.12);
+      color: #38bdf8;
+      cursor: pointer;
+      transition: all .18s ease;
+    }
+    .voice-search-btn:hover { background: rgba(14,165,233,0.22); }
+    .voice-search-btn.listening {
+      background: rgba(239,68,68,0.25);
+      border-color: #ef4444;
+      color: #fca5a5;
+      box-shadow: 0 0 0 4px rgba(239,68,68,0.22);
+      animation: voicePulse 1s infinite;
+    }
+    @keyframes voicePulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
     .clients-mode-switch {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1300,7 +1326,7 @@
       <h3 id="cmPhotoViewerTitle" style="margin:0;font-size:16px;font-weight:800;">📸 صورة رصيد الماكينة</h3>
       <button type="button" class="icon-btn" onclick="document.getElementById('cmPhotoViewerModal').classList.add('hidden')">✕ إغلاق</button>
     </div>
-    <img id="cmPhotoViewerImg" src="" alt="صورة الرصيد" style="max-width:100%;max-height:70vh;border-radius:12px;border:1px solid var(--border);" />
+    <img id="cmPhotoViewerImg" src="" alt="صورة الرصيد" style="max-width:100%;max-height:70vh;border-radius:12px;border:1px solid var(--border);" / loading="lazy" decoding="async">
   </div>
 </div>
 
@@ -2259,6 +2285,13 @@
       <button id="incomingAlertPill" class="pending-sync-pill hidden" style="background:rgba(139,92,246,0.16);color:#8b5cf6;border-color:rgba(139,92,246,0.45);" onclick="switchTab('incoming', document.querySelector('.nav-item[data-tab=\'incoming\']'))" title="تحويلات إلكترونية واردة بانتظار الاعتماد">
         <svg class="svg-ic svg-ic-sm"><use href="#ic-inbox"></use></svg><span id="incomingAlertPillText">0 تحويل وارد</span>
       </button>
+      <button type="button" id="quickBackupBtn" class="icon-btn admin-only" onclick="downloadFullJsonBackup()" title="تنزيل نسخة احتياطية كاملة (JSON)" style="border-color:rgba(16,185,129,0.5);background:rgba(16,185,129,0.12);color:#34d399;">
+        <span style="font-size:15px;">💾</span><span class="hide-xs">نسخة</span>
+      </button>
+      <button type="button" id="quickRestoreBtn" class="icon-btn admin-only" onclick="document.getElementById('restoreBackupFileInput').click()" title="استعادة نسخة احتياطية من ملف JSON" style="border-color:rgba(56,189,248,0.5);background:rgba(14,165,233,0.12);color:#38bdf8;">
+        <span style="font-size:15px;">📥</span><span class="hide-xs">استعادة</span>
+      </button>
+      <input type="file" id="restoreBackupFileInput" accept=".json,application/json" class="hidden" onchange="handleRestoreBackupFile(this)" />
       <button id="undoActionBtn" class="icon-btn" onclick="undoLastAction()" title="تراجع عن آخر عملية" style="border-color:rgba(245,158,11,0.55);background:rgba(245,158,11,0.14);color:#fbbf24;">
         <svg class="svg-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px;"><path d="M9 14L4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"></path></svg><span class="hide-xs">تراجع</span>
       </button>
@@ -2316,7 +2349,8 @@
       <div id="installmentClientsSection">
       <div class="card">
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
-          <input type="text" id="searchInput" placeholder="🔍 بحث بالاسم، رقم الهاتف، أو الرقم القومي..." oninput="renderContracts()" style="margin-bottom:0;flex:1;min-width:220px;" />
+          <input type="text" id="searchInput" placeholder="🔍 بحث بالاسم، رقم الهاتف، أو الرقم القومي..." oninput="renderContracts()" style="margin-bottom:0;flex:1;min-width:190px;" />
+          <button type="button" class="voice-search-btn" onclick="startVoiceSearch('searchInput', renderContracts, this)" title="بحث صوتي باسم العميل">🎤</button>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
           <div class="tab-pills" style="margin-bottom:0;">
@@ -2354,7 +2388,8 @@
             <button type="button" class="btn btn-primary btn-sm" onclick="switchTab('new')">➕ فاتورة بيع جديدة</button>
           </div>
           <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
-            <input type="text" id="cashInvoiceSearchInput" placeholder="🔍 بحث باسم العميل، الهاتف، رقم الفاتورة، اسم المنتج، السيريال، أو التاريخ..." oninput="renderCashInvoicesTab()" style="margin-bottom:0;flex:1;min-width:220px;" />
+            <input type="text" id="cashInvoiceSearchInput" placeholder="🔍 بحث باسم العميل، الهاتف، رقم الفاتورة، اسم المنتج، السيريال، أو التاريخ..." oninput="renderCashInvoicesTab()" style="margin-bottom:0;flex:1;min-width:180px;" />
+            <button type="button" class="voice-search-btn" onclick="startVoiceSearch('cashInvoiceSearchInput', renderCashInvoicesTab, this)" title="بحث صوتي باسم العميل">🎤</button>
             <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('cashInvoiceSearchInput').value='';renderCashInvoicesTab();" title="مسح البحث">مسح</button>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -2655,7 +2690,7 @@
                   </div>
                   <input type="file" id="inp_cFront_cam" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected('cFront', this)" />
                   <input type="file" id="inp_cFront_gal" accept="image/*" class="hidden" onchange="handlePhotoSelected('cFront', this)" />
-                  <img id="prev_cFront" class="id-capture-preview" alt="معاينة" />
+                  <img id="prev_cFront" class="id-capture-preview" alt="معاينة" / loading="lazy" decoding="async">
                 </div>
 
                 <div class="id-capture-box">
@@ -2668,7 +2703,7 @@
                   </div>
                   <input type="file" id="inp_cBack_cam" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected('cBack', this)" />
                   <input type="file" id="inp_cBack_gal" accept="image/*" class="hidden" onchange="handlePhotoSelected('cBack', this)" />
-                  <img id="prev_cBack" class="id-capture-preview" alt="معاينة" />
+                  <img id="prev_cBack" class="id-capture-preview" alt="معاينة" / loading="lazy" decoding="async">
                 </div>
               </div>
             </div>
@@ -2711,7 +2746,7 @@
                 </div>
                 <input type="file" id="inp_gFront_cam" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected('gFront', this)" />
                 <input type="file" id="inp_gFront_gal" accept="image/*" class="hidden" onchange="handlePhotoSelected('gFront', this)" />
-                <img id="prev_gFront" class="id-capture-preview" alt="معاينة" />
+                <img id="prev_gFront" class="id-capture-preview" alt="معاينة" / loading="lazy" decoding="async">
               </div>
 
               <div class="id-capture-box">
@@ -2724,7 +2759,7 @@
                 </div>
                 <input type="file" id="inp_gBack_cam" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected('gBack', this)" />
                 <input type="file" id="inp_gBack_gal" accept="image/*" class="hidden" onchange="handlePhotoSelected('gBack', this)" />
-                <img id="prev_gBack" class="id-capture-preview" alt="معاينة" />
+                <img id="prev_gBack" class="id-capture-preview" alt="معاينة" / loading="lazy" decoding="async">
               </div>
             </div>
             <div id="extraGuarantorsContainer" style="margin-top:10px;"></div>
@@ -2755,7 +2790,16 @@
             </div>
             <datalist id="dlMobileRam"><option value="4GB"></option><option value="6GB"></option><option value="8GB"></option><option value="12GB"></option><option value="16GB"></option></datalist>
             <datalist id="dlMobileStorage"><option value="64GB"></option><option value="128GB"></option><option value="256GB"></option><option value="512GB"></option><option value="1TB"></option></datalist>
-            <div id="productsContainer"></div>
+            <div id="quickSaleBarcodeBar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;border-radius:10px;background:rgba(14,165,233,0.07);border:1px dashed rgba(56,189,248,0.4);">
+          <input type="text" id="quickSaleScanInput" placeholder="⚡ مسح سريع للباركود / السيريال (Enter للإضافة الفورية)..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); quickScanAddToSale(this.value); }" style="margin-bottom:0;flex:1;min-width:190px;font-family:monospace;font-weight:700;" />
+          <button type="button" class="btn btn-primary btn-sm" onclick="openQrCameraScanner('quickSaleScanInput')" title="مسح بكاميرا الموبايل">📷 كاميرا</button>
+          <button type="button" class="btn btn-success btn-sm" onclick="quickScanAddToSale(document.getElementById('quickSaleScanInput').value)">➕ إضافة</button>
+          <label style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);margin:0;cursor:pointer;">
+            <input type="checkbox" id="continuousSaleScanChk" checked style="width:15px;height:15px;margin:0;" />
+            <span>مسح متتالي</span>
+          </label>
+        </div>
+        <div id="productsContainer"></div>
           </div>
 
           <!-- Installment Calculator Card -->
@@ -3611,7 +3655,7 @@
               <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('inp_cmAddOpen_gal').click()"><svg class="svg-ic svg-ic-sm"><use href="#ic-image"></use></svg><span>المعرض</span></button>
               <input type="file" id="inp_cmAddOpen_cam" accept="image/*" capture="environment" class="hidden" onchange="handleMachinePhotoSelected('addOpen', this)" />
               <input type="file" id="inp_cmAddOpen_gal" accept="image/*" class="hidden" onchange="handleMachinePhotoSelected('addOpen', this)" />
-              <img id="prev_cm_addOpen" alt="معاينة" style="height:40px;border-radius:7px;border:1px solid var(--border);display:none;" />
+              <img id="prev_cm_addOpen" alt="معاينة" style="height:40px;border-radius:7px;border:1px solid var(--border);display:none;" / loading="lazy" decoding="async">
             </div>
             <button type="button" class="btn btn-success btn-sm" style="padding:9px 18px;" onclick="addChargingMachine()">✅ حفظ الماكينة</button>
           </div>
@@ -3646,7 +3690,7 @@
             <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('inp_cmDayOpen_gal').click()"><svg class="svg-ic svg-ic-sm"><use href="#ic-image"></use></svg><span>المعرض</span></button>
             <input type="file" id="inp_cmDayOpen_cam" accept="image/*" capture="environment" class="hidden" onchange="handleMachinePhotoSelected('dayOpen', this)" />
             <input type="file" id="inp_cmDayOpen_gal" accept="image/*" class="hidden" onchange="handleMachinePhotoSelected('dayOpen', this)" />
-            <img id="prev_cm_dayOpen" alt="معاينة" style="height:44px;border-radius:8px;border:1px solid var(--border);display:none;cursor:pointer;" onclick="viewMachinePhoto(this.src, 'معاينة الرصيد الافتتاحي')" />
+            <img id="prev_cm_dayOpen" alt="معاينة" style="height:44px;border-radius:8px;border:1px solid var(--border);display:none;cursor:pointer;" onclick="viewMachinePhoto(this.src, 'معاينة الرصيد الافتتاحي')" / loading="lazy" decoding="async">
           </div>
           <button type="button" class="btn btn-success btn-sm" style="padding:9px 18px;" onclick="submitMachineDayOpening()">✅ اعتماد الرصيد الافتتاحي</button>
         </div>
@@ -3738,7 +3782,7 @@
               <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('inp_cmDayClose_gal').click()"><svg class="svg-ic svg-ic-sm"><use href="#ic-image"></use></svg><span>المعرض</span></button>
               <input type="file" id="inp_cmDayClose_cam" accept="image/*" capture="environment" class="hidden" onchange="handleMachinePhotoSelected('dayClose', this)" />
               <input type="file" id="inp_cmDayClose_gal" accept="image/*" class="hidden" onchange="handleMachinePhotoSelected('dayClose', this)" />
-              <img id="prev_cm_dayClose" alt="معاينة" style="height:40px;border-radius:7px;border:1px solid var(--border);display:none;cursor:pointer;" onclick="viewMachinePhoto(this.src, 'معاينة الرصيد الختامي')" />
+              <img id="prev_cm_dayClose" alt="معاينة" style="height:40px;border-radius:7px;border:1px solid var(--border);display:none;cursor:pointer;" onclick="viewMachinePhoto(this.src, 'معاينة الرصيد الختامي')" / loading="lazy" decoding="async">
             </div>
           </div>
 
@@ -5270,6 +5314,25 @@
     return false;
   }
 
+  if (typeof MutationObserver !== 'undefined') {
+    window.addEventListener('load', () => {
+      document.querySelectorAll('.modal-overlay').forEach(ov => {
+        new MutationObserver(() => {
+          if (ov.classList.contains('hidden')) setTimeout(_flushDeferredSyncRender, 80);
+        }).observe(ov, { attributes: true, attributeFilter: ['class'] });
+      });
+      // Gentle weekly backup reminder for admin (once per session)
+      setTimeout(() => {
+        if (state.role !== 'admin') return;
+        const lastTs = Number(localStorage.getItem('ps_last_backup_ts') || '0');
+        const sevenDays = 7 * 24 * 60 * 60 * 1000;
+        if (!lastTs || (Date.now() - lastTs) > sevenDays) {
+          showToast('💾 تذكير: يُنصح بتنزيل نسخة احتياطية كاملة (JSON) من زر النسخ الاحتياطي أعلى الشاشة');
+        }
+      }, 6500);
+    });
+  }
+
   setInterval(() => {
     if (state.role && navigator.onLine && state.settings && state.settings.scriptUrl) {
       touchMyPresence(false);
@@ -5549,6 +5612,17 @@
     document.querySelectorAll('.emp-cashinv-mobile-nav').forEach(el => {
       el.classList.toggle('hidden', isAdmin || !canViewCashInv);
     });
+    const _switchWrapA = document.querySelector('.clients-mode-switch');
+    const _cashBtnA = document.getElementById('clientsModeCashBtn');
+    const _cashSecA = document.getElementById('cashInvoicesSection');
+    const _instSecA = document.getElementById('installmentClientsSection');
+    if (_cashBtnA) _cashBtnA.classList.toggle('hidden', !canViewCashInv);
+    if (_switchWrapA) _switchWrapA.classList.toggle('hidden', !(canViewClients && canViewCashInv));
+    if (!canViewCashInv) {
+      if (typeof clientsViewMode !== 'undefined') clientsViewMode = 'installment';
+      if (_cashSecA) _cashSecA.classList.add('hidden');
+      if (_instSecA) _instSecA.classList.toggle('hidden', !canViewClients);
+    }
     document.querySelectorAll('.perm-new-contract').forEach(el => {
       el.classList.toggle('hidden', !canNewTab);
     });
@@ -5642,6 +5716,13 @@
     switchTab(tabName, document.querySelector(`.nav-item[data-tab="${tabName}"]`));
   }
 
+  function _flushDeferredSyncRender() {
+    if (!window._deferredSyncRender) return;
+    if (typeof _isUserActivelyWorking === 'function' && _isUserActivelyWorking()) return;
+    window._deferredSyncRender = false;
+    if (typeof renderAll === 'function' && state.role) renderAll();
+  }
+
   function switchTab(tabName, btnEl) {
     activeTabName = tabName;
     localStorage.setItem('ps_active_tab', tabName);
@@ -5655,6 +5736,7 @@
       const matchedBtn = document.querySelector(`.nav-item[data-tab="${tabName}"]`);
       if (matchedBtn) matchedBtn.classList.add('active');
     }
+    setTimeout(_flushDeferredSyncRender, 40);
     if (['products', 'machine', 'partner', 'journal', 'profits', 'assign', 'custody', 'audit', 'stats'].includes(tabName)) {
       const moreBtn = document.getElementById('mobileMoreNavBtn');
       if (moreBtn) moreBtn.classList.add('active');
@@ -6364,6 +6446,8 @@
       return true;
     });
     document.getElementById('countAllSpan').textContent = visibleBase.length;
+    const _miSpan = document.getElementById('modeInstallmentCount');
+    if (_miSpan) _miSpan.textContent = visibleBase.length;
 
     // Update quick KPI pills (Due Today & Overdue Today)
     let dueCount = 0, dueSum = 0, overCount = 0, overSum = 0;
@@ -6702,7 +6786,7 @@
       document.getElementById('modalPhotosGrid').innerHTML = photoSlots.map(slot => `
         <div class="id-preview-box">
           <div>${slot.label}</div>
-          ${slot.src ? `<img src="${slot.src}" alt="${slot.label}" />` : `<div style="padding:18px 0;">لا توجد صورة</div>`}
+          ${slot.src ? `<img src="${slot.src}" alt="${slot.label}" / loading="lazy" decoding="async">` : `<div style="padding:18px 0;">لا توجد صورة</div>`}
         </div>
       `).join('');
     } else {
@@ -9341,6 +9425,13 @@
           const canViewCashInv = (typeof canViewCashInvoices === 'function') ? canViewCashInvoices() : isAdmin;
           document.querySelectorAll('.perm-cash-invoices-btn').forEach(el => el.classList.toggle('hidden', !canViewCashInv));
           document.querySelectorAll('.emp-cashinv-mobile-nav').forEach(el => el.classList.toggle('hidden', isAdmin || !canViewCashInv));
+          const _switchWrapS = document.querySelector('.clients-mode-switch');
+          const _cashBtnS = document.getElementById('clientsModeCashBtn');
+          if (_cashBtnS) _cashBtnS.classList.toggle('hidden', !canViewCashInv);
+          if (_switchWrapS) _switchWrapS.classList.toggle('hidden', !(canViewClients && canViewCashInv));
+          if (!canViewCashInv && typeof setClientsViewMode === 'function' && canViewClients) {
+            setClientsViewMode('installment');
+          }
           document.querySelectorAll('.perm-new-contract').forEach(el => el.classList.toggle('hidden', !canNewTab));
           document.querySelectorAll('.perm-cash-sale').forEach(el => el.classList.toggle('hidden', !canCashSale));
           document.querySelectorAll('.perm-collect-tab').forEach(el => el.classList.toggle('hidden', !canCollect));
@@ -9381,7 +9472,16 @@
               return sCopy;
             })(),
             advances: state.advances,
-            activityLog: state.activityLog || [],
+            activityLog: (() => {
+              const all = Array.isArray(state.activityLog) ? state.activityLog : [];
+              const cutoff = Date.now() - (90 * 24 * 60 * 60 * 1000);
+              const recent = all.filter(a => {
+                if (!a) return false;
+                const ts = a.timestamp ? new Date(a.timestamp).getTime() : (a.date ? new Date(a.date).getTime() : Date.now());
+                return isNaN(ts) || ts >= cutoff;
+              });
+              return (recent.length > 0 ? recent : all).slice(0, 600);
+            })(),
             incomingTransfers: state.incomingTransfers || [],
             products: state.products || [],
             cashSales: state.cashSales || []
@@ -9866,7 +9966,7 @@
               <div style="background:#ffffff;color:#0f172a;font-weight:800;font-size:13px;padding:3px 12px;border-radius:8px;display:inline-block;">كشف حساب عميل</div>
               <div style="font-size:10px;opacity:0.92;margin-top:4px;max-width:130px;line-height:1.35;">امسح الكود وتابع أقساطك من موبايلك في أي وقت</div>
             </div>
-            <img id="statementQrImg" crossorigin="anonymous" src="${qrApiUrl}" alt="QR" style="width:62px;height:62px;border-radius:8px;background:#fff;padding:3px;" />
+            <img id="statementQrImg" crossorigin="anonymous" src="${qrApiUrl}" alt="QR" style="width:62px;height:62px;border-radius:8px;background:#fff;padding:3px;" / loading="lazy" decoding="async">
           </div>
         </div>
 
@@ -12480,7 +12580,7 @@
           </div>
           <input type="file" id="egFrontCam_${gid}" accept="image/*" capture="environment" class="hidden" onchange="handleExtraGuarantorPhoto('${gid}', 'front', this)" />
           <input type="file" id="egFrontGal_${gid}" accept="image/*" class="hidden" onchange="handleExtraGuarantorPhoto('${gid}', 'front', this)" />
-          <img id="egPrevFront_${gid}" class="id-capture-preview" alt="معاينة" />
+          <img id="egPrevFront_${gid}" class="id-capture-preview" alt="معاينة" / loading="lazy" decoding="async">
         </div>
         <div class="id-capture-box">
           <div>
@@ -12492,7 +12592,7 @@
           </div>
           <input type="file" id="egBackCam_${gid}" accept="image/*" capture="environment" class="hidden" onchange="handleExtraGuarantorPhoto('${gid}', 'back', this)" />
           <input type="file" id="egBackGal_${gid}" accept="image/*" class="hidden" onchange="handleExtraGuarantorPhoto('${gid}', 'back', this)" />
-          <img id="egPrevBack_${gid}" class="id-capture-preview" alt="معاينة" />
+          <img id="egPrevBack_${gid}" class="id-capture-preview" alt="معاينة" / loading="lazy" decoding="async">
         </div>
       </div>
     `;
@@ -15588,6 +15688,7 @@
     if (emp && emp.permissions && typeof emp.permissions.viewCashInvoices === 'boolean') {
       return emp.permissions.viewCashInvoices;
     }
+    if (typeof isExternalRole === 'function' && isExternalRole(state.role)) return false;
     return hasPerm('partnerLedger');
   }
 
@@ -15612,7 +15713,7 @@
     const instBtn = document.getElementById('clientsModeInstallmentBtn');
     const cashBtn = document.getElementById('clientsModeCashBtn');
     const switchWrap = document.querySelector('.clients-mode-switch');
-    if (switchWrap) switchWrap.classList.toggle('hidden', !canSeeInstallment);
+    if (switchWrap) switchWrap.classList.toggle('hidden', !(canSeeInstallment && canViewCashInvoices()));
     if (instBtn) instBtn.classList.toggle('hidden', !canSeeInstallment);
     if (instSec) instSec.classList.toggle('hidden', clientsViewMode !== 'installment' || !canSeeInstallment);
     if (cashSec) cashSec.classList.toggle('hidden', clientsViewMode !== 'cash');
@@ -15660,6 +15761,196 @@
     return items.some(_isPartnerCategoryItem);
   }
 
+  let _activeVoiceRec = null;
+  function startVoiceSearch(inputId, callbackFn, btnEl) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      return showToast('⚠️ البحث الصوتي غير مدعوم في هذا المتصفح — استخدم Google Chrome');
+    }
+    if (_activeVoiceRec) {
+      try { _activeVoiceRec.stop(); } catch (e) {}
+      _activeVoiceRec = null;
+      if (btnEl) btnEl.classList.remove('listening');
+      return;
+    }
+    try {
+      const rec = new SR();
+      rec.lang = 'ar-EG';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      _activeVoiceRec = rec;
+      if (btnEl) btnEl.classList.add('listening');
+      showToast('🎤 تكلّم الآن باسم العميل...');
+
+      rec.onresult = (event) => {
+        const transcript = (event.results && event.results[0] && event.results[0][0] && event.results[0][0].transcript) || '';
+        const cleaned = transcript.replace(/[،.؟?!,;:]+$/g, '').trim();
+        const inp = document.getElementById(inputId);
+        if (inp) {
+          inp.value = cleaned;
+          inp.focus();
+        }
+        if (typeof callbackFn === 'function') callbackFn();
+        if (cleaned) showToast(`🔎 جاري البحث عن: ${cleaned}`);
+      };
+      rec.onerror = (ev) => {
+        if (ev && ev.error === 'not-allowed') {
+          showToast('⚠️ يرجى السماح بصلاحية الميكروفون للمتصفح');
+        } else if (ev && ev.error !== 'no-speech' && ev.error !== 'aborted') {
+          showToast('⚠️ تعذر التعرف على الصوت — حاول مرة أخرى');
+        }
+      };
+      rec.onend = () => {
+        _activeVoiceRec = null;
+        document.querySelectorAll('.voice-search-btn.listening').forEach(b => b.classList.remove('listening'));
+      };
+      rec.start();
+    } catch (e) {
+      _activeVoiceRec = null;
+      if (btnEl) btnEl.classList.remove('listening');
+      showToast('⚠️ تعذر تشغيل الميكروفون');
+    }
+  }
+
+  function quickScanAddToSale(rawSerial) {
+    const code = String(rawSerial || '').trim();
+    const inp = document.getElementById('quickSaleScanInput');
+    if (!code) return;
+    const normCode = (typeof normalizeQplText === 'function') ? normalizeQplText(code).replace(/[-_\s\/]/g, '') : code.toLowerCase();
+    const match = (state.products || []).find(p => {
+      if (!p || p.status !== 'available' || !p.serial) return false;
+      const pNorm = (typeof normalizeQplText === 'function') ? normalizeQplText(p.serial).replace(/[-_\s\/]/g, '') : String(p.serial).toLowerCase();
+      return pNorm === normCode || String(p.serial).trim().toLowerCase() === code.toLowerCase();
+    });
+    if (!match) {
+      showToast(`⚠️ لم يتم العثور على قطعة متاحة بالكود: ${code}`);
+      if (inp) { inp.select(); inp.focus(); }
+      return;
+    }
+    const alreadyInSale = Array.from(document.querySelectorAll('#productsContainer .p-serial')).some(el => String(el.value || '').trim().toLowerCase() === String(match.serial).trim().toLowerCase());
+    if (alreadyInSale) {
+      showToast('⚠️ هذه القطعة مضافة بالفعل في الفاتورة');
+      if (inp) { inp.value = ''; inp.focus(); }
+      return;
+    }
+    // Reuse an empty row if present, otherwise add a new row
+    let targetRow = Array.from(document.querySelectorAll('#productsContainer .product-row')).find(r => {
+      const n = r.querySelector('.p-name');
+      return n && !n.value.trim();
+    });
+    if (!targetRow && typeof addProductRow === 'function') {
+      addProductRow();
+      const rows = document.querySelectorAll('#productsContainer .product-row');
+      targetRow = rows[rows.length - 1];
+    }
+    if (targetRow) {
+      const nEl = targetRow.querySelector('.p-name');
+      const pEl = targetRow.querySelector('.p-price');
+      const sEl = targetRow.querySelector('.p-serial');
+      const cEl = targetRow.querySelector('.p-category');
+      if (nEl) nEl.value = match.name || '';
+      if (pEl) pEl.value = Number(match.cashPrice || match.price || 0);
+      if (sEl) sEl.value = match.serial || '';
+      if (cEl && match.category) cEl.value = match.category;
+      targetRow.dataset.stockId = match.id || '';
+      targetRow.dataset.category = match.category || '';
+      if (typeof recalcTotals === 'function') recalcTotals();
+      if (typeof updateUnifiedSalePreview === 'function') updateUnifiedSalePreview();
+      if (typeof calcUnifiedCashTotal === 'function') calcUnifiedCashTotal();
+    }
+    showToast(`✅ تمت إضافة: ${match.name} [${match.serial}]`);
+    if (inp) {
+      inp.value = '';
+      const cont = document.getElementById('continuousSaleScanChk');
+      if (!cont || cont.checked) setTimeout(() => inp.focus(), 30);
+    }
+  }
+
+  function downloadFullJsonBackup() {
+    try {
+      const payload = {
+        app: 'Pure Store',
+        exportedAt: new Date().toISOString(),
+        contracts: state.contracts || [],
+        cashSales: state.cashSales || [],
+        products: state.products || [],
+        advances: state.advances || [],
+        returnLogs: state.returnLogs || [],
+        activityLog: state.activityLog || [],
+        incomingTransfers: state.incomingTransfers || [],
+        settings: state.settings || {}
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const d = (typeof getLocalTodayIso === 'function') ? getLocalTodayIso() : new Date().toISOString().split('T')[0];
+      a.href = url;
+      a.download = `pure-store-backup-${d}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      localStorage.setItem('ps_last_backup_ts', String(Date.now()));
+      showToast('💾 تم تنزيل النسخة الاحتياطية الكاملة بنجاح');
+    } catch (e) {
+      showToast('⚠️ تعذر إنشاء النسخة الاحتياطية');
+    }
+  }
+
+  async function handleRestoreBackupFile(inputEl) {
+    if (state.role !== 'admin') {
+      if (inputEl) inputEl.value = '';
+      return showToast('⛔ استعادة النسخة الاحتياطية متاحة للمدير فقط');
+    }
+    const file = inputEl && inputEl.files && inputEl.files[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      if (!data || typeof data !== 'object' || (!Array.isArray(data.contracts) && !Array.isArray(data.cashSales) && !Array.isArray(data.products))) {
+        return showToast('⚠️ هذا الملف ليس نسخة احتياطية صالحة لـ Pure Store');
+      }
+      const cCnt = Array.isArray(data.contracts) ? data.contracts.length : 0;
+      const csCnt = Array.isArray(data.cashSales) ? data.cashSales.length : 0;
+      const pCnt = Array.isArray(data.products) ? data.products.length : 0;
+      const dtStr = data.dateCairo || (data.exportedAt ? String(data.exportedAt).split('T')[0] : 'غير محدد');
+      const ok = await appConfirm(
+        `هل تريد استعادة هذه النسخة الاحتياطية؟\n` +
+        `📅 تاريخ النسخة: ${dtStr}\n` +
+        `• عقود التقسيط: ${cCnt}\n` +
+        `• فواتير الكاش: ${csCnt}\n` +
+        `• قطع المخزن: ${pCnt}\n\n` +
+        `سيتم حفظ لقطة تراجع قبل الاستعادة ثم رفع البيانات للسحابة.`
+      );
+      if (!ok) return;
+
+      pushUndoSnapshot('قبل استعادة نسخة احتياطية');
+      const currentScriptUrl = (state.settings && state.settings.scriptUrl) || DEFAULT_SCRIPT_URL;
+      if (Array.isArray(data.contracts)) state.contracts = data.contracts;
+      if (Array.isArray(data.cashSales)) state.cashSales = data.cashSales;
+      if (Array.isArray(data.products)) state.products = data.products;
+      if (Array.isArray(data.advances)) state.advances = data.advances;
+      if (Array.isArray(data.activityLog)) state.activityLog = data.activityLog;
+      if (Array.isArray(data.incomingTransfers)) state.incomingTransfers = data.incomingTransfers;
+      if (Array.isArray(data.returnLogs)) state.returnLogs = data.returnLogs;
+      if (data.settings && typeof data.settings === 'object') {
+        state.settings = Object.assign({}, state.settings, data.settings, { scriptUrl: currentScriptUrl });
+      }
+      if (typeof recordAuditEvent === 'function') {
+        recordAuditEvent('backup_restore', `استعادة نسخة احتياطية: ${file.name}`, 'البيانات السابقة', `${cCnt} عقد • ${csCnt} فاتورة • ${pCnt} قطعة`);
+      }
+      persistLocal(true);
+      renderAll();
+      showToast('✅ تم استعادة النسخة الاحتياطية — جاري رفعها للسحابة...');
+      syncWithCloud(true, true);
+    } catch (e) {
+      console.error('Restore backup error:', e);
+      showToast('⚠️ تعذر قراءة ملف النسخة الاحتياطية (تأكد أنه ملف JSON سليم)');
+    } finally {
+      if (inputEl) inputEl.value = '';
+    }
+  }
+
   function renderCashInvoicesTab() {
     const modeInstEl = document.getElementById('modeInstallmentCount');
     const modeCashEl = document.getElementById('modeCashCount');
@@ -15671,7 +15962,16 @@
       if (da !== 0) return da;
       return String(b.id || '').localeCompare(String(a.id || ''));
     });
-    if (modeInstEl) modeInstEl.textContent = (state.contracts || []).length;
+    if (modeInstEl) {
+      const _curEmp = (typeof findEmployeeById === 'function') ? findEmployeeById(state.role) : null;
+      const _assignedIds = (_curEmp && _curEmp.type === 'external')
+        ? (_curEmp.assignedClientIds || [])
+        : ((state.settings && state.settings.assignedClientIds) || []);
+      const _visibleInstCount = (typeof isExternalRole === 'function' && isExternalRole(state.role))
+        ? (state.contracts || []).filter(c => _assignedIds.includes(c.id)).length
+        : (state.contracts || []).length;
+      modeInstEl.textContent = _visibleInstCount;
+    }
     if (modeCashEl) modeCashEl.textContent = allSales.length;
 
     const listEl = document.getElementById('cashInvoicesListContainer');
@@ -18159,8 +18459,8 @@
     const safeH = Math.max(5, Number(pageH) - 0.3);
 
     const imgsHtml = cfg.preset === 'a4_3x8'
-      ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);column-gap:${cfg.colGapMm !== undefined ? cfg.colGapMm : 4}mm;row-gap:${cfg.rowGapMm !== undefined ? cfg.rowGapMm : 4}mm;">${dataUrls.map(u => `<img src="${u}" style="width:100%;height:auto;display:block;border:0.2mm dashed #e2e8f0;"/>`).join('')}</div>`
-      : dataUrls.map((u, idx) => `<img src="${u}" class="${idx === dataUrls.length - 1 ? 'last' : ''}" />`).join('');
+      ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);column-gap:${cfg.colGapMm !== undefined ? cfg.colGapMm : 4}mm;row-gap:${cfg.rowGapMm !== undefined ? cfg.rowGapMm : 4}mm;">${dataUrls.map(u => `<img src="${u}" style="width:100%;height:auto;display:block;border:0.2mm dashed #e2e8f0;"/ loading="lazy" decoding="async">`).join('')}</div>`
+      : dataUrls.map((u, idx) => `<img src="${u}" class="${idx === dataUrls.length - 1 ? 'last' : ''}" / loading="lazy" decoding="async">`).join('');
 
     const pageCss = cfg.preset === 'a4_3x8'
       ? `@page { size: A4 portrait; margin: 6mm; }`
