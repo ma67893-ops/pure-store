@@ -1845,6 +1845,33 @@
 </div>
 
 <!-- Quick Product Lookup Modal (للمدير والموظفين - عرض سري وآمن أمام العميل) -->
+<div id="nidCheckModal" class="modal-overlay hidden" style="z-index:10645;" onclick="if(event.target===this) closeNidCheckModal()">
+  <div class="modal-box" style="max-width:600px;width:94%;padding:18px 18px 16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
+      <div style="font-size:16px;font-weight:900;color:var(--text);">🛡️ فحص الأهلية بالرقم القومي أو البطاقة</div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeNidCheckModal()" style="padding:5px 10px;">✕</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin:0 0 12px;">
+      ابحث بالرقم القومي أو بصورة البطاقة للتأكد هل المشتري أو الضامن مسجّل في عقد تقسيط سارٍ لم ينتهِ بعد.
+    </p>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
+      <input type="text" id="nidCheckInput" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="أدخل الرقم القومي (14 رقم) أو الاسم أو الهاتف..." oninput="runNidEligibilityCheck()" style="margin-bottom:0;flex:1;min-width:170px;font-size:14px;padding:11px 13px;border-radius:11px;" />
+      <button type="button" id="nidCheckClearBtn" class="btn btn-outline btn-sm hidden" onclick="clearNidCheckModal()" title="مسح" style="padding:10px 11px;">✕</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('nidOcrCameraInput').click()" style="flex:1;min-width:140px;padding:9px 12px;">📷 تصوير البطاقة (قراءة تلقائية)</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('nidOcrFileInput').click()" style="flex:1;min-width:140px;padding:9px 12px;">🖼️ رفع صورة البطاقة</button>
+      <input type="file" id="nidOcrCameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleNidPhotoForOcr(this)" />
+      <input type="file" id="nidOcrFileInput" accept="image/*" class="hidden" onchange="handleNidPhotoForOcr(this)" />
+    </div>
+    <div id="nidOcrPreviewWrap" class="hidden" style="margin-bottom:10px;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <img id="nidOcrPreviewImg" src="" alt="صورة البطاقة" loading="lazy" decoding="async" style="max-height:76px;border-radius:8px;border:1px solid var(--border);object-fit:cover;" />
+      <div id="nidOcrStatus" style="font-size:12.5px;color:var(--muted);flex:1;min-width:150px;"></div>
+    </div>
+    <div id="nidCheckResults" style="max-height:52vh;overflow-y:auto;scrollbar-width:thin;padding-left:2px;"></div>
+  </div>
+</div>
+
 <div id="quickProductLookupModal" class="modal-overlay hidden" style="z-index:10640;" onclick="if(event.target===this) closeQuickProductLookupModal()">
   <div class="modal-card" style="max-width:560px;width:95%;border:1px solid rgba(34,197,94,0.45);box-shadow:0 24px 60px rgba(0,0,0,0.45);">
     <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:11px;margin-bottom:14px;gap:8px;">
@@ -2344,6 +2371,7 @@
         <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
           <input type="text" id="searchInput" placeholder="🔍 بحث بالاسم، رقم الهاتف، أو الرقم القومي..." oninput="renderContracts()" style="margin-bottom:0;flex:1;min-width:190px;" />
           <button type="button" class="voice-search-btn" onclick="startVoiceSearch('searchInput', renderContracts, this)" title="بحث صوتي باسم العميل">🎤</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="openNidCheckModal()" title="فحص هل المشتري أو الضامن له عقد سارٍ بالرقم القومي أو صورة البطاقة" style="white-space:nowrap;padding:9px 11px;border-color:rgba(14,165,233,0.45);color:var(--primary);">🛡️ فحص بطاقة</button>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
           <div class="tab-pills" style="margin-bottom:0;">
@@ -2664,7 +2692,11 @@
               <div class="row-2">
                 <div>
                   <label>الرقم القومي (14 رقم)</label>
-                  <input type="text" id="cNid" maxlength="14" inputmode="numeric" placeholder="الرقم القومي" />
+                  <div style="display:flex;gap:6px;align-items:center;">
+                    <input type="text" id="cNid" maxlength="14" inputmode="numeric" placeholder="الرقم القومي" style="margin-bottom:0;flex:1;" oninput="updateInlineNidHint('cNid', 'cNidEligibilityHint')" />
+                    <button type="button" class="btn btn-outline btn-sm" onclick="openNidCheckModal(document.getElementById('cNid').value)" title="فحص الأهلية بالرقم القومي أو صورة البطاقة" style="padding:8px 10px;white-space:nowrap;flex-shrink:0;">🛡️</button>
+                  </div>
+                  <div id="cNidEligibilityHint" class="hidden" style="margin-top:6px;font-size:12px;"></div>
                 </div>
                 <div>
                   <label>العنوان / ملاحظات</label>
@@ -2726,7 +2758,11 @@
               </div>
             </div>
             <label>الرقم القومي للضامن</label>
-            <input type="text" id="gNid" maxlength="14" inputmode="numeric" placeholder="الرقم القومي للضامن (14 رقم)" />
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input type="text" id="gNid" maxlength="14" inputmode="numeric" placeholder="الرقم القومي للضامن (14 رقم)" style="margin-bottom:0;flex:1;" oninput="updateInlineNidHint('gNid', 'gNidEligibilityHint')" />
+              <button type="button" class="btn btn-outline btn-sm" onclick="openNidCheckModal(document.getElementById('gNid').value)" title="فحص الأهلية للضامن" style="padding:8px 10px;white-space:nowrap;flex-shrink:0;">🛡️</button>
+            </div>
+            <div id="gNidEligibilityHint" class="hidden" style="margin-top:6px;font-size:12px;"></div>
 
             <div class="id-capture-grid">
               <div class="id-capture-box">
@@ -6261,6 +6297,16 @@
     const phone1 = document.getElementById('cPhone1').value.trim();
     if (!name || !phone1) return showToast('⚠️ يرجى إدخال اسم العميل ورقم الموبايل');
 
+    const _buyerNidCheck = normalizeNidDigits(document.getElementById('cNid').value);
+    if (_buyerNidCheck.length === 14) {
+      const _activeHits = findContractsByNationalId(_buyerNidCheck).filter(h => h.isActive);
+      if (_activeHits.length > 0) {
+        const _summary = _activeHits.slice(0, 3).map(h => `• ${h.roleLabel} في عقد: ${h.contract.clientName} (متبقي: ${Math.round(h.contract.remainingAmount || 0).toLocaleString()} ج.م)`).join('\n');
+        const _proceed = confirm(`⚠️ تنبيه سياسة التقسيط:\nالعميل صاحب الرقم القومي (${_buyerNidCheck}) لديه (${_activeHits.length}) عقد سارٍ لم ينتهِ بعد:\n${_summary}\n\nهل تريد المتابعة وحفظ العقد على أي حال؟`);
+        if (!_proceed) return;
+      }
+    }
+
     const products = [];
     let totalCost = 0;
     document.querySelectorAll('.product-row').forEach(row => {
@@ -6488,7 +6534,8 @@
     let list = visibleBase.filter(c => {
       if (q) {
         const serialsStr = (c.products || []).map(p => p.serial || '').join(' ');
-        const hay = `${c.clientName} ${c.clientPhone1} ${c.clientPhone2} ${c.clientNationalId} ${serialsStr}`.toLowerCase();
+        const extraGStr = (Array.isArray(c.extraGuarantors) ? c.extraGuarantors : []).map(g => `${g.name || ''} ${g.phone1 || ''} ${g.phone2 || ''} ${g.nationalId || ''}`).join(' ');
+        const hay = `${c.clientName} ${c.clientPhone1} ${c.clientPhone2} ${c.clientNationalId} ${c.guarantorName || ''} ${c.guarantorPhone1 || ''} ${c.guarantorPhone2 || ''} ${c.guarantorNationalId || ''} ${extraGStr} ${serialsStr}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       if (contractFilter === 'overdue') return isContractOverdue(c);
@@ -19495,6 +19542,311 @@
 
     syncWithCloud(false, state.pendingSync);
   })();
+
+  // ====== National ID & Guarantor Eligibility Check (Text + OCR Photo) ======
+  function normalizeNidDigits(val) {
+    return (typeof toAsciiDigits === 'function' ? toAsciiDigits(String(val || '')) : String(val || '')).replace(/\D/g, '');
+  }
+
+  function findContractsByNationalId(rawQuery) {
+    const qRaw = String(rawQuery || '').trim();
+    if (!qRaw) return [];
+    const qDigits = normalizeNidDigits(qRaw);
+    const qLower = qRaw.toLowerCase();
+    const isNumericQuery = qDigits.length >= 4 && qDigits.length >= qRaw.replace(/\s+/g, '').length - 1;
+    const hits = [];
+
+    (state.contracts || []).forEach(c => {
+      if (!c) return;
+      const isActive = c.status !== 'returned' && Number(c.remainingAmount || 0) > 0;
+      const roles = [];
+
+      const checkPerson = (roleLabel, pName, pPhone1, pPhone2, pNid) => {
+        const nidClean = normalizeNidDigits(pNid);
+        const ph1 = normalizeNidDigits(pPhone1);
+        const ph2 = normalizeNidDigits(pPhone2);
+        const nameLower = String(pName || '').toLowerCase();
+        let matched = false;
+        if (isNumericQuery) {
+          if (nidClean && nidClean.includes(qDigits)) matched = true;
+          else if (qDigits.length <= 11 && ((ph1 && ph1.includes(qDigits)) || (ph2 && ph2.includes(qDigits)))) matched = true;
+        } else {
+          if (qLower.length >= 2 && (nameLower.includes(qLower) || (nidClean && nidClean.includes(qDigits) && qDigits.length >= 4))) matched = true;
+        }
+        if (matched) roles.push({ roleLabel, personName: pName || '' });
+      };
+
+      checkPerson('مشتري', c.clientName, c.clientPhone1, c.clientPhone2, c.clientNationalId);
+      checkPerson('ضامن', c.guarantorName, c.guarantorPhone1, c.guarantorPhone2, c.guarantorNationalId);
+      if (Array.isArray(c.extraGuarantors)) {
+        c.extraGuarantors.forEach((g, idx) => {
+          if (!g) return;
+          checkPerson(`ضامن إضافي #${idx + 2}`, g.name, g.phone1, g.phone2, g.nationalId);
+        });
+      }
+
+      roles.forEach(r => {
+        hits.push({
+          contract: c,
+          roleLabel: r.roleLabel,
+          personName: r.personName,
+          isActive
+        });
+      });
+    });
+
+    hits.sort((a, b) => {
+      if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
+      const ta = (a.contract.contractDate || a.contract.date) ? new Date(a.contract.contractDate || a.contract.date).getTime() : 0;
+      const tb = (b.contract.contractDate || b.contract.date) ? new Date(b.contract.contractDate || b.contract.date).getTime() : 0;
+      return tb - ta;
+    });
+    return hits;
+  }
+
+  function updateInlineNidHint(inputId, hintId) {
+    const inp = document.getElementById(inputId);
+    const hint = document.getElementById(hintId);
+    if (!inp || !hint) return;
+    const digits = normalizeNidDigits(inp.value);
+    if (digits.length < 14) {
+      hint.classList.add('hidden');
+      hint.innerHTML = '';
+      return;
+    }
+    const hits = findContractsByNationalId(digits);
+    const active = hits.filter(h => h.isActive);
+    hint.classList.remove('hidden');
+    if (active.length > 0) {
+      const first = active[0];
+      hint.innerHTML = `<div style="background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.45);color:#f87171;padding:7px 10px;border-radius:9px;font-weight:700;">
+        ⛔ مسجّل كـ <b>${first.roleLabel}</b> في ${active.length} عقد سارٍ لم ينتهِ (المتبقي: ${Math.round(first.contract.remainingAmount || 0).toLocaleString()} ج.م — ${first.contract.clientName || ''}).
+        <a href="#" onclick="event.preventDefault();openNidCheckModal('${digits}')" style="color:#fca5a5;text-decoration:underline;margin-right:6px;">التفاصيل</a>
+      </div>`;
+    } else if (hits.length > 0) {
+      hint.innerHTML = `<div style="background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.4);color:#34d399;padding:6px 10px;border-radius:9px;font-weight:700;">
+        ✅ مؤهّل — لديه ${hits.length} عقد سابق منتهٍ/مرتجع ولا توجد عقود سارية.
+      </div>`;
+    } else {
+      hint.innerHTML = `<div style="background:rgba(16,185,129,0.10);border:1px solid rgba(16,185,129,0.35);color:#34d399;padding:6px 10px;border-radius:9px;font-weight:700;">
+        ✅ سجل نظيف — غير مسجّل كمشتري أو ضامن في أي عقد.
+      </div>`;
+    }
+  }
+
+  function openNidCheckModal(prefillVal) {
+    const modal = document.getElementById('nidCheckModal');
+    const inp = document.getElementById('nidCheckInput');
+    if (!modal || !inp) return;
+    modal.classList.remove('hidden');
+    if (prefillVal !== undefined && prefillVal !== null) {
+      inp.value = String(prefillVal).trim();
+    }
+    runNidEligibilityCheck();
+    setTimeout(() => { try { inp.focus(); } catch (e) {} }, 60);
+  }
+
+  function closeNidCheckModal() {
+    const modal = document.getElementById('nidCheckModal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function clearNidCheckModal() {
+    const inp = document.getElementById('nidCheckInput');
+    const prevWrap = document.getElementById('nidOcrPreviewWrap');
+    const prevImg = document.getElementById('nidOcrPreviewImg');
+    const status = document.getElementById('nidOcrStatus');
+    if (inp) inp.value = '';
+    if (prevWrap) prevWrap.classList.add('hidden');
+    if (prevImg) prevImg.src = '';
+    if (status) status.textContent = '';
+    runNidEligibilityCheck();
+  }
+
+  function runNidEligibilityCheck() {
+    const inp = document.getElementById('nidCheckInput');
+    const resEl = document.getElementById('nidCheckResults');
+    const clrBtn = document.getElementById('nidCheckClearBtn');
+    if (!inp || !resEl) return;
+    const raw = inp.value.trim();
+    if (clrBtn) clrBtn.classList.toggle('hidden', !raw);
+    if (!raw) {
+      resEl.innerHTML = `<div style="text-align:center;color:var(--muted);padding:22px 12px;font-size:13px;">اكتب الرقم القومي (أو الاسم / رقم الهاتف) أو ارفع صورة البطاقة للتحقق فوراً.</div>`;
+      return;
+    }
+
+    const hits = findContractsByNationalId(raw);
+    const activeHits = hits.filter(h => h.isActive);
+
+    let html = '';
+    if (activeHits.length > 0) {
+      html += `<div style="background:rgba(239,68,68,0.13);border:1.5px solid rgba(239,68,68,0.5);border-radius:11px;padding:11px 13px;margin-bottom:12px;">
+        <div style="font-weight:900;color:#ef4444;font-size:14px;">⛔ غير مؤهل للشراء بالتقسيط حالياً</div>
+        <div style="font-size:12.5px;color:var(--text);margin-top:3px;">يوجد <b>${activeHits.length}</b> عقد سارٍ لم ينتهِ بعد مرتبط بهذا الشخص (كمشتري أو ضامن).</div>
+      </div>`;
+    } else if (hits.length > 0) {
+      html += `<div style="background:rgba(16,185,129,0.12);border:1.5px solid rgba(16,185,129,0.45);border-radius:11px;padding:11px 13px;margin-bottom:12px;">
+        <div style="font-weight:900;color:#10b981;font-size:14px;">✅ مؤهل للشراء بالتقسيط</div>
+        <div style="font-size:12.5px;color:var(--text);margin-top:3px;">جميع العقود السابقة (${hits.length}) مكتملة أو مرتجعة ولا يوجد التزام سارٍ.</div>
+      </div>`;
+    } else {
+      html += `<div style="background:rgba(16,185,129,0.10);border:1.5px solid rgba(16,185,129,0.4);border-radius:11px;padding:14px;text-align:center;">
+        <div style="font-weight:900;color:#10b981;font-size:14px;">✅ سجل نظيف</div>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:4px;">لا توجد أي عقود مسجلة لهذا الرقم/البيان كمشتري أو ضامن.</div>
+      </div>`;
+      resEl.innerHTML = html;
+      return;
+    }
+
+    html += hits.map(h => {
+      const c = h.contract;
+      const isRet = c.status === 'returned';
+      const isDone = !isRet && Number(c.remainingAmount || 0) <= 0;
+      const overdue = !isRet && !isDone && (typeof isContractOverdue === 'function' ? isContractOverdue(c) : false);
+      const statusBadge = isRet
+        ? '<span class="badge badge-late">↩️ مرتجع</span>'
+        : (isDone
+          ? '<span class="badge badge-ok">✅ مكتمل</span>'
+          : (overdue ? '<span class="badge badge-late">⚠️ سارٍ (متأخر)</span>' : '<span class="badge badge-info">⏳ سارٍ (منتظم)</span>'));
+      const prods = (c.products || []).map(p => p.name + (p.serial ? ` [${p.serial}]` : '')).filter(Boolean).join(' + ') || '—';
+      const roleColor = h.roleLabel === 'مشتري' ? '#38bdf8' : '#fbbf24';
+      const roleBg = h.roleLabel === 'مشتري' ? 'rgba(56,189,248,0.15)' : 'rgba(245,158,11,0.16)';
+      const rawStart = c.contractDate || c.date || '';
+      const dateStr = rawStart ? (typeof formatDateDMY === 'function' ? formatDateDMY(rawStart) : rawStart) : '—';
+      const lastSched = Array.isArray(c.schedule) && c.schedule.length > 0 ? c.schedule[c.schedule.length - 1] : null;
+      const rawEnd = lastSched ? (lastSched.dueDate || lastSched.date || '') : '';
+      const endDateStr = rawEnd ? (typeof formatDateDMY === 'function' ? formatDateDMY(rawEnd) : rawEnd) : '';
+      const monthsNum = Number(c.installmentMonths || 0);
+      const countNum = Number(c.installmentsCount || (Array.isArray(c.schedule) ? c.schedule.length : 0));
+      const instAmt = Math.round(Number(c.installmentAmount || 0));
+      const planLabel = (monthsNum > 0 ? `${monthsNum} شهر` : '') + (monthsNum > 0 && countNum > 0 ? ' • ' : '') + (countNum > 0 ? `${countNum} قسط` : '') || '—';
+      const contractTypeLabel = `عقد تقسيط` + (Number(c.interestRatePct || 0) > 0 ? ` (فائدة ${c.interestRatePct}%)` : '');
+      const openBtn = (state.role === 'admin' || hasPerm('viewClients'))
+        ? `<button type="button" class="btn btn-outline btn-sm" onclick="closeNidCheckModal();switchTab('contracts');const si=document.getElementById('searchInput');if(si){si.value='${String(c.clientName || '').replace(/'/g, '')}';renderContracts();}" style="padding:5px 10px;font-size:11.5px;">📄 عرض في العقود</button>`
+        : '';
+
+      return `<div style="background:var(--card);border:1.5px solid ${h.isActive ? 'rgba(239,68,68,0.45)' : 'var(--border)'};border-radius:12px;padding:11px 13px;margin-bottom:9px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <span style="background:${roleBg};color:${roleColor};font-weight:800;font-size:11.5px;padding:3px 9px;border-radius:999px;">${h.roleLabel}</span>
+            ${statusBadge}
+          </div>
+          ${openBtn}
+        </div>
+        <div style="font-weight:800;font-size:14px;color:var(--text);">المشتري: ${c.clientName || '—'} ${c.clientPhone1 ? '• <span dir="ltr">' + c.clientPhone1 + '</span>' : ''}</div>
+        ${c.guarantorName ? `<div style="font-size:12px;color:var(--muted);margin-top:2px;">الضامن: ${c.guarantorName}${c.guarantorPhone1 ? ' • ' + c.guarantorPhone1 : ''}</div>` : ''}
+        <div style="font-size:12px;color:var(--primary);margin-top:4px;font-weight:700;">📦 المنتجات: ${prods}</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;background:var(--bg);padding:8px 10px;border-radius:9px;margin-top:7px;font-size:11.5px;">
+          <div><span style="color:var(--muted);">نوع العقد:</span> <b>${contractTypeLabel}</b></div>
+          <div><span style="color:var(--muted);">المدة المتفق عليها:</span> <b>${planLabel}</b></div>
+          <div><span style="color:var(--muted);">تاريخ البداية:</span> <b>${dateStr}</b></div>
+          ${endDateStr ? `<div><span style="color:var(--muted);">تاريخ الانتهاء:</span> <b>${endDateStr}</b></div>` : ''}
+          <div><span style="color:var(--muted);">الإجمالي:</span> <b>${Math.round(c.totalAmount || 0).toLocaleString()} ج.م</b></div>
+          <div><span style="color:var(--muted);">المقدم / القسط:</span> <b>${Math.round(c.downPayment || 0).toLocaleString()} / ${instAmt.toLocaleString()} ج.م</b></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:6px;font-size:12.5px;">
+          <span style="font-weight:800;color:${h.isActive ? '#ef4444' : '#10b981'};">المتبقي: ${Math.round(c.remainingAmount || 0).toLocaleString()} ج.م</span>
+        </div>
+      </div>`;
+    }).join('');
+
+    resEl.innerHTML = html;
+  }
+
+  let _tesseractLoadPromise = null;
+  function loadTesseractLazily() {
+    if (window.Tesseract) return Promise.resolve(window.Tesseract);
+    if (_tesseractLoadPromise) return _tesseractLoadPromise;
+    _tesseractLoadPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+      s.async = true;
+      s.onload = () => resolve(window.Tesseract);
+      s.onerror = () => { _tesseractLoadPromise = null; reject(new Error('تعذر تحميل محرك قراءة البطاقة (تحقق من الإنترنت)')); };
+      document.head.appendChild(s);
+    });
+    return _tesseractLoadPromise;
+  }
+
+  function preprocessIdImageForOcr(dataUrl) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 1400;
+        const scale = img.width > maxW ? (maxW / img.width) : 1;
+        const w = Math.round(img.width * scale);
+        const h = Math.round(img.height * scale);
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        try {
+          const imgData = ctx.getImageData(0, 0, w, h);
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            const boosted = Math.max(0, Math.min(255, (gray - 128) * 1.45 + 128));
+            d[i] = d[i + 1] = d[i + 2] = boosted;
+          }
+          ctx.putImageData(imgData, 0, 0);
+        } catch (e) {}
+        resolve(canvas.toDataURL('image/png'));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  }
+
+  async function handleNidPhotoForOcr(inputEl) {
+    const file = inputEl && inputEl.files && inputEl.files[0];
+    if (!file) return;
+    const prevWrap = document.getElementById('nidOcrPreviewWrap');
+    const prevImg = document.getElementById('nidOcrPreviewImg');
+    const status = document.getElementById('nidOcrStatus');
+    const inp = document.getElementById('nidCheckInput');
+
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      const dataUrl = ev.target.result;
+      if (prevWrap) prevWrap.classList.remove('hidden');
+      if (prevImg) prevImg.src = dataUrl;
+      if (status) status.innerHTML = '⏳ جاري قراءة الرقم القومي من صورة البطاقة...';
+
+      try {
+        const processedUrl = await preprocessIdImageForOcr(dataUrl);
+        const Tesseract = await loadTesseractLazily();
+        const resAra = await Tesseract.recognize(processedUrl, 'ara', {
+          tessedit_char_whitelist: '٠١٢٣٤٥٦٧٨٩0123456789'
+        });
+        let rawText = (resAra && resAra.data && resAra.data.text) ? resAra.data.text : '';
+        let digitsOnly = normalizeNidDigits(rawText);
+        let exactMatch = digitsOnly.match(/[23]\d{13}/) || digitsOnly.match(/\d{14}/);
+        if (!exactMatch) {
+          const resEng = await Tesseract.recognize(processedUrl, 'eng', {
+            tessedit_char_whitelist: '0123456789'
+          });
+          rawText = (resEng && resEng.data && resEng.data.text) ? resEng.data.text : '';
+          digitsOnly = normalizeNidDigits(rawText);
+          exactMatch = digitsOnly.match(/[23]\d{13}/) || digitsOnly.match(/\d{14}/);
+        }
+
+        if (exactMatch && exactMatch[0]) {
+          const detected = exactMatch[0];
+          if (inp) inp.value = detected;
+          if (status) status.innerHTML = `✅ تم استخراج الرقم القومي: <b dir="ltr">${detected}</b> — جاري التحقق...`;
+          runNidEligibilityCheck();
+        } else {
+          if (status) status.innerHTML = '⚠️ لم يتضح الرقم القومي كاملاً (14 رقم). يمكنك كتابته يدوياً في الخانة بالأعلى أثناء النظر للصورة.';
+        }
+      } catch (err) {
+        if (status) status.innerHTML = '⚠️ تعذر تشغيل القراءة التلقائية (تأكد من الاتصال بالإنترنت). يمكنك كتابة الرقم القومي يدوياً من الصورة الظاهرة.';
+      }
+      inputEl.value = '';
+    };
+    reader.readAsDataURL(file);
+  }
+
 </script>
 <!-- Admin Full Contract Edit Modal -->
 <div id="adminEditContractModal" class="modal-overlay hidden" style="z-index:200;" onclick="if(event.target===this) closeAdminEditContractModal()">
