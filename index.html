@@ -2003,9 +2003,14 @@
       </div>
     </div>
 
-    <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 6px;">
       <b style="font-size:13px;">📦 أصناف الفاتورة</b>
-      <button type="button" class="btn btn-outline btn-sm" onclick="addEditCashSaleItemRow()">➕ إضافة صنف</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="addEditCashSaleItemRow()">➕ إضافة صنف يدوي</button>
+    </div>
+    <div style="margin-bottom:8px;">
+      <select id="ecsStockPicker" onchange="addEditCashSaleItemFromStock(this.value);this.value='';" style="margin-bottom:0;font-size:12.5px;">
+        <option value="">📦 + إضافة منتج متاح من المخزن للفاتورة...</option>
+      </select>
     </div>
     <div style="font-size:11px;color:var(--muted);display:grid;grid-template-columns:1.6fr 0.9fr 0.8fr 0.7fr auto;gap:6px;padding-bottom:4px;border-bottom:1px solid var(--border);" class="desktop-only-row">
       <span>اسم المنتج</span>
@@ -2345,7 +2350,7 @@
       <div id="cashInvoicesSection" class="hidden">
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-            <div style="font-size:15px;font-weight:800;color:var(--text);">🧾 عملاء وفواتير البيع كاش</div>
+            <div style="font-size:15px;font-weight:800;color:var(--text);">🧾 عملاء وفواتير البيع كاش <span id="csPartnerScopeBadge" class="badge badge-info hidden" style="font-size:10.5px;margin-right:6px;">أقسام الشراكة فقط</span></div>
             <button type="button" class="btn btn-primary btn-sm" onclick="switchTab('new')">➕ فاتورة بيع جديدة</button>
           </div>
           <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
@@ -2859,7 +2864,7 @@
 
       <div style="margin-top:16px;">
       <!-- Partner Pending / Consignment Sale ("بيع تحت المراجعة") -->
-      <div class="card" id="partnerPendingCard" style="border-top:3px solid var(--warning);margin-bottom:16px;">
+      <div class="card hidden" id="partnerPendingCard" style="border-top:3px solid var(--warning);margin-bottom:16px;">
         <div class="card-title">
           <span class="title-with-ic">
             <span class="title-ic-badge amber"><svg class="svg-ic"><use href="#ic-package"></use></svg></span>
@@ -7508,6 +7513,7 @@
 
     state.advances.unshift({
       id: 'ADV_' + Date.now(),
+      updatedAt: new Date().toISOString(),
       employee: emp,
       amount: amount,
       date: date,
@@ -8426,6 +8432,7 @@
     state.incomingTransfers = state.incomingTransfers || [];
     state.incomingTransfers.unshift({
       id: 'TRF_' + now.getTime(),
+      updatedAt: new Date().toISOString(),
       status: 'pending',
       amount: amount,
       method: method,
@@ -8540,7 +8547,44 @@
       });
     });
 
+    if (typeof _enrichJournalReturnEntries === 'function') _enrichJournalReturnEntries(map);
     return Object.values(map).sort((a, b) => String(b.timestamp || b.date).localeCompare(String(a.timestamp || a.date)));
+  }
+
+  function _enrichJournalReturnEntries(map) {
+    (state.returnLogs || []).forEach(r => {
+      if (!r || !r.id) return;
+      const prodTxt = r.productName ? `${r.productName}${r.serial ? ' [' + r.serial + ']' : ''}` : '';
+      const summary = r.summaryText || (prodTxt ? `إرجاع "${prodTxt}" إلى المخزن` : 'مرتجع إلى المخزن');
+      const rDate = String(r.date || '').split('T')[0];
+      const existing = Object.values(map).find(a =>
+        a && (a.type === 'return' || a.type === 'return_exchange') && (
+          (r.serial && String(a.details || '').includes(r.serial)) ||
+          (r.createdAt && a.timestamp && Math.abs(new Date(a.timestamp).getTime() - new Date(r.createdAt).getTime()) < 20000)
+        )
+      );
+      if (existing) {
+        if (prodTxt && !String(existing.details || '').includes(r.productName)) {
+          existing.details = `📦 المنتج المرتجع: ${prodTxt}` + (existing.details ? ` • ${existing.details}` : '');
+        }
+      } else if (rDate) {
+        const sid = 'SYNTH_RET_' + r.id;
+        map[sid] = {
+          id: sid,
+          type: r.actionType === 'exchange' ? 'return_exchange' : 'return',
+          actor: r.actor || 'admin',
+          actorLabel: r.actorLabel || getActorArabicLabel(r.actor || 'admin'),
+          title: `${r.actionType === 'exchange' ? 'استبدال' : 'مرتجع إلى المخزن'}${r.productName ? ': ' + r.productName : ''}`,
+          details: summary + (r.reason ? ` • السبب: ${r.reason}` : ''),
+          amount: Number(r.refundAmount || r.amount) || 0,
+          signedAmount: r.signedAmount !== undefined ? r.signedAmount : -(Number(r.refundAmount) || 0),
+          clientName: r.clientName || 'عميل نقدي',
+          date: rDate,
+          time: r.time || '-',
+          timestamp: r.createdAt || rDate
+        };
+      }
+    });
   }
 
   function getFilteredJournalEntries() {
@@ -12352,7 +12396,7 @@
     pushUndoSnapshot(`إضافة فئة: ${name}`);
     const cats = getProductCategories();
     const newId = 'cat_' + Date.now();
-    cats.push({ id: newId, name: name, icon: icon, isCamera: isPartner, isPartner: isPartner });
+    cats.push({ id: newId, name: name, icon: icon, isCamera: isPartner, isPartner: isPartner, updatedAt: new Date().toISOString() });
     document.getElementById('newCatNameInput').value = '';
     document.getElementById('newCatIsCameraCheck').checked = false;
 
@@ -15569,10 +15613,30 @@
     return String(s || '').toLowerCase().trim();
   }
 
+  function _isPartnerCategoryItem(it) {
+    if (!it) return false;
+    const cat = (typeof resolveItemCategory === 'function') ? resolveItemCategory(it) : (it.category || '');
+    return (typeof isCategoryPartner === 'function') ? !!isCategoryPartner(cat) : false;
+  }
+
+  function _isPartnerVisibleCashSale(cs) {
+    if (!cs) return false;
+    if (state.role === 'admin') return true;
+    const isPartnerRole = hasPerm('partnerLedger');
+    if (!isPartnerRole) return true;
+    // Partner sees invoices they issued OR invoices containing at least one partnership-category item
+    if (String(cs.soldBy || '') === String(state.role || '')) return true;
+    const items = Array.isArray(cs.items) ? cs.items : [];
+    return items.some(_isPartnerCategoryItem);
+  }
+
   function renderCashInvoicesTab() {
     const modeInstEl = document.getElementById('modeInstallmentCount');
     const modeCashEl = document.getElementById('modeCashCount');
-    const allSales = (state.cashSales || []).slice().sort((a, b) => {
+    const isRestrictedPartner = (state.role !== 'admin' && hasPerm('partnerLedger'));
+    const scopeBadgeEl = document.getElementById('csPartnerScopeBadge');
+    if (scopeBadgeEl) scopeBadgeEl.classList.toggle('hidden', !isRestrictedPartner);
+    const allSales = (state.cashSales || []).filter(_isPartnerVisibleCashSale).sort((a, b) => {
       const da = String(b.date || '').localeCompare(String(a.date || ''));
       if (da !== 0) return da;
       return String(b.id || '').localeCompare(String(a.id || ''));
@@ -15610,14 +15674,23 @@
         if (!isNamed && !hasPhone) return false;
       }
       if (qTokens.length === 0) return true;
-      const itemsText = (cs.items || []).map(it => `${it.name || ''} ${it.serial || ''}`).join(' ');
+      const searchItems = (isRestrictedPartner && String(cs.soldBy || '') !== String(state.role || '')) ? (cs.items || []).filter(_isPartnerCategoryItem) : (cs.items || []);
+      const itemsText = searchItems.map(it => `${it.name || ''} ${it.serial || ''}`).join(' ');
       const invNo = String(cs.id || '').replace(/^CASH_/, '').slice(-6);
       const hay = _csNorm(`${cs.clientName || ''} ${cs.clientPhone || ''} ${cs.id || ''} ${invNo} ${cs.date || ''} ${formatDateDMY(cs.date)} ${cs.note || ''} ${itemsText}`);
       return qTokens.every(tok => hay.includes(tok));
     });
 
     const kpiActive = filtered.filter(cs => cs.status !== 'returned');
-    const totalSalesSum = kpiActive.reduce((s, cs) => s + (Number(cs.totalAmount) || 0), 0);
+    const totalSalesSum = kpiActive.reduce((s, cs) => {
+      if (isRestrictedPartner && String(cs.soldBy || '') !== String(state.role || '')) {
+        const pItems = (cs.items || []).filter(_isPartnerCategoryItem);
+        if (pItems.length !== (cs.items || []).length) {
+          return s + pItems.reduce((ps, it) => ps + (Number(it.price) || 0), 0);
+        }
+      }
+      return s + (Number(cs.totalAmount) || 0);
+    }, 0);
     const totalProfitSum = kpiActive.reduce((s, cs) => s + (Number(cs.profit) || 0), 0);
     const kpiSalesEl = document.getElementById('csKpiTotalSales');
     const kpiProfitEl = document.getElementById('csKpiTotalProfit');
@@ -15651,7 +15724,14 @@
         ? `<a href="tel:${escapeHtml(phone)}" style="color:var(--primary);text-decoration:none;">📞 ${escapeHtml(phone)}</a>
            <a href="https://wa.me/${escapeHtml(waPhone)}" target="_blank" style="color:#4ade80;text-decoration:none;" title="واتساب">💬</a>`
         : '';
-      const itemsHtml = (cs.items || []).map(it => {
+      const isOwnSale = String(cs.soldBy || '') === String(state.role || '');
+      const visibleItems = (isRestrictedPartner && !isOwnSale)
+        ? (cs.items || []).filter(_isPartnerCategoryItem)
+        : (cs.items || []);
+      const displayedTotal = (isRestrictedPartner && !isOwnSale && visibleItems.length !== (cs.items || []).length)
+        ? visibleItems.reduce((s, it) => s + (Number(it.price) || 0), 0)
+        : (Number(cs.totalAmount) || 0);
+      const itemsHtml = visibleItems.map(it => {
         const itPrice = Number(it.price) || 0;
         const itCost = Number(it.costPrice) || 0;
         const itProfit = itPrice - itCost;
@@ -15698,7 +15778,7 @@
           ${cs.note ? `<div style="font-size:11.5px;color:#bae6fd;background:rgba(14,165,233,0.08);border-radius:8px;padding:5px 8px;">📝 ${escapeHtml(cs.note)}</div>` : ''}
           <div class="cash-inv-items">${itemsHtml}</div>
           <div class="cash-inv-foot">
-            <div style="font-size:13.5px;">الإجمالي: <b style="color:#34d399;font-size:15px;">${(Number(cs.totalAmount) || 0).toLocaleString()} ج.م</b></div>
+            <div style="font-size:13.5px;">الإجمالي: <b style="color:#34d399;font-size:15px;">${displayedTotal.toLocaleString()} ج.م</b></div>
             ${isAdmin ? `<div style="font-size:12px;color:var(--muted);">الربح: <b style="color:#38bdf8;">${(Number(cs.profit) || 0).toLocaleString()} ج.م</b></div>` : ''}
           </div>
           <div class="cash-inv-actions">
@@ -15706,6 +15786,8 @@
             ${canEditCashSale(cs) ? `<button type="button" class="btn btn-primary btn-sm" style="font-size:11.5px;padding:5px 10px;" onclick="openEditCashSaleModal('${cs.id}')">✏️ تعديل</button>` : ''}
             ${!isRet ? `<button type="button" class="btn btn-outline btn-sm" style="font-size:11.5px;padding:5px 10px;border-color:rgba(245,158,11,0.5);color:#fbbf24;" onclick="openReturnExchangeModal('cash', '${cs.id}')">↩️ مرتجع / استبدال</button>` : ''}
             <button type="button" class="btn btn-outline btn-sm" style="font-size:11.5px;padding:5px 10px;" onclick="printThermalCashReceipt('${cs.id}')">🖨️ طباعة</button>
+            ${phone ? `<button type="button" class="btn btn-outline btn-sm" style="font-size:11.5px;padding:5px 10px;border-color:rgba(37,211,102,0.5);color:#4ade80;" onclick="sendCashInvoiceWhatsApp('${cs.id}')">📲 واتساب</button>
+            <a href="tel:${escapeHtml(phone)}" class="btn btn-outline btn-sm" style="font-size:11.5px;padding:5px 10px;text-decoration:none;border-color:rgba(56,189,248,0.45);color:#38bdf8;">📞 اتصال</a>` : ''}
             ${isAdmin ? `<button type="button" class="btn btn-danger btn-sm" style="font-size:11.5px;padding:5px 9px;margin-right:auto;" onclick="adminDeleteCashSale('${cs.id}')" title="حذف الفاتورة">🗑️</button>` : ''}
           </div>
         </div>
@@ -15740,8 +15822,46 @@
     const items = (cs.items && cs.items.length > 0) ? cs.items : [{ name: 'صنف', serial: '', price: cs.totalAmount || 0, costPrice: cs.costTotal || 0 }];
     items.forEach(it => addEditCashSaleItemRow(it));
 
+    populateEditCashSaleStockPicker();
     recalcEditCashSaleTotals();
     document.getElementById('editCashSaleModal').classList.remove('hidden');
+  }
+
+  function populateEditCashSaleStockPicker() {
+    const sel = document.getElementById('ecsStockPicker');
+    if (!sel) return;
+    const isRestrictedPartner = (state.role !== 'admin' && hasPerm('partnerLedger'));
+    const avail = (state.products || []).filter(p => {
+      if (!p || p.status !== 'available') return false;
+      if (isRestrictedPartner && typeof _isPartnerCategoryItem === 'function' && !_isPartnerCategoryItem(p)) return false;
+      return true;
+    }).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
+    sel.innerHTML = `<option value="">📦 + إضافة منتج متاح من المخزن للفاتورة (${avail.length})...</option>` +
+      avail.slice(0, 300).map(p => {
+        const price = Number(p.cashPrice || p.price || 0);
+        const sn = p.serial ? ` [${escapeHtml(p.serial)}]` : '';
+        return `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name || 'صنف')}${sn} — ${price.toLocaleString()} ج.م</option>`;
+      }).join('');
+  }
+
+  function addEditCashSaleItemFromStock(prodId) {
+    if (!prodId) return;
+    const p = (state.products || []).find(x => x.id === prodId);
+    if (!p) return;
+    if (p.serial) {
+      const exists = Array.from(document.querySelectorAll('#ecsItemsContainer .ecs-item-serial')).some(inp => String(inp.value || '').trim().toLowerCase() === String(p.serial).trim().toLowerCase());
+      if (exists) return showToast('⚠️ هذا الصنف (السيريال) مضاف بالفعل داخل الفاتورة');
+    }
+    addEditCashSaleItemRow({
+      stockId: p.id,
+      category: p.category || '',
+      baseName: p.baseName || p.name || '',
+      name: p.name || '',
+      serial: p.serial || '',
+      price: Number(p.cashPrice || p.price || 0),
+      costPrice: Number(p.costPrice || 0)
+    });
+    showToast(`➕ تمت إضافة "${p.name}" للفاتورة`);
   }
 
   function closeEditCashSaleModal() {
@@ -15832,6 +15952,18 @@
     if (newItems.length === 0) return showToast('⚠️ يجب أن تحتوي الفاتورة على صنف واحد على الأقل');
 
     pushUndoSnapshot(`تعديل فاتورة كاش: ${cs.clientName}`);
+    newItems.forEach(it => {
+      const sp = (state.products || []).find(p =>
+        (it.stockId && p.id === it.stockId) ||
+        (it.serial && p.serial && String(p.serial).toLowerCase() === String(it.serial).toLowerCase())
+      );
+      if (sp && sp.status === 'available') {
+        sp.status = 'sold_cash';
+        sp.soldDate = newDate;
+        sp.soldTo = newClient;
+        sp.updatedAt = new Date().toISOString();
+      }
+    });
     const oldSummary = `${cs.clientName} (${cs.totalAmount} ج.م)`;
     cs.clientName = newClient;
     cs.clientPhone = newPhone;
@@ -15869,6 +16001,31 @@
     renderAll();
     showToast('✅ تم حفظ تعديلات فاتورة الكاش');
     if (andPrint) printThermalCashReceipt(cs);
+  }
+
+  function sendCashInvoiceWhatsApp(saleId) {
+    const cs = (state.cashSales || []).find(x => x.id === saleId);
+    if (!cs) return showToast('⚠️ لم يتم العثور على الفاتورة');
+    const rawPhone = String(cs.clientPhone || '').replace(/\D/g, '');
+    if (!rawPhone) return showToast('⚠️ لا يوجد رقم موبايل مسجل لهذا العميل');
+    const waPhone = rawPhone.startsWith('0') ? ('2' + rawPhone) : rawPhone;
+    const invNo = String(cs.id || '').replace(/^CASH_/, '').slice(-6);
+    const methodLabel = (typeof getPayMethodLabel === 'function') ? getPayMethodLabel(cs.payMethod || 'cash') : 'كاش';
+    const itemsLines = (cs.items || []).map((it, idx) =>
+      `${idx + 1}. ${it.name || 'صنف'}${it.serial ? ` [${it.serial}]` : ''} — ${(Number(it.price) || 0).toLocaleString()} ج.م`
+    ).join('\n');
+    const msg =
+      `🧾 *فاتورة بيع كاش - Pure Store*\n` +
+      `رقم الفاتورة: #${invNo}\n` +
+      `التاريخ: ${formatDateDMY(cs.date)}${cs.time ? ' • ' + cs.time : ''}\n` +
+      `العميل: ${cs.clientName || 'عميل نقدي'}\n` +
+      `━━━━━━━━━━━━━━\n` +
+      (itemsLines || '—') + `\n` +
+      `━━━━━━━━━━━━━━\n` +
+      `*الإجمالي المدفوع:* ${(Number(cs.totalAmount) || 0).toLocaleString()} ج.م\n` +
+      `طريقة الدفع: ${methodLabel}\n\n` +
+      `شكراً لتعاملكم مع Pure Store 🌹`;
+    window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
   }
 
   function confirmManagerReceivedCash(saleId) {
@@ -16372,6 +16529,7 @@
 
     const newEmp = {
       id: 'EMP_' + Date.now(),
+      updatedAt: new Date().toISOString(),
       name: name,
       username: username,
       type: type,
@@ -16794,6 +16952,7 @@
     const openPhoto = cmPendingPhotos.addOpen || '';
     machines.push({
       id: newId,
+      updatedAt: new Date().toISOString(),
       name: name,
       balance: bal,
       openingPhoto: openPhoto
