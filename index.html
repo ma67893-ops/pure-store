@@ -6936,19 +6936,7 @@
     document.getElementById('modalPhotosCard').classList.toggle('hidden', !canViewPhotos);
 
     if (canViewPhotos) {
-      const photos = c.photos || {};
-      const photoSlots = [
-        { label: 'بطاقة العميل (أمام)', src: photos.cFront },
-        { label: 'بطاقة العميل (خلف)', src: photos.cBack },
-        { label: 'بطاقة الضامن (أمام)', src: photos.gFront },
-        { label: 'بطاقة الضامن (خلف)', src: photos.gBack }
-      ];
-      document.getElementById('modalPhotosGrid').innerHTML = photoSlots.map(slot => `
-        <div class="id-preview-box">
-          <div>${slot.label}</div>
-          ${slot.src ? `<img src="${slot.src}" alt="${slot.label}" / loading="lazy" decoding="async">` : `<div style="padding:18px 0;">لا توجد صورة</div>`}
-        </div>
-      `).join('');
+      renderModalPhotosGrid(c, canEdit);
     } else {
       document.getElementById('modalPhotosGrid').innerHTML = '';
     }
@@ -6960,6 +6948,90 @@
     document.getElementById('modalDeleteContractBtn').classList.toggle('hidden', state.role !== 'admin');
     document.getElementById('contractModal').classList.remove('hidden');
     pushNavState('contract');
+  }
+
+  function renderModalPhotosGrid(c, canEdit) {
+    const grid = document.getElementById('modalPhotosGrid');
+    if (!grid || !c) return;
+    const photos = c.photos || {};
+    const photoSlots = [
+      { key: 'cFront', label: 'بطاقة العميل (أمام)', src: photos.cFront },
+      { key: 'cBack', label: 'بطاقة العميل (خلف)', src: photos.cBack },
+      { key: 'gFront', label: 'بطاقة الضامن (أمام)', src: photos.gFront },
+      { key: 'gBack', label: 'بطاقة الضامن (خلف)', src: photos.gBack }
+    ];
+    grid.innerHTML = photoSlots.map(slot => {
+      const safeSrc = slot.src ? escapeHtml(slot.src) : '';
+      const imgHtml = slot.src
+        ? `<img src="${safeSrc}" alt="${slot.label}" loading="lazy" decoding="async" style="cursor:pointer;" onclick="if(typeof openPspPhotoViewer==='function') openPspPhotoViewer('${safeSrc}', '${slot.label}')" />`
+        : `<div style="padding:18px 0;color:var(--muted);font-size:12px;">لا توجد صورة</div>`;
+      const actionsHtml = canEdit
+        ? `<div style="display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin-top:6px;">
+            <button type="button" class="btn btn-primary btn-sm" style="padding:4px 8px;font-size:11px;" onclick="document.getElementById('modPhoto_${slot.key}_cam').click()">📷 كاميرا</button>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:4px 8px;font-size:11px;" onclick="document.getElementById('modPhoto_${slot.key}_gal').click()">🖼️ المعرض</button>
+            ${slot.src ? `<button type="button" class="btn btn-outline btn-sm" style="padding:4px 7px;font-size:11px;color:var(--danger);border-color:rgba(239,68,68,0.4);" onclick="deleteContractModalPhoto('${slot.key}')" title="حذف الصورة">🗑️</button>` : ''}
+            <input type="file" id="modPhoto_${slot.key}_cam" accept="image/*" capture="environment" class="hidden" onchange="handleContractModalPhotoSelected('${slot.key}', this)" />
+            <input type="file" id="modPhoto_${slot.key}_gal" accept="image/*" class="hidden" onchange="handleContractModalPhotoSelected('${slot.key}', this)" />
+          </div>`
+        : '';
+      return `
+        <div class="id-preview-box">
+          <div style="font-weight:700;margin-bottom:4px;">${slot.label}</div>
+          ${imgHtml}
+          ${actionsHtml}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function handleContractModalPhotoSelected(slotKey, fileInput) {
+    const file = fileInput && fileInput.files && fileInput.files[0];
+    if (!file || !currentEditingContractId) return;
+    if (!hasPerm('editContract')) return showToast('⛔ صلاحية تعديل العقود محجوبة عن حسابك');
+    const c = state.contracts.find(x => x.id === currentEditingContractId);
+    if (!c) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const maxDim = 800;
+        let w = img.width, h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else { w = Math.round(w * maxDim / h); h = maxDim; }
+        }
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.65);
+        c.photos = c.photos || {};
+        c.photos[slotKey] = compressedBase64;
+        c.updatedAt = new Date().toISOString();
+        renderModalPhotosGrid(c, hasPerm('editContract'));
+        persistLocal(true);
+        syncWithCloud(true, true);
+        showToast('✅ تم إضافة الصورة وجاري رفعها إلى Google Drive');
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+    fileInput.value = '';
+  }
+
+  function deleteContractModalPhoto(slotKey) {
+    if (!currentEditingContractId) return;
+    if (!hasPerm('editContract')) return showToast('⛔ صلاحية تعديل العقود محجوبة عن حسابك');
+    const c = state.contracts.find(x => x.id === currentEditingContractId);
+    if (!c || !c.photos || !c.photos[slotKey]) return;
+    if (!confirm('هل تريد إزالة هذه الصورة من العقد؟')) return;
+    c.photos[slotKey] = '';
+    c.updatedAt = new Date().toISOString();
+    renderModalPhotosGrid(c, hasPerm('editContract'));
+    persistLocal(true);
+    syncWithCloud(true, true);
+    showToast('🗑️ تم حذف الصورة من العقد');
   }
 
   function closeContractModal() {
