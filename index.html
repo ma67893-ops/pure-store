@@ -9179,8 +9179,18 @@
 
   async function uploadInlinePhotosFirst(url) {
     let anyUploaded = false;
+    const _slotLabels = {
+      cFront: 'بطاقة_العميل_أمام',
+      cBack: 'بطاقة_العميل_خلف',
+      gFront: 'بطاقة_الضامن_أمام',
+      gBack: 'بطاقة_الضامن_خلف'
+    };
     for (const c of state.contracts) {
       if (!c.photos || typeof c.photos !== 'object') continue;
+      const _cNameSafe = String(c.clientName || 'عميل').trim().replace(/[\\/:*?"<>|]/g, '-').slice(0, 40);
+      const _cDateSafe = String(c.contractDate || new Date().toISOString().slice(0, 10)).slice(0, 10);
+      const _cShortId = String(c.id || '').slice(-5) || '00000';
+      const _subFolder = `${_cNameSafe} - ${_cDateSafe} - ${_cShortId}`;
       for (const slot of ['cFront', 'cBack', 'gFront', 'gBack']) {
         const val = c.photos[slot];
         if (val && typeof val === 'string' && val.startsWith('data:image')) {
@@ -9191,7 +9201,8 @@
               body: JSON.stringify({
                 action: 'uploadPhoto',
                 base64: val,
-                fileName: `${c.id}_${slot}.jpg`
+                fileName: `${_slotLabels[slot] || slot}.jpg`,
+                subFolderName: _subFolder
               })
             });
             const data = await res.json();
