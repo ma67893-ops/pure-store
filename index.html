@@ -1249,6 +1249,78 @@
   body:not(.dark) input[type="time"] {
     color-scheme: light !important;
   }
+
+  /* Unified DD/MM/YYYY Date Display Wrapper (Dark & Light Mode Crisp Contrast) */
+  .ps-date-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+  }
+  .ps-date-wrap input[type="date"] {
+    color: transparent !important;
+    -webkit-text-fill-color: transparent !important;
+    caret-color: transparent !important;
+    cursor: pointer;
+    width: 100%;
+    padding-left: 34px !important;
+  }
+  .ps-date-wrap input[type="date"]::-webkit-datetime-edit,
+  .ps-date-wrap input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+  .ps-date-wrap input[type="date"]::-webkit-datetime-edit-text,
+  .ps-date-wrap input[type="date"]::-webkit-datetime-edit-month-field,
+  .ps-date-wrap input[type="date"]::-webkit-datetime-edit-day-field,
+  .ps-date-wrap input[type="date"]::-webkit-datetime-edit-year-field {
+    color: transparent !important;
+  }
+  .ps-date-display {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 0 12px 0 36px;
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    direction: ltr;
+    unicode-bidi: isolate;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ps-date-display.is-empty {
+    color: var(--muted);
+    font-weight: 500;
+    direction: rtl;
+  }
+  body.dark .ps-date-display {
+    color: #f8fafc;
+  }
+  body.dark .ps-date-display.is-empty {
+    color: #94a3b8;
+  }
+  body.dark .ps-date-wrap input[type="date"] {
+    color-scheme: dark !important;
+    border-color: rgba(148, 163, 184, 0.35);
+  }
+  body.dark .ps-date-wrap input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: none !important;
+    opacity: 0.95 !important;
+  }
+  .ps-date-wrap input[type="date"]::-webkit-calendar-picker-indicator {
+    position: absolute;
+    left: 8px;
+    right: auto;
+    top: 50%;
+    transform: translateY(-50%);
+    margin: 0;
+    padding: 4px;
+    cursor: pointer;
+    z-index: 2;
+  }
   </style>
 </head>
 <body>
@@ -1845,6 +1917,21 @@
 </div>
 
 <!-- Quick Product Lookup Modal (للمدير والموظفين - عرض سري وآمن أمام العميل) -->
+<div id="pspPhotoViewerModal" class="modal-overlay hidden" style="z-index:10660;" onclick="if(event.target===this) closePspPhotoViewer()">
+  <div class="modal-box" style="max-width:680px;width:95%;padding:14px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+      <div id="pspPhotoViewerTitle" style="font-weight:800;font-size:14px;color:var(--text);">صورة الفاتورة</div>
+      <div style="display:flex;gap:6px;">
+        <a id="pspPhotoViewerOpenLink" href="#" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="padding:4px 10px;font-size:11.5px;">🔗 فتح بالحجم الكامل</a>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closePspPhotoViewer()" style="padding:4px 10px;">✕</button>
+      </div>
+    </div>
+    <div style="text-align:center;max-height:72vh;overflow:auto;">
+      <img id="pspPhotoViewerImg" src="" alt="صورة فاتورة المورد" style="max-width:100%;max-height:70vh;border-radius:10px;border:1px solid var(--border);" />
+    </div>
+  </div>
+</div>
+
 <div id="nidCheckModal" class="modal-overlay hidden" style="z-index:10645;" onclick="if(event.target===this) closeNidCheckModal()">
   <div class="modal-box" style="max-width:600px;width:94%;padding:18px 18px 16px;">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
@@ -3009,6 +3096,87 @@
         <!-- Partner Payouts History -->
         <div style="font-weight:800;font-size:13px;margin-bottom:6px;">🧾 سجل المبالغ المسلمة للشريك (التصفيات):</div>
         <div id="camPartnerPayoutsList" style="max-height:180px;overflow-y:auto;"></div>
+      </div>
+
+      <!-- Partnership Stock Purchases Ledger (Paid by Manager / Partner / Profit Pool / Mixed) -->
+      <div class="card" id="partnerStockPurchaseCard" style="border-top:3px solid #10b981;margin-bottom:16px;">
+        <div class="card-title">
+          <span class="title-with-ic">
+            <span class="title-ic-badge" style="background:rgba(16,185,129,0.14);color:#10b981;">📦</span>
+            <span>مشتريات بضاعة الشراكة (حساب جاري الشريك)</span>
+          </span>
+          <span class="badge badge-info" id="pspTotalCountBadge">0 فاتورة</span>
+        </div>
+
+        <div class="admin-only" style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+            <span id="pspFormTitle" style="font-weight:800;font-size:13px;">➕ تسجيل شراء بضاعة شراكة جديدة:</span>
+            <button type="button" id="pspCancelEditBtn" class="btn btn-outline btn-sm hidden" onclick="cancelEditPartnerStockPurchase()" style="padding:3px 9px;font-size:11px;">إلغاء التعديل</button>
+          </div>
+          <div class="row-3" style="margin-bottom:8px;">
+            <div>
+              <label style="font-size:11.5px;margin-bottom:3px;">إجمالي الفاتورة (ج.م) *</label>
+              <input type="number" id="pspAmount" min="0" step="any" placeholder="مثلاً: 10000" style="margin-bottom:0;" oninput="updatePartnerPurchaseLivePreview()" />
+            </div>
+            <div>
+              <label style="font-size:11.5px;margin-bottom:3px;">اسم المورد</label>
+              <input type="text" id="pspSupplier" placeholder="اسم الشركة أو المورد" style="margin-bottom:0;" />
+            </div>
+            <div>
+              <label style="font-size:11.5px;margin-bottom:3px;">التاريخ</label>
+              <input type="date" id="pspDate" style="margin-bottom:0;" />
+            </div>
+          </div>
+          <div class="row-2" style="margin-bottom:8px;">
+            <div>
+              <label style="font-size:11.5px;margin-bottom:3px;">البيان / البضاعة</label>
+              <input type="text" id="pspNote" placeholder="مثلاً: كاميرات 2 ميجا + باور صبلاي" style="margin-bottom:0;" />
+            </div>
+            <div>
+              <label style="font-size:11.5px;margin-bottom:3px;">مصدر دفع الفاتورة</label>
+              <select id="pspPaidBy" style="margin-bottom:0;" onchange="onPartnerPurchasePaidByChange()">
+                <option value="manager">👤 من مال المدير الخاص (يخصم نصيب الشريك)</option>
+                <option value="partner">🤝 من مال الشريك الخاص (يضيف نصيب المدير للشريك)</option>
+                <option value="pool">💰 من مال/ربح الشراكة بالكامل (لا يغيّر المديونية)</option>
+                <option value="mixed">🔀 مختلط (جزء من الربح + الباقي من جيب المدير/الشريك)</option>
+              </select>
+            </div>
+          </div>
+          <div id="pspMixedRow" class="row-2 hidden" style="margin-bottom:8px;padding:8px 10px;background:rgba(14,165,233,0.08);border:1px dashed rgba(14,165,233,0.4);border-radius:9px;">
+            <div>
+              <label style="font-size:11.5px;margin-bottom:3px;">المبلغ المأخوذ من مال/ربح الشراكة (ج.م)</label>
+              <input type="number" id="pspPoolAmount" min="0" step="any" placeholder="مثلاً: 5000" style="margin-bottom:0;" oninput="updatePartnerPurchaseLivePreview()" />
+            </div>
+            <div>
+              <label style="font-size:11.5px;margin-bottom:3px;">الباقي دُفع من جيب:</label>
+              <select id="pspRemainderPaidBy" style="margin-bottom:0;" onchange="updatePartnerPurchaseLivePreview()">
+                <option value="manager">👤 المدير (يُخصم نصيب الشريك من الفرق)</option>
+                <option value="partner">🤝 الشريك (يُضاف نصيب المدير من الفرق)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('pspPhotoCameraInput').click()" style="padding:7px 11px;">📷 تصوير الفاتورة</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('pspPhotoGalleryInput').click()" style="padding:7px 11px;">🖼️ رفع صورة الفاتورة</button>
+            <input type="file" id="pspPhotoCameraInput" accept="image/*" capture="environment" class="hidden" onchange="handlePartnerPurchasePhotoInput(this)" />
+            <input type="file" id="pspPhotoGalleryInput" accept="image/*" class="hidden" onchange="handlePartnerPurchasePhotoInput(this)" />
+            <div id="pspPhotoPreviewWrap" class="hidden" style="display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:3px 7px;">
+              <img id="pspPhotoPreviewImg" src="" alt="صورة الفاتورة" loading="lazy" decoding="async" style="height:36px;width:36px;object-fit:cover;border-radius:5px;cursor:pointer;" onclick="openPspPhotoViewer(this.src, 'معاينة صورة الفاتورة')" />
+              <span style="font-size:11.5px;color:#10b981;font-weight:700;">تم إرفاق الصورة</span>
+              <button type="button" class="btn btn-outline btn-sm" onclick="clearPartnerPurchasePhotoDraft()" style="padding:2px 6px;font-size:11px;color:var(--danger);border-color:rgba(239,68,68,0.4);">✕</button>
+            </div>
+          </div>
+
+          <div id="pspLivePreview" style="font-size:12px;font-weight:700;padding:7px 10px;border-radius:8px;background:var(--card);border:1px solid var(--border);margin-bottom:8px;color:var(--muted);">
+            أدخل إجمالي الفاتورة ومصدر الدفع لمعاينة الأثر على حساب الشريك قبل الحفظ.
+          </div>
+
+          <button type="button" id="pspSaveBtn" class="btn btn-success" onclick="savePartnerStockPurchase()" style="width:100%;">💾 حفظ عملية شراء البضاعة</button>
+        </div>
+
+        <div style="font-weight:800;font-size:13px;margin-bottom:6px;">📋 سجل مشتريات بضاعة الشراكة:</div>
+        <div id="partnerStockPurchasesList" style="max-height:300px;overflow-y:auto;"></div>
       </div>
 
       <div id="partnerConfirmQueueBanner" class="hidden admin-only" style="background:rgba(245,158,11,0.12);border:1.5px solid var(--warning);border-radius:12px;padding:12px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
@@ -8915,10 +9083,10 @@
     try { localStorage.setItem('ps_products', JSON.stringify(state.products || [])); } catch (e) {}
     try { localStorage.setItem('ps_cash_sales', JSON.stringify(state.cashSales || [])); } catch (e) {}
     try { localStorage.setItem('ps_return_logs', JSON.stringify(state.returnLogs || [])); } catch (e) {}
-    localStorage.setItem('ps_advances', JSON.stringify(state.advances));
+    try { localStorage.setItem('ps_advances', JSON.stringify(state.advances)); } catch (e) {}
     try { localStorage.setItem('ps_activity_log', JSON.stringify(state.activityLog || [])); } catch (e) {}
     try { localStorage.setItem('ps_incoming_transfers', JSON.stringify(state.incomingTransfers || [])); } catch (e) {}
-    localStorage.setItem('ps_settings', JSON.stringify(state.settings));
+    try { localStorage.setItem('ps_settings', JSON.stringify(state.settings)); } catch (e) {}
     if (markPending) {
       state.pendingSync = true;
       localStorage.setItem('ps_pending_sync', 'true');
@@ -9033,6 +9201,29 @@
             }
           } catch (err) {}
         }
+      }
+    }
+    const _pspList = (state.settings && Array.isArray(state.settings.partnerStockPurchases)) ? state.settings.partnerStockPurchases : [];
+    for (const psp of _pspList) {
+      if (psp && psp.invoicePhoto && typeof psp.invoicePhoto === 'string' && psp.invoicePhoto.startsWith('data:image')) {
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'uploadPhoto',
+              base64: psp.invoicePhoto,
+              fileName: `partner_invoice_${psp.id || Date.now()}.jpg`,
+              folderName: 'partner invoices'
+            })
+          });
+          const data = await res.json();
+          if (data.status === 'success' && data.url) {
+            psp.invoicePhoto = data.url;
+            psp.updatedAt = new Date().toISOString();
+            anyUploaded = true;
+          }
+        } catch (err) {}
       }
     }
     if (anyUploaded) persistLocal(false);
@@ -9264,6 +9455,28 @@
           if (Array.isArray(pullData.settings.partnerPayouts)) {
             state.settings.partnerPayouts = mergeArrayById(state.settings.partnerPayouts, pullData.settings.partnerPayouts, { sortDescByDate: true });
           }
+          const cloudDelPSP = Array.isArray(pullData.settings.deletedPartnerPurchaseIds) ? pullData.settings.deletedPartnerPurchaseIds : [];
+          const combinedDelPSP = Array.from(new Set([...(state.settings.deletedPartnerPurchaseIds || []), ...cloudDelPSP])).slice(-500);
+          state.settings.deletedPartnerPurchaseIds = combinedDelPSP;
+          if (Array.isArray(pullData.settings.partnerStockPurchases)) {
+            const _delPSPSet = new Set(combinedDelPSP);
+            const _pspMap = {};
+            pullData.settings.partnerStockPurchases.forEach(x => {
+              if (x && x.id && !_delPSPSet.has(x.id)) _pspMap[x.id] = Object.assign({}, x);
+            });
+            (state.settings.partnerStockPurchases || []).forEach(x => {
+              if (!x || !x.id || _delPSPSet.has(x.id)) return;
+              const r = _pspMap[x.id];
+              if (!r) {
+                _pspMap[x.id] = Object.assign({}, x);
+              } else {
+                const lt = x.updatedAt ? new Date(x.updatedAt).getTime() : 0;
+                const rt = r.updatedAt ? new Date(r.updatedAt).getTime() : 0;
+                if (lt >= rt) _pspMap[x.id] = Object.assign({}, x);
+              }
+            });
+            state.settings.partnerStockPurchases = Object.values(_pspMap).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+          }
           const cloudDelPP = Array.isArray(pullData.settings.deletedPartnerPayoutIds) ? pullData.settings.deletedPartnerPayoutIds : [];
           const combinedDelPP = Array.from(new Set([...(state.settings.deletedPartnerPayoutIds || []), ...cloudDelPP])).slice(-500);
           state.settings.deletedPartnerPayoutIds = combinedDelPP;
@@ -9317,6 +9530,8 @@
           const localTrashBin = state.settings.trashBin;
           const localPartnerPayouts = state.settings.partnerPayouts;
           const localCamPartnerPayouts = state.settings.cameraPartnerPayouts;
+          const localPartnerStockPurchases = state.settings.partnerStockPurchases;
+          const localDelPSP = state.settings.deletedPartnerPurchaseIds;
           let localBarcodeCfg = state.settings.barcodePrintConfig || null;
           try {
             const rawBc = localStorage.getItem('ps_barcode_print_config');
@@ -9355,6 +9570,12 @@
           }
           if (Array.isArray(localCamPartnerPayouts)) {
             state.settings.cameraPartnerPayouts = localCamPartnerPayouts;
+          }
+          if (Array.isArray(localPartnerStockPurchases)) {
+            state.settings.partnerStockPurchases = localPartnerStockPurchases;
+          }
+          if (Array.isArray(localDelPSP)) {
+            state.settings.deletedPartnerPurchaseIds = localDelPSP;
           }
           if (typeof combinedDelPP !== 'undefined' && Array.isArray(state.settings.cameraPartnerPayouts)) {
             const _delPPSet = new Set(combinedDelPP);
@@ -9460,6 +9681,14 @@
               if (Array.isArray(sCopy.deletedProductIds) && sCopy.deletedProductIds.length > 1000) {
                 sCopy.deletedProductIds = sCopy.deletedProductIds.slice(-1000);
               }
+              if (Array.isArray(sCopy.partnerStockPurchases)) {
+                sCopy.partnerStockPurchases = sCopy.partnerStockPurchases.map(x => {
+                  if (x && typeof x.invoicePhoto === 'string' && x.invoicePhoto.startsWith('data:image')) {
+                    return Object.assign({}, x, { invoicePhoto: '' });
+                  }
+                  return x;
+                });
+              }
               return sCopy;
             })(),
             advances: state.advances,
@@ -9513,9 +9742,10 @@
     } catch (e) {
       console.warn('Cloud sync error:', e);
       statusEl.title = (e && e.message) ? String(e.message) : '';
+      const _errHint = (e && e.message) ? ` — ${String(e.message).slice(0, 65)}` : '';
       statusEl.textContent = state.pendingSync
-        ? 'تعذر الرفع (اضغط بانتظار الرفع للمحاولة)'
-        : 'خطأ في الاتصال بالسحابة';
+        ? `تعذر الرفع (اضغط بانتظار الرفع)${_errHint}`
+        : `خطأ في الاتصال بالسحابة${_errHint}`;
       updateNetworkBadges();
       if (manual) showToast('⚠️ تعذرت المزامنة: ' + (e.message || 'تأكد من رابط السكربت'));
     } finally {
@@ -14495,14 +14725,24 @@
 
     const payouts = getCameraPartnerPayouts().filter(p => isAfterPartnerReset(p, 'date'));
     const totalPaidOut = payouts.reduce((s, p) => s + (Number(p.amount) || 0), 0);
-    const remainingBalance = allTimeData.totalPartnerShare - totalPaidOut;
+    const stockPurchases = getPartnerStockPurchases().filter(x => isAfterPartnerReset(x, 'date'));
+    const totalPurchaseImpact = stockPurchases.reduce((s, x) => s + (Number(x.partnerImpact) || 0), 0);
+    const remainingBalance = allTimeData.totalPartnerShare - totalPaidOut + totalPurchaseImpact;
 
     document.getElementById('camGoodsProfitVal').textContent = Math.round(data.totalGoodsProfit).toLocaleString();
     document.getElementById('camPartnerShareVal').textContent = Math.round(data.totalPartnerShare).toLocaleString();
     document.getElementById('camManagerTotalVal').textContent = Math.round(data.totalManagerShare).toLocaleString();
     const balEl = document.getElementById('camPartnerBalanceVal');
-    balEl.textContent = Math.round(remainingBalance).toLocaleString();
-    balEl.style.color = remainingBalance > 0 ? 'var(--warning)' : 'var(--accent)';
+    const balRounded = Math.round(remainingBalance);
+    balEl.textContent = balRounded < 0 ? `-${Math.abs(balRounded).toLocaleString()}` : balRounded.toLocaleString();
+    balEl.style.color = balRounded < 0 ? 'var(--danger)' : (balRounded > 0 ? 'var(--warning)' : 'var(--accent)');
+    const balLbl = balEl.parentElement ? balEl.parentElement.querySelector('.lbl') : null;
+    if (balLbl) {
+      balLbl.textContent = balRounded < 0
+        ? 'مديونية على الشريك (عليه للمدير)'
+        : (balRounded > 0 ? 'المتبقي للشريك (له عند المدير)' : 'الحساب خالص (متوازن)');
+    }
+    if (typeof renderPartnerStockPurchases === 'function') { try { renderPartnerStockPurchases(); } catch (e) { console.warn('renderPartnerStockPurchases:', e); } }
 
     const tbody = document.getElementById('camPartnerSalesBody');
     if (data.entries.length === 0) {
@@ -19745,6 +19985,414 @@
     };
     reader.readAsDataURL(file);
   }
+
+
+  // ====== Partnership Stock Purchases Ledger (with Supplier & Invoice Photo) ======
+  var _pspEditingId = null;
+  var _pspDraftPhoto = '';
+
+  function getPartnerSharePctSafe() {
+    try {
+      const cfg = (typeof getSectionConfig === 'function') ? getSectionConfig('partner') : null;
+      const pct = cfg && cfg.partnerSharePct !== undefined ? Number(cfg.partnerSharePct) : 50;
+      return (!isNaN(pct) && pct > 0 && pct < 100) ? pct : 50;
+    } catch (e) {
+      return 50;
+    }
+  }
+
+  function getPartnerStockPurchases() {
+    if (!state.settings) state.settings = {};
+    if (!Array.isArray(state.settings.partnerStockPurchases)) state.settings.partnerStockPurchases = [];
+    const delSet = new Set(Array.isArray(state.settings.deletedPartnerPurchaseIds) ? state.settings.deletedPartnerPurchaseIds : []);
+    return state.settings.partnerStockPurchases
+      .filter(x => x && x.id && !delSet.has(x.id))
+      .slice()
+      .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  }
+
+  function calcPartnerPurchaseImpact(amount, paidBy, poolAmount, remainderPaidBy, partnerPct) {
+    const amt = Math.max(0, Number(amount) || 0);
+    const pct = (partnerPct > 0 && partnerPct < 100) ? Number(partnerPct) : 50;
+    const mgrPct = 100 - pct;
+    if (paidBy === 'manager') return -(amt * pct / 100);
+    if (paidBy === 'partner') return +(amt * mgrPct / 100);
+    if (paidBy === 'pool') return 0;
+    if (paidBy === 'mixed') {
+      const pool = Math.min(amt, Math.max(0, Number(poolAmount) || 0));
+      const rem = Math.max(0, amt - pool);
+      return remainderPaidBy === 'partner' ? +(rem * mgrPct / 100) : -(rem * pct / 100);
+    }
+    return 0;
+  }
+
+  function onPartnerPurchasePaidByChange() {
+    const paidBy = (document.getElementById('pspPaidBy') && document.getElementById('pspPaidBy').value) || 'manager';
+    const mixedRow = document.getElementById('pspMixedRow');
+    if (mixedRow) mixedRow.classList.toggle('hidden', paidBy !== 'mixed');
+    updatePartnerPurchaseLivePreview();
+  }
+
+  function updatePartnerPurchaseLivePreview() {
+    const prev = document.getElementById('pspLivePreview');
+    if (!prev) return;
+    const amt = parseFloat((document.getElementById('pspAmount') && document.getElementById('pspAmount').value) || '0') || 0;
+    if (amt <= 0) {
+      prev.style.color = 'var(--muted)';
+      prev.innerHTML = 'أدخل إجمالي الفاتورة ومصدر الدفع لمعاينة الأثر على حساب الشريك قبل الحفظ.';
+      return;
+    }
+    const paidBy = (document.getElementById('pspPaidBy') && document.getElementById('pspPaidBy').value) || 'manager';
+    const poolAmt = parseFloat((document.getElementById('pspPoolAmount') && document.getElementById('pspPoolAmount').value) || '0') || 0;
+    const remBy = (document.getElementById('pspRemainderPaidBy') && document.getElementById('pspRemainderPaidBy').value) || 'manager';
+    const pct = getPartnerSharePctSafe();
+    const impact = Math.round(calcPartnerPurchaseImpact(amt, paidBy, poolAmt, remBy, pct));
+
+    if (impact === 0) {
+      prev.style.color = 'var(--primary)';
+      prev.innerHTML = `💰 الفاتورة (${amt.toLocaleString()} ج.م) مموّلة بالكامل من مال/ربح الشراكة — <b>لا تغيّر المديونية الشخصية (الأثر: 0 ج.م)</b>.`;
+    } else if (impact < 0) {
+      prev.style.color = '#f87171';
+      prev.innerHTML = `👤 الأثر على حساب الشريك: <b>${impact.toLocaleString()} ج.م</b> (تُخصم من رصيده / تُسجّل مديونية عليه للمدير).` +
+        (paidBy === 'mixed' ? ` <span style="color:var(--muted);">(من الربح: ${Math.min(amt, Math.max(0, poolAmt)).toLocaleString()} • الفرق: ${Math.max(0, amt - Math.max(0, poolAmt)).toLocaleString()})</span>` : '');
+    } else {
+      prev.style.color = '#34d399';
+      prev.innerHTML = `🤝 الأثر على حساب الشريك: <b>+${impact.toLocaleString()} ج.م</b> (تُضاف لرصيد الشريك عند المدير / تسدّد من مديونيته).` +
+        (paidBy === 'mixed' ? ` <span style="color:var(--muted);">(من الربح: ${Math.min(amt, Math.max(0, poolAmt)).toLocaleString()} • الفرق: ${Math.max(0, amt - Math.max(0, poolAmt)).toLocaleString()})</span>` : '');
+    }
+  }
+
+  function compressInvoicePhotoDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('read_error'));
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onerror = () => resolve(ev.target.result);
+        img.onload = () => {
+          const maxW = 850;
+          const scale = img.width > maxW ? (maxW / img.width) : 1;
+          const w = Math.round(img.width * scale);
+          const h = Math.round(img.height * scale);
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(c.toDataURL('image/jpeg', 0.60));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handlePartnerPurchasePhotoInput(inputEl) {
+    const file = inputEl && inputEl.files && inputEl.files[0];
+    if (!file) return;
+    try {
+      const compressed = await compressInvoicePhotoDataUrl(file);
+      _pspDraftPhoto = compressed;
+      const wrap = document.getElementById('pspPhotoPreviewWrap');
+      const img = document.getElementById('pspPhotoPreviewImg');
+      if (img) img.src = compressed;
+      if (wrap) wrap.classList.remove('hidden');
+      showToast('📷 تم إرفاق صورة الفاتورة');
+    } catch (e) {
+      showToast('⚠️ تعذر قراءة صورة الفاتورة');
+    }
+    inputEl.value = '';
+  }
+
+  function clearPartnerPurchasePhotoDraft() {
+    _pspDraftPhoto = '';
+    const wrap = document.getElementById('pspPhotoPreviewWrap');
+    const img = document.getElementById('pspPhotoPreviewImg');
+    if (img) img.src = '';
+    if (wrap) wrap.classList.add('hidden');
+  }
+
+  function openPspPhotoViewer(srcUrl, titleText) {
+    if (!srcUrl) return;
+    const m = document.getElementById('pspPhotoViewerModal');
+    const img = document.getElementById('pspPhotoViewerImg');
+    const t = document.getElementById('pspPhotoViewerTitle');
+    const lnk = document.getElementById('pspPhotoViewerOpenLink');
+    if (img) img.src = srcUrl;
+    if (t) t.textContent = titleText || 'صورة الفاتورة';
+    if (lnk) lnk.href = srcUrl;
+    if (m) m.classList.remove('hidden');
+  }
+
+  function closePspPhotoViewer() {
+    const m = document.getElementById('pspPhotoViewerModal');
+    if (m) m.classList.add('hidden');
+  }
+
+  function resetPartnerPurchaseForm() {
+    _pspEditingId = null;
+    clearPartnerPurchasePhotoDraft();
+    const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    setV('pspAmount', '');
+    setV('pspSupplier', '');
+    setV('pspDate', new Date().toISOString().slice(0, 10));
+    setV('pspNote', '');
+    setV('pspPaidBy', 'manager');
+    setV('pspPoolAmount', '');
+    setV('pspRemainderPaidBy', 'manager');
+    const ft = document.getElementById('pspFormTitle');
+    if (ft) ft.textContent = '➕ تسجيل شراء بضاعة شراكة جديدة:';
+    const sb = document.getElementById('pspSaveBtn');
+    if (sb) sb.innerHTML = '💾 حفظ عملية شراء البضاعة';
+    const cb = document.getElementById('pspCancelEditBtn');
+    if (cb) cb.classList.add('hidden');
+    onPartnerPurchasePaidByChange();
+  }
+
+  function cancelEditPartnerStockPurchase() {
+    resetPartnerPurchaseForm();
+  }
+
+  function savePartnerStockPurchase() {
+    if (state.role !== 'admin') return showToast('⛔ هذه العملية متاحة للمدير فقط');
+    const amount = parseFloat(document.getElementById('pspAmount').value);
+    if (!amount || amount <= 0) return showToast('⚠️ يرجى إدخال إجمالي قيمة الفاتورة بشكل صحيح');
+    const supplierName = (document.getElementById('pspSupplier').value || '').trim();
+    const dateVal = (document.getElementById('pspDate').value || new Date().toISOString().slice(0, 10)).trim();
+    const note = (document.getElementById('pspNote').value || '').trim() || 'شراء بضاعة شراكة';
+    const paidBy = document.getElementById('pspPaidBy').value || 'manager';
+    const poolAmount = paidBy === 'mixed' ? Math.max(0, Math.min(amount, parseFloat(document.getElementById('pspPoolAmount').value) || 0)) : (paidBy === 'pool' ? amount : 0);
+    const remainderPaidBy = document.getElementById('pspRemainderPaidBy').value || 'manager';
+    const partnerPct = getPartnerSharePctSafe();
+    const partnerImpact = Math.round(calcPartnerPurchaseImpact(amount, paidBy, poolAmount, remainderPaidBy, partnerPct));
+
+    if (!state.settings) state.settings = {};
+    if (!Array.isArray(state.settings.partnerStockPurchases)) state.settings.partnerStockPurchases = [];
+
+    const nowIso = new Date().toISOString();
+    if (_pspEditingId) {
+      const idx = state.settings.partnerStockPurchases.findIndex(x => x && x.id === _pspEditingId);
+      if (idx !== -1) {
+        const old = state.settings.partnerStockPurchases[idx];
+        state.settings.partnerStockPurchases[idx] = Object.assign({}, old, {
+          amount, supplierName, date: dateVal, note, paidBy, poolAmount, remainderPaidBy, partnerPct, partnerImpact,
+          invoicePhoto: _pspDraftPhoto || '',
+          updatedAt: nowIso
+        });
+        logActivity('expense', `تعديل شراء بضاعة شراكة`, `${note}${supplierName ? ' • المورد: ' + supplierName : ''} • إجمالي: ${amount.toLocaleString()} ج.م • أثر الشريك: ${partnerImpact >= 0 ? '+' : ''}${partnerImpact.toLocaleString()} ج.م`, amount, supplierName || 'مورد شراكة', _pspEditingId);
+      }
+      showToast('✅ تم تعديل فاتورة شراء بضاعة الشراكة');
+    } else {
+      const newRec = {
+        id: 'PSP_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        amount, supplierName, date: dateVal, note, paidBy, poolAmount, remainderPaidBy, partnerPct, partnerImpact,
+        invoicePhoto: _pspDraftPhoto || '',
+        createdBy: state.role,
+        updatedAt: nowIso
+      };
+      state.settings.partnerStockPurchases.unshift(newRec);
+      logActivity('expense', `شراء بضاعة شراكة: ${note}`, `${supplierName ? 'المورد: ' + supplierName + ' • ' : ''}إجمالي: ${amount.toLocaleString()} ج.م • أثر الشريك: ${partnerImpact >= 0 ? '+' : ''}${partnerImpact.toLocaleString()} ج.م`, amount, supplierName || 'مورد شراكة', newRec.id);
+      showToast('✅ تم حفظ فاتورة شراء بضاعة الشراكة وتحديث الرصيد');
+    }
+
+    resetPartnerPurchaseForm();
+    persistLocal(true);
+    renderCameraPartnerReport();
+    syncWithCloud(true, true);
+  }
+
+  function editPartnerStockPurchase(id) {
+    if (state.role !== 'admin') return;
+    const rec = getPartnerStockPurchases().find(x => x.id === id);
+    if (!rec) return;
+    _pspEditingId = rec.id;
+    const setV = (elId, v) => { const el = document.getElementById(elId); if (el) el.value = v; };
+    setV('pspAmount', rec.amount || '');
+    setV('pspSupplier', rec.supplierName || '');
+    setV('pspDate', rec.date || new Date().toISOString().slice(0, 10));
+    setV('pspNote', rec.note || '');
+    setV('pspPaidBy', rec.paidBy || 'manager');
+    setV('pspPoolAmount', rec.poolAmount || '');
+    setV('pspRemainderPaidBy', rec.remainderPaidBy || 'manager');
+    _pspDraftPhoto = rec.invoicePhoto || '';
+    const wrap = document.getElementById('pspPhotoPreviewWrap');
+    const img = document.getElementById('pspPhotoPreviewImg');
+    if (_pspDraftPhoto && img && wrap) {
+      img.src = _pspDraftPhoto;
+      wrap.classList.remove('hidden');
+    } else if (wrap) {
+      wrap.classList.add('hidden');
+    }
+    const ft = document.getElementById('pspFormTitle');
+    if (ft) ft.textContent = '✏️ تعديل فاتورة شراء بضاعة شراكة:';
+    const sb = document.getElementById('pspSaveBtn');
+    if (sb) sb.innerHTML = '💾 حفظ التعديل';
+    const cb = document.getElementById('pspCancelEditBtn');
+    if (cb) cb.classList.remove('hidden');
+    onPartnerPurchasePaidByChange();
+    const card = document.getElementById('partnerStockPurchaseCard');
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  async function deletePartnerStockPurchase(id) {
+    if (state.role !== 'admin') return;
+    const rec = getPartnerStockPurchases().find(x => x.id === id);
+    if (!rec) return;
+    if (!confirm(`هل تريد حذف فاتورة شراء البضاعة؟
+
+${rec.note} (${Number(rec.amount || 0).toLocaleString()} ج.م)`)) return;
+    if (!Array.isArray(state.settings.deletedPartnerPurchaseIds)) state.settings.deletedPartnerPurchaseIds = [];
+    if (!state.settings.deletedPartnerPurchaseIds.includes(id)) state.settings.deletedPartnerPurchaseIds.push(id);
+    state.settings.partnerStockPurchases = (state.settings.partnerStockPurchases || []).filter(x => x && x.id !== id);
+    logActivity('expense', `حذف فاتورة شراء بضاعة شراكة`, `${rec.note} • ${(Number(rec.amount) || 0).toLocaleString()} ج.م`, Number(rec.amount) || 0, rec.supplierName || 'مورد شراكة', id);
+    if (_pspEditingId === id) resetPartnerPurchaseForm();
+    persistLocal(true);
+    syncWithCloud(true, true);
+    renderCameraPartnerReport();
+    showToast('🗑️ تم حذف فاتورة شراء البضاعة وتحديث الرصيد');
+  }
+
+  function renderPartnerStockPurchases() {
+    const listEl = document.getElementById('partnerStockPurchasesList');
+    const badge = document.getElementById('pspTotalCountBadge');
+    const dateInp = document.getElementById('pspDate');
+    if (dateInp && !dateInp.value && !_pspEditingId) dateInp.value = new Date().toISOString().slice(0, 10);
+    if (!listEl) return;
+    const list = getPartnerStockPurchases();
+    if (badge) badge.textContent = `${list.length} فاتورة`;
+    if (list.length === 0) {
+      listEl.innerHTML = `<div style="text-align:center;color:var(--muted);padding:12px;font-size:12px;">لم يتم تسجيل أي مشتريات بضاعة شراكة بعد.</div>`;
+      return;
+    }
+
+    const paidLabels = {
+      manager: '👤 مال المدير الخاص',
+      partner: '🤝 مال الشريك الخاص',
+      pool: '💰 مال/ربح الشراكة',
+      mixed: '🔀 مختلط (ربح + فرق)'
+    };
+
+    listEl.innerHTML = list.map(x => {
+      const imp = Math.round(Number(x.partnerImpact) || 0);
+      const impColor = imp < 0 ? '#ef4444' : (imp > 0 ? '#10b981' : 'var(--muted)');
+      const impTxt = imp < 0 ? `${imp.toLocaleString()} ج.م (على الشريك)` : (imp > 0 ? `+${imp.toLocaleString()} ج.م (للشريك)` : '0 ج.م (من الربح)');
+      const paidDesc = paidLabels[x.paidBy] || x.paidBy;
+      const mixedDetail = x.paidBy === 'mixed'
+        ? ` — ربح: ${Math.round(Number(x.poolAmount) || 0).toLocaleString()} / باقي: ${x.remainderPaidBy === 'partner' ? 'الشريك' : 'المدير'}`
+        : '';
+      const photoBtn = x.invoicePhoto
+        ? `<button type="button" class="btn btn-outline btn-sm" style="padding:3px 8px;font-size:11px;border-color:rgba(16,185,129,0.45);color:#10b981;" onclick="openPspPhotoViewer('${escapeHtml(x.invoicePhoto)}', 'فاتورة: ${escapeHtml((x.supplierName || x.note || '').replace(/'/g, ''))}')">📷 الفاتورة</button>`
+        : '';
+      const adminBtns = state.role === 'admin'
+        ? `<button type="button" class="btn btn-outline btn-sm" style="padding:3px 7px;font-size:11px;" onclick="editPartnerStockPurchase('${escapeHtml(x.id)}')" title="تعديل">✏️</button>
+           <button type="button" class="btn btn-outline btn-sm" style="padding:3px 7px;font-size:11px;color:var(--danger);border-color:rgba(239,68,68,0.4);" onclick="deletePartnerStockPurchase('${escapeHtml(x.id)}')" title="حذف">🗑️</button>`
+        : '';
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 11px;background:var(--bg);border:1px solid var(--border);border-radius:10px;margin-bottom:7px;font-size:12.5px;">
+          <div style="flex:1;min-width:190px;">
+            <div style="font-weight:800;color:var(--text);">
+              ${(Number(x.amount) || 0).toLocaleString()} ج.م — <span>${escapeHtml(x.note || 'شراء بضاعة')}</span>
+              ${x.supplierName ? `<span style="color:var(--primary);font-weight:700;font-size:11.5px;"> • 🏪 ${escapeHtml(x.supplierName)}</span>` : ''}
+            </div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;">
+              📅 ${formatDateDMY(x.date)} • ${paidDesc}${mixedDetail}
+            </div>
+            <div style="font-size:11.5px;font-weight:800;color:${impColor};margin-top:2px;">
+              أثر الحساب: ${impTxt}
+            </div>
+          </div>
+          <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
+            ${photoBtn}
+            ${adminBtns}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+
+  // ====== Unified DD/MM/YYYY Date Input Display (Dark Mode Friendly) ======
+  function formatIsoToDMYSlash(iso) {
+    if (!iso || typeof iso !== 'string') return '';
+    const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return '';
+    return `${m[3]} / ${m[2]} / ${m[1]}`;
+  }
+
+  function updatePsDateDisplay(inp) {
+    if (!inp || !inp._psDateDisp) return;
+    const formatted = formatIsoToDMYSlash(inp.value);
+    if (formatted) {
+      inp._psDateDisp.textContent = formatted;
+      inp._psDateDisp.classList.remove('is-empty');
+    } else {
+      inp._psDateDisp.textContent = 'يوم / شهر / سنة';
+      inp._psDateDisp.classList.add('is-empty');
+    }
+  }
+
+  function enhanceDateInputDMY(inp) {
+    if (!inp || inp.dataset.psDmyEnhanced === '1') return;
+    inp.dataset.psDmyEnhanced = '1';
+    const parent = inp.parentNode;
+    if (!parent) return;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'ps-date-wrap';
+    if (inp.style.marginBottom === '0px' || inp.style.marginBottom === '0') {
+      wrap.style.marginBottom = '0';
+    } else {
+      wrap.style.marginBottom = inp.style.marginBottom || '';
+    }
+    if (inp.style.width && inp.style.width !== '100%') {
+      wrap.style.width = inp.style.width;
+    }
+
+    parent.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+
+    const disp = document.createElement('span');
+    disp.className = 'ps-date-display';
+    wrap.appendChild(disp);
+    inp._psDateDisp = disp;
+
+    // Hook programmatic .value setter so resets/edits immediately refresh DD/MM/YYYY display
+    try {
+      const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+      if (proto && proto.get && proto.set) {
+        Object.defineProperty(inp, 'value', {
+          get() { return proto.get.call(this); },
+          set(v) { proto.set.call(this, v); updatePsDateDisplay(this); }
+        });
+      }
+    } catch (e) {}
+
+    inp.addEventListener('change', () => updatePsDateDisplay(inp));
+    inp.addEventListener('input', () => updatePsDateDisplay(inp));
+    inp.addEventListener('click', () => {
+      if (typeof inp.showPicker === 'function') {
+        try { inp.showPicker(); } catch (e) {}
+      }
+    });
+
+    updatePsDateDisplay(inp);
+  }
+
+  function enhanceAllDateInputsDMY() {
+    document.querySelectorAll('input[type="date"]').forEach(enhanceDateInputDMY);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', enhanceAllDateInputsDMY);
+  } else {
+    enhanceAllDateInputsDMY();
+  }
+  setTimeout(enhanceAllDateInputsDMY, 350);
+  try {
+    const _dateObs = new MutationObserver(() => enhanceAllDateInputsDMY());
+    _dateObs.observe(document.body, { childList: true, subtree: true });
+  } catch (e) {}
 
 </script>
 <!-- Admin Full Contract Edit Modal -->
