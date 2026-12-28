@@ -1917,6 +1917,26 @@
 </div>
 
 <!-- Quick Product Lookup Modal (للمدير والموظفين - عرض سري وآمن أمام العميل) -->
+<div id="idCamScannerModal" class="hidden" style="position:fixed;inset:0;z-index:10950;background:#000;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">
+  <video id="idCamVideo" autoplay playsinline muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;"></video>
+
+  <div style="position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:linear-gradient(180deg,rgba(0,0,0,0.78),rgba(0,0,0,0));">
+    <div style="color:#fff;font-weight:800;font-size:14.5px;" id="idCamTitle">🪪 ضع البطاقة داخل الإطار</div>
+    <button type="button" onclick="closeIdCardCamera()" style="background:rgba(255,255,255,0.18);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:10px;padding:6px 12px;font-size:14px;font-weight:800;cursor:pointer;">✕</button>
+  </div>
+
+  <div style="position:relative;z-index:1;flex:1;display:flex;align-items:center;justify-content:center;pointer-events:none;">
+    <div id="idCamGuideFrame" style="width:min(88vw,480px);aspect-ratio:1.586/1;border:2.5px solid #38bdf8;border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,0.62), inset 0 0 0 1px rgba(255,255,255,0.35);position:relative;">
+      <div style="position:absolute;bottom:-30px;left:0;right:0;text-align:center;color:#e2e8f0;font-size:12px;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,0.9);">قرّب الكاميرا بحيث تملأ البطاقة الإطار بالكامل</div>
+    </div>
+  </div>
+
+  <div style="position:relative;z-index:2;display:flex;gap:10px;justify-content:center;align-items:center;padding:16px 14px calc(18px + env(safe-area-inset-bottom,0px));background:linear-gradient(0deg,rgba(0,0,0,0.84),rgba(0,0,0,0));">
+    <button type="button" onclick="captureIdCardFromCamera()" style="background:#0ea5e9;color:#fff;border:none;border-radius:999px;padding:13px 26px;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 4px 16px rgba(14,165,233,0.45);">📸 التقاط الصورة</button>
+    <button type="button" onclick="fallbackNativeIdCamera()" style="background:rgba(255,255,255,0.16);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:999px;padding:11px 15px;font-size:12.5px;font-weight:700;cursor:pointer;">🔄 كاميرا الهاتف</button>
+  </div>
+</div>
+
 <div id="pspPhotoViewerModal" class="modal-overlay hidden" style="z-index:10660;" onclick="if(event.target===this) closePspPhotoViewer()">
   <div class="modal-box" style="max-width:680px;width:95%;padding:14px;">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
@@ -5895,6 +5915,10 @@
   }
 
   function triggerPhotoInput(slotKey, useCamera) {
+    if (useCamera && typeof openIdCardCamera === 'function') {
+      openIdCardCamera(slotKey, 'new');
+      return;
+    }
     const inputId = useCamera ? `inp_${slotKey}_cam` : `inp_${slotKey}_gal`;
     const el = document.getElementById(inputId);
     if (el) el.click();
@@ -6967,7 +6991,7 @@
         : `<div style="padding:18px 0;color:var(--muted);font-size:12px;">لا توجد صورة</div>`;
       const actionsHtml = canEdit
         ? `<div style="display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin-top:6px;">
-            <button type="button" class="btn btn-primary btn-sm" style="padding:4px 8px;font-size:11px;" onclick="document.getElementById('modPhoto_${slot.key}_cam').click()">📷 كاميرا</button>
+            <button type="button" class="btn btn-primary btn-sm" style="padding:4px 8px;font-size:11px;" onclick="openIdCardCamera('${slot.key}', 'modal')">📷 كاميرا</button>
             <button type="button" class="btn btn-outline btn-sm" style="padding:4px 8px;font-size:11px;" onclick="document.getElementById('modPhoto_${slot.key}_gal').click()">🖼️ المعرض</button>
             ${slot.src ? `<button type="button" class="btn btn-outline btn-sm" style="padding:4px 7px;font-size:11px;color:var(--danger);border-color:rgba(239,68,68,0.4);" onclick="deleteContractModalPhoto('${slot.key}')" title="حذف الصورة">🗑️</button>` : ''}
             <input type="file" id="modPhoto_${slot.key}_cam" accept="image/*" capture="environment" class="hidden" onchange="handleContractModalPhotoSelected('${slot.key}', this)" />
@@ -20476,6 +20500,143 @@ ${rec.note} (${Number(rec.amount || 0).toLocaleString()} ج.م)`)) return;
     const _dateObs = new MutationObserver(() => enhanceAllDateInputsDMY());
     _dateObs.observe(document.body, { childList: true, subtree: true });
   } catch (e) {}
+
+
+  // ====== Guided In-App ID Card Camera with Auto-Crop (1.586:1 Ratio) ======
+  var _idCamStream = null;
+  var _idCamSlotKey = '';
+  var _idCamMode = 'new';
+
+  function _idCamSlotLabel(slotKey) {
+    const map = {
+      cFront: '🪪 بطاقة العميل (أمام)',
+      cBack: '🪪 بطاقة العميل (خلف)',
+      gFront: '🪪 بطاقة الضامن (أمام)',
+      gBack: '🪪 بطاقة الضامن (خلف)'
+    };
+    return map[slotKey] || '🪪 ضع البطاقة داخل الإطار';
+  }
+
+  function _getNativeIdCamInputId(slotKey, mode) {
+    return mode === 'modal' ? `modPhoto_${slotKey}_cam` : `inp_${slotKey}_cam`;
+  }
+
+  function fallbackNativeIdCamera() {
+    const inpId = _getNativeIdCamInputId(_idCamSlotKey, _idCamMode);
+    closeIdCardCamera();
+    const el = document.getElementById(inpId);
+    if (el) el.click();
+  }
+
+  async function openIdCardCamera(slotKey, mode) {
+    _idCamSlotKey = slotKey;
+    _idCamMode = mode || 'new';
+    const modal = document.getElementById('idCamScannerModal');
+    const video = document.getElementById('idCamVideo');
+    const title = document.getElementById('idCamTitle');
+    if (!modal || !video || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      fallbackNativeIdCamera();
+      return;
+    }
+    if (title) title.textContent = _idCamSlotLabel(slotKey);
+    modal.classList.remove('hidden');
+    modal.style.display = 'flex';
+    try {
+      stopIdCardCameraTracks();
+      _idCamStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 }
+        },
+        audio: false
+      });
+      video.srcObject = _idCamStream;
+      await video.play();
+    } catch (err) {
+      closeIdCardCamera();
+      showToast('⚠️ تعذر فتح الكاميرا داخل التطبيق — تم تحويلك لكاميرا الهاتف');
+      const el = document.getElementById(_getNativeIdCamInputId(slotKey, _idCamMode));
+      if (el) el.click();
+    }
+  }
+
+  function stopIdCardCameraTracks() {
+    if (_idCamStream) {
+      try { _idCamStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+      _idCamStream = null;
+    }
+    const video = document.getElementById('idCamVideo');
+    if (video) { try { video.srcObject = null; } catch (e) {} }
+  }
+
+  function closeIdCardCamera() {
+    stopIdCardCameraTracks();
+    const modal = document.getElementById('idCamScannerModal');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.style.display = '';
+    }
+  }
+
+  function captureIdCardFromCamera() {
+    const video = document.getElementById('idCamVideo');
+    const frame = document.getElementById('idCamGuideFrame');
+    if (!video || !frame || !video.videoWidth || !video.videoHeight) {
+      return showToast('⚠️ انتظر لحظة حتى تجهز صورة الكاميرا');
+    }
+
+    const vRect = video.getBoundingClientRect();
+    const fRect = frame.getBoundingClientRect();
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+
+    // Account for object-fit: cover scaling on <video>
+    const scale = Math.max(vRect.width / vw, vRect.height / vh);
+    const offsetX = (vRect.width - vw * scale) / 2;
+    const offsetY = (vRect.height - vh * scale) / 2;
+
+    const sx = Math.max(0, (fRect.left - vRect.left - offsetX) / scale);
+    const sy = Math.max(0, (fRect.top - vRect.top - offsetY) / scale);
+    const sw = Math.max(10, Math.min(vw - sx, fRect.width / scale));
+    const sh = Math.max(10, Math.min(vh - sy, fRect.height / scale));
+
+    const outMaxW = 900;
+    const outW = Math.min(outMaxW, Math.round(sw));
+    const outH = Math.round(outW * (sh / sw));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = outW;
+    canvas.height = outH;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, outW, outH);
+    const compressedBase64 = canvas.toDataURL('image/jpeg', 0.72);
+
+    const slotKey = _idCamSlotKey;
+    const mode = _idCamMode;
+    closeIdCardCamera();
+
+    if (mode === 'modal') {
+      if (!currentEditingContractId) return;
+      const c = state.contracts.find(x => x.id === currentEditingContractId);
+      if (!c) return;
+      c.photos = c.photos || {};
+      c.photos[slotKey] = compressedBase64;
+      c.updatedAt = new Date().toISOString();
+      if (typeof renderModalPhotosGrid === 'function') renderModalPhotosGrid(c, hasPerm('editContract'));
+      persistLocal(true);
+      syncWithCloud(true, true);
+      showToast('✅ تم التقاط وقص البطاقة ورفعها إلى Google Drive');
+    } else {
+      state.capturedPhotos[slotKey] = compressedBase64;
+      const prevEl = document.getElementById(`prev_${slotKey}`);
+      if (prevEl) {
+        prevEl.src = compressedBase64;
+        prevEl.style.display = 'block';
+      }
+      showToast('✅ تم التقاط وقص صورة البطاقة بدقة');
+    }
+  }
 
 </script>
 <!-- Admin Full Contract Edit Modal -->
