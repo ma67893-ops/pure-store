@@ -1310,7 +1310,41 @@
     filter: none !important;
     opacity: 0.95 !important;
   }
-  .ps-date-wrap input[type="date"]::-webkit-calendar-picker-indicator {
+  .ps-id-prev-wrap {
+    position: relative;
+    display: none;
+    margin-top: 6px;
+    width: fit-content;
+    max-width: 100%;
+  }
+  .ps-id-prev-wrap.has-img {
+    display: inline-block;
+  }
+  .ps-id-prev-close {
+    position: absolute;
+    top: -7px;
+    left: -7px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    background: #ef4444;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 900;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    z-index: 5;
+    padding: 0;
+  }
+  .ps-id-prev-close:active {
+    transform: scale(0.92);
+  }
+    .ps-date-wrap input[type="date"]::-webkit-calendar-picker-indicator {
     position: absolute;
     left: 8px;
     right: auto;
@@ -2809,7 +2843,7 @@
                   </div>
                   <input type="file" id="inp_cFront_cam" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected('cFront', this)" />
                   <input type="file" id="inp_cFront_gal" accept="image/*" class="hidden" onchange="handlePhotoSelected('cFront', this)" />
-                  <img id="prev_cFront" class="id-capture-preview" alt="معاينة" / loading="lazy" decoding="async">
+                  <div id="wrap_prev_cFront" class="ps-id-prev-wrap"><button type="button" class="ps-id-prev-close" onclick="clearNewContractPhoto('cFront')" title="حذف الصورة">✕</button><img id="prev_cFront" class="id-capture-preview" alt="معاينة" style="margin-top:0;display:block;" loading="lazy" decoding="async"></div>
                 </div>
 
                 <div class="id-capture-box">
@@ -2822,7 +2856,7 @@
                   </div>
                   <input type="file" id="inp_cBack_cam" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected('cBack', this)" />
                   <input type="file" id="inp_cBack_gal" accept="image/*" class="hidden" onchange="handlePhotoSelected('cBack', this)" />
-                  <img id="prev_cBack" class="id-capture-preview" alt="معاينة" / loading="lazy" decoding="async">
+                  <div id="wrap_prev_cBack" class="ps-id-prev-wrap"><button type="button" class="ps-id-prev-close" onclick="clearNewContractPhoto('cBack')" title="حذف الصورة">✕</button><img id="prev_cBack" class="id-capture-preview" alt="معاينة" style="margin-top:0;display:block;" loading="lazy" decoding="async"></div>
                 </div>
               </div>
             </div>
@@ -2869,7 +2903,7 @@
                 </div>
                 <input type="file" id="inp_gFront_cam" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected('gFront', this)" />
                 <input type="file" id="inp_gFront_gal" accept="image/*" class="hidden" onchange="handlePhotoSelected('gFront', this)" />
-                <img id="prev_gFront" class="id-capture-preview" alt="معاينة" / loading="lazy" decoding="async">
+                <div id="wrap_prev_gFront" class="ps-id-prev-wrap"><button type="button" class="ps-id-prev-close" onclick="clearNewContractPhoto('gFront')" title="حذف الصورة">✕</button><img id="prev_gFront" class="id-capture-preview" alt="معاينة" style="margin-top:0;display:block;" loading="lazy" decoding="async"></div>
               </div>
 
               <div class="id-capture-box">
@@ -2882,7 +2916,7 @@
                 </div>
                 <input type="file" id="inp_gBack_cam" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected('gBack', this)" />
                 <input type="file" id="inp_gBack_gal" accept="image/*" class="hidden" onchange="handlePhotoSelected('gBack', this)" />
-                <img id="prev_gBack" class="id-capture-preview" alt="معاينة" / loading="lazy" decoding="async">
+                <div id="wrap_prev_gBack" class="ps-id-prev-wrap"><button type="button" class="ps-id-prev-close" onclick="clearNewContractPhoto('gBack')" title="حذف الصورة">✕</button><img id="prev_gBack" class="id-capture-preview" alt="معاينة" style="margin-top:0;display:block;" loading="lazy" decoding="async"></div>
               </div>
             </div>
             <div id="extraGuarantorsContainer" style="margin-top:10px;"></div>
@@ -5946,10 +5980,12 @@
         state.capturedPhotos[slotKey] = compressedBase64;
 
         const prevEl = document.getElementById(`prev_${slotKey}`);
+        const wrapEl = document.getElementById(`wrap_prev_${slotKey}`);
         if (prevEl) {
           prevEl.src = compressedBase64;
           prevEl.style.display = 'block';
         }
+        if (wrapEl) wrapEl.classList.add('has-img');
         showToast('✅ تم التقاط/إرفاق الصورة بنجاح');
       };
       img.src = e.target.result;
@@ -5961,7 +5997,9 @@
     state.capturedPhotos = { cFront: '', cBack: '', gFront: '', gBack: '' };
     ['cFront', 'cBack', 'gFront', 'gBack'].forEach(k => {
       const prevEl = document.getElementById(`prev_${k}`);
+      const wrapEl = document.getElementById(`wrap_prev_${k}`);
       if (prevEl) { prevEl.src = ''; prevEl.style.display = 'none'; }
+      if (wrapEl) wrapEl.classList.remove('has-img');
       const cInp = document.getElementById(`inp_${k}_cam`);
       const gInp = document.getElementById(`inp_${k}_gal`);
       if (cInp) cInp.value = '';
@@ -9336,18 +9374,19 @@
     if (anyUploaded) persistLocal(false);
   }
 
-  function mergeInternetCardsState(localCards, localLogs, remoteCards, remoteLogs) {
+  function mergeInternetCardsState(localCards, localLogs, remoteCards, remoteLogs, deletedLogIds) {
     const lCards = Array.isArray(localCards) ? localCards : [];
     const rCards = Array.isArray(remoteCards) ? remoteCards : [];
-    const lLogs = Array.isArray(localLogs) ? localLogs : [];
-    const rLogs = Array.isArray(remoteLogs) ? remoteLogs : [];
+    const delLogSet = new Set(Array.isArray(deletedLogIds) ? deletedLogIds : []);
+    const lLogs = (Array.isArray(localLogs) ? localLogs : []).filter(l => l && l.id && !delLogSet.has(l.id));
+    const rLogs = (Array.isArray(remoteLogs) ? remoteLogs : []).filter(l => l && l.id && !delLogSet.has(l.id));
 
     const lLogIds = new Set(lLogs.map(l => l && l.id).filter(Boolean));
     const rLogIds = new Set(rLogs.map(l => l && l.id).filter(Boolean));
 
     const logMap = {};
-    rLogs.forEach(l => { if (l && l.id) logMap[l.id] = l; });
-    lLogs.forEach(l => { if (l && l.id && !logMap[l.id]) logMap[l.id] = l; });
+    rLogs.forEach(l => { if (l && l.id && !delLogSet.has(l.id)) logMap[l.id] = l; });
+    lLogs.forEach(l => { if (l && l.id && !delLogSet.has(l.id) && !logMap[l.id]) logMap[l.id] = l; });
     const mergedLogs = Object.values(logMap)
       .sort((a, b) => {
         const tsDiff = (Number(b.ts) || 0) - (Number(a.ts) || 0);
@@ -9531,18 +9570,28 @@
           state.advances = mergeArrayById(state.advances, pullData.advances, { deletedIds: combinedDeletedAdv, sortDescByDate: true });
         }
         if (pullData.settings) {
+          const cloudDelICLogs = Array.isArray(pullData.settings.deletedInternetCardLogIds) ? pullData.settings.deletedInternetCardLogIds : [];
+          const combinedDelICLogs = Array.from(new Set([...(state.settings.deletedInternetCardLogIds || []), ...cloudDelICLogs])).slice(-500);
+          state.settings.deletedInternetCardLogIds = combinedDelICLogs;
           if (Array.isArray(pullData.settings.internetCards) || Array.isArray(pullData.settings.internetCardLogs)) {
             const mergedIC = mergeInternetCardsState(
               state.settings.internetCards,
               state.settings.internetCardLogs,
               pullData.settings.internetCards,
-              pullData.settings.internetCardLogs
+              pullData.settings.internetCardLogs,
+              combinedDelICLogs
             );
             if (mergedIC.cards.length > 0) state.settings.internetCards = mergedIC.cards;
             if (mergedIC.logs.length > 0) state.settings.internetCardLogs = mergedIC.logs;
           }
+          const cloudDelCMLogs = Array.isArray(pullData.settings.deletedChargingMachineLogIds) ? pullData.settings.deletedChargingMachineLogIds : [];
+          const combinedDelCMLogs = Array.from(new Set([...(state.settings.deletedChargingMachineLogIds || []), ...cloudDelCMLogs])).slice(-500);
+          state.settings.deletedChargingMachineLogIds = combinedDelCMLogs;
           if (Array.isArray(pullData.settings.chargingMachineLogs)) {
-            state.settings.chargingMachineLogs = mergeArrayById(state.settings.chargingMachineLogs, pullData.settings.chargingMachineLogs, { sortDescByDate: true, limit: 800 });
+            state.settings.chargingMachineLogs = mergeArrayById(state.settings.chargingMachineLogs, pullData.settings.chargingMachineLogs, { deletedIds: combinedDelCMLogs, sortDescByDate: true, limit: 800 });
+          } else if (combinedDelCMLogs.length > 0) {
+            const _dcmlSet = new Set(combinedDelCMLogs);
+            state.settings.chargingMachineLogs = (state.settings.chargingMachineLogs || []).filter(l => l && !_dcmlSet.has(l.id));
           }
           const cloudDelMachines = Array.isArray(pullData.settings.deletedChargingMachineIds) ? pullData.settings.deletedChargingMachineIds : [];
           const combinedDelMachines = Array.from(new Set([...(state.settings.deletedChargingMachineIds || []), ...cloudDelMachines])).slice(-200);
@@ -9629,9 +9678,11 @@
         if (!shouldPush && pullData.settings && Object.keys(pullData.settings).length > 0) {
           const localCards = state.settings.internetCards;
           const localCardLogs = state.settings.internetCardLogs;
+          const localDelICLogs = state.settings.deletedInternetCardLogIds;
           const localCats = state.settings.productCategories;
           const localMachines = state.settings.chargingMachines;
           const localMachineLogs = state.settings.chargingMachineLogs;
+          const localDelCMLogs = state.settings.deletedChargingMachineLogIds;
           const localEmps = state.settings.employees;
           const localAuditLog = state.settings.auditLog;
           const localTrashBin = state.settings.trashBin;
@@ -9651,8 +9702,12 @@
           if (Array.isArray(localCards) && localCards.length > 0) {
             state.settings.internetCards = localCards;
           }
-          if (Array.isArray(localCardLogs) && localCardLogs.length > 0) {
-            state.settings.internetCardLogs = localCardLogs;
+          if (Array.isArray(localCardLogs)) {
+            const _dSet = new Set(Array.isArray(localDelICLogs) ? localDelICLogs : []);
+            state.settings.internetCardLogs = localCardLogs.filter(l => l && l.id && !_dSet.has(l.id));
+          }
+          if (Array.isArray(localDelICLogs) && localDelICLogs.length > 0) {
+            state.settings.deletedInternetCardLogIds = localDelICLogs;
           }
           if (Array.isArray(localCats) && localCats.length > 0) {
             state.settings.productCategories = localCats;
@@ -9660,8 +9715,12 @@
           if (Array.isArray(localMachines) && localMachines.length > 0) {
             state.settings.chargingMachines = localMachines;
           }
-          if (Array.isArray(localMachineLogs) && localMachineLogs.length > 0) {
-            state.settings.chargingMachineLogs = localMachineLogs;
+          if (Array.isArray(localMachineLogs)) {
+            const _dmLogSet = new Set(Array.isArray(localDelCMLogs) ? localDelCMLogs : []);
+            state.settings.chargingMachineLogs = localMachineLogs.filter(l => l && (!_dmLogSet.has(l.id)));
+          }
+          if (Array.isArray(localDelCMLogs) && localDelCMLogs.length > 0) {
+            state.settings.deletedChargingMachineLogIds = localDelCMLogs;
           }
           if (Array.isArray(localEmps) && localEmps.length > 0) {
             state.settings.employees = localEmps;
@@ -16762,10 +16821,96 @@
     const stack = getUndoStack();
     if (stack.length === 0) return showToast('ℹ️ لا توجد عمليات مسجلة للتراجع عنها حالياً');
     const snap = stack.shift();
-    state.contracts = snap.contracts || [];
-    state.products = snap.products || [];
-    state.cashSales = snap.cashSales || [];
-    state.settings = Object.assign(state.settings, snap.settings || {});
+    const nowIso = new Date().toISOString();
+    const nowTs = Date.now();
+
+    // Helper: detect IDs present before undo that are removed after undo (so cloud never resurrects them)
+    const diffRemovedIds = (currArr, snapArr) => {
+      const sSet = new Set((Array.isArray(snapArr) ? snapArr : []).map(x => x && x.id).filter(Boolean));
+      return (Array.isArray(currArr) ? currArr : []).map(x => x && x.id).filter(id => id && !sSet.has(id));
+    };
+    const addTombstones = (key, ids, limit) => {
+      if (!ids || ids.length === 0) return;
+      state.settings = state.settings || {};
+      const existing = Array.isArray(state.settings[key]) ? state.settings[key] : [];
+      state.settings[key] = Array.from(new Set([...existing, ...ids])).slice(-(limit || 500));
+    };
+    const stampChangedItems = (currArr, restoredArr, useNumericTs) => {
+      const currMap = {};
+      (Array.isArray(currArr) ? currArr : []).forEach(x => { if (x && x.id) currMap[x.id] = JSON.stringify(x); });
+      (Array.isArray(restoredArr) ? restoredArr : []).forEach(x => {
+        if (!x || !x.id) return;
+        if (!currMap[x.id] || currMap[x.id] !== JSON.stringify(x)) {
+          x.updatedAt = useNumericTs ? nowTs : nowIso;
+        }
+      });
+    };
+
+    const prevContracts = state.contracts || [];
+    const prevProducts = state.products || [];
+    const prevCashSales = state.cashSales || [];
+    const prevSettings = state.settings || {};
+    const prevICLogs = Array.isArray(prevSettings.internetCardLogs) ? prevSettings.internetCardLogs : [];
+    const prevCMLogs = Array.isArray(prevSettings.chargingMachineLogs) ? prevSettings.chargingMachineLogs : [];
+    const prevCMachines = Array.isArray(prevSettings.chargingMachines) ? prevSettings.chargingMachines : [];
+    const prevPayouts = Array.isArray(prevSettings.cameraPartnerPayouts) ? prevSettings.cameraPartnerPayouts : [];
+    const prevPurchases = Array.isArray(prevSettings.partnerStockPurchases) ? prevSettings.partnerStockPurchases : [];
+    const existingDel = {
+      contracts: Array.isArray(prevSettings.deletedContractIds) ? prevSettings.deletedContractIds.slice() : [],
+      products: Array.isArray(prevSettings.deletedProductIds) ? prevSettings.deletedProductIds.slice() : [],
+      cashSales: Array.isArray(prevSettings.deletedCashSaleIds) ? prevSettings.deletedCashSaleIds.slice() : [],
+      icLogs: Array.isArray(prevSettings.deletedInternetCardLogIds) ? prevSettings.deletedInternetCardLogIds.slice() : [],
+      cmLogs: Array.isArray(prevSettings.deletedChargingMachineLogIds) ? prevSettings.deletedChargingMachineLogIds.slice() : [],
+      cmachines: Array.isArray(prevSettings.deletedChargingMachineIds) ? prevSettings.deletedChargingMachineIds.slice() : [],
+      payouts: Array.isArray(prevSettings.deletedPartnerPayoutIds) ? prevSettings.deletedPartnerPayoutIds.slice() : [],
+      purchases: Array.isArray(prevSettings.deletedPartnerPurchaseIds) ? prevSettings.deletedPartnerPurchaseIds.slice() : []
+    };
+
+    const snapContracts = snap.contracts || [];
+    const snapProducts = snap.products || [];
+    const snapCashSales = snap.cashSales || [];
+    const snapSettings = snap.settings || {};
+
+    const rmContracts = diffRemovedIds(prevContracts, snapContracts);
+    const rmProducts = diffRemovedIds(prevProducts, snapProducts);
+    const rmCashSales = diffRemovedIds(prevCashSales, snapCashSales);
+    const rmICLogs = diffRemovedIds(prevICLogs, snapSettings.internetCardLogs);
+    const rmCMLogs = diffRemovedIds(prevCMLogs, snapSettings.chargingMachineLogs);
+    const rmCMachines = diffRemovedIds(prevCMachines, snapSettings.chargingMachines);
+    const rmPayouts = diffRemovedIds(prevPayouts, snapSettings.cameraPartnerPayouts);
+    const rmPurchases = diffRemovedIds(prevPurchases, snapSettings.partnerStockPurchases);
+
+    // Stamp updatedAt on every restored item that differs from pre-undo state so it BEATS cloud during sync
+    stampChangedItems(prevContracts, snapContracts, false);
+    stampChangedItems(prevProducts, snapProducts, false);
+    stampChangedItems(prevCashSales, snapCashSales, false);
+
+    state.contracts = snapContracts;
+    state.products = snapProducts;
+    state.cashSales = snapCashSales;
+    state.settings = Object.assign(state.settings, snapSettings);
+
+    // Preserve prior tombstones + add newly undone IDs (never lose a deletion!)
+    state.settings.deletedContractIds = Array.from(new Set([...existingDel.contracts, ...(state.settings.deletedContractIds || []), ...rmContracts])).slice(-500);
+    state.settings.deletedProductIds = Array.from(new Set([...existingDel.products, ...(state.settings.deletedProductIds || []), ...rmProducts])).slice(-1000);
+    state.settings.deletedCashSaleIds = Array.from(new Set([...existingDel.cashSales, ...(state.settings.deletedCashSaleIds || []), ...rmCashSales])).slice(-500);
+    state.settings.deletedInternetCardLogIds = Array.from(new Set([...existingDel.icLogs, ...(state.settings.deletedInternetCardLogIds || []), ...rmICLogs])).slice(-500);
+    state.settings.deletedChargingMachineLogIds = Array.from(new Set([...existingDel.cmLogs, ...(state.settings.deletedChargingMachineLogIds || []), ...rmCMLogs])).slice(-500);
+    state.settings.deletedChargingMachineIds = Array.from(new Set([...existingDel.cmachines, ...(state.settings.deletedChargingMachineIds || []), ...rmCMachines])).slice(-200);
+    state.settings.deletedPartnerPayoutIds = Array.from(new Set([...existingDel.payouts, ...(state.settings.deletedPartnerPayoutIds || []), ...rmPayouts])).slice(-500);
+    state.settings.deletedPartnerPurchaseIds = Array.from(new Set([...existingDel.purchases, ...(state.settings.deletedPartnerPurchaseIds || []), ...rmPurchases])).slice(-500);
+
+    // Ensure restored contracts/cashSales/products/cards/machines win over cloud after undo
+    if (rmICLogs.length > 0 && Array.isArray(state.settings.internetCards)) {
+      state.settings.internetCards.forEach(c => { if (c) c.updatedAt = nowTs; });
+    }
+    if (rmCMLogs.length > 0 && Array.isArray(state.settings.chargingMachines)) {
+      state.settings.chargingMachines.forEach(m => { if (m) m.updatedAt = nowIso; });
+    }
+    stampChangedItems(prevCMachines, state.settings.chargingMachines, false);
+    stampChangedItems(prevPayouts, state.settings.cameraPartnerPayouts, false);
+    stampChangedItems(prevPurchases, state.settings.partnerStockPurchases, false);
+
     try { localStorage.setItem('ps_undo_history', JSON.stringify(stack)); } catch (e) {}
 
     recordAuditEvent('undo_action', `تراجع عن عملية: ${snap.label}`, 'الحالة المعدلة', `استعادة لقطة (${snap.time})`);
@@ -20630,12 +20775,33 @@ ${rec.note} (${Number(rec.amount || 0).toLocaleString()} ج.م)`)) return;
     } else {
       state.capturedPhotos[slotKey] = compressedBase64;
       const prevEl = document.getElementById(`prev_${slotKey}`);
+      const wrapEl = document.getElementById(`wrap_prev_${slotKey}`);
       if (prevEl) {
         prevEl.src = compressedBase64;
         prevEl.style.display = 'block';
       }
+      if (wrapEl) wrapEl.classList.add('has-img');
       showToast('✅ تم التقاط وقص صورة البطاقة بدقة');
     }
+  }
+
+
+  function clearNewContractPhoto(slotKey) {
+    if (state && state.capturedPhotos) {
+      delete state.capturedPhotos[slotKey];
+    }
+    const prevEl = document.getElementById(`prev_${slotKey}`);
+    const wrapEl = document.getElementById(`wrap_prev_${slotKey}`);
+    if (prevEl) {
+      prevEl.removeAttribute('src');
+      prevEl.style.display = 'none';
+    }
+    if (wrapEl) wrapEl.classList.remove('has-img');
+    const camInp = document.getElementById(`inp_${slotKey}_cam`);
+    const galInp = document.getElementById(`inp_${slotKey}_gal`);
+    if (camInp) camInp.value = '';
+    if (galInp) galInp.value = '';
+    if (typeof showToast === 'function') showToast('🗑️ تم مسح الصورة — يمكنك اختيار أخرى');
   }
 
 </script>
