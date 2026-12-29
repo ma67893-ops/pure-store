@@ -1951,6 +1951,26 @@
 </div>
 
 <!-- Quick Product Lookup Modal (للمدير والموظفين - عرض سري وآمن أمام العميل) -->
+<div id="imeiStripScannerModal" class="hidden" style="position:fixed;inset:0;z-index:10960;background:#000;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">
+  <video id="imeiStripVideo" autoplay playsinline muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;"></video>
+
+  <div style="position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:linear-gradient(180deg,rgba(0,0,0,0.82),rgba(0,0,0,0));">
+    <div id="imeiStripTitle" style="color:#fff;font-weight:800;font-size:14.5px;">📏 وجّه الشريط على باركود السيريال</div>
+    <button type="button" onclick="closeImeiStripScanner()" style="background:rgba(255,255,255,0.18);color:#fff;border:1px solid rgba(255,255,255,0.35);border-radius:10px;padding:6px 12px;font-size:14px;font-weight:800;cursor:pointer;">✕</button>
+  </div>
+
+  <div style="position:relative;z-index:1;flex:1;display:flex;align-items:center;justify-content:center;pointer-events:none;">
+    <div id="imeiStripGuideFrame" style="width:min(88vw,440px);height:88px;border:2.5px solid #22c55e;border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,0.72), inset 0 0 0 1px rgba(255,255,255,0.3);position:relative;">
+      <div style="position:absolute;left:8px;right:8px;top:50%;height:2px;background:rgba(239,68,68,0.85);box-shadow:0 0 6px rgba(239,68,68,0.9);"></div>
+      <div style="position:absolute;bottom:-30px;left:0;right:0;text-align:center;color:#e2e8f0;font-size:12px;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,0.9);">ضع باركود IMEI المطلوب فقط داخل الشريط الأخضر</div>
+    </div>
+  </div>
+
+  <div style="position:relative;z-index:2;padding:14px;text-align:center;background:linear-gradient(0deg,rgba(0,0,0,0.84),rgba(0,0,0,0));color:#cbd5e1;font-size:12px;font-weight:700;" id="imeiStripStatus">
+    ⏳ جاري البحث التلقائي عن الباركود داخل الشريط...
+  </div>
+</div>
+
 <div id="idCamScannerModal" class="hidden" style="position:fixed;inset:0;z-index:10950;background:#000;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">
   <video id="idCamVideo" autoplay playsinline muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;"></video>
 
@@ -6055,13 +6075,25 @@
     const subType = prefill ? String(prefill.specSubType || '') : '';
     const capacity = prefill ? String(prefill.specCapacity || '').replace(/"/g, '&quot;') : '';
     const extra = prefill ? String(prefill.specExtra || '').replace(/"/g, '&quot;') : '';
+    const imei1 = prefill ? String(prefill.imei1 || '').replace(/"/g, '&quot;') : '';
+    const imei2 = prefill ? String(prefill.imei2 || '').replace(/"/g, '&quot;') : '';
 
     if (cat === 'mobiles') {
       return `
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px;">
           <input type="text" class="p-spec-ram" list="dlMobileRam" value="${ram}" placeholder="الرام (8GB)" style="margin-bottom:0;font-size:12px;padding:7px 8px;" />
           <input type="text" class="p-spec-storage" list="dlMobileStorage" value="${storage}" placeholder="المساحة (256GB)" style="margin-bottom:0;font-size:12px;padding:7px 8px;" />
           <input type="text" class="p-spec-color" value="${color}" placeholder="اللون (أسود)" style="margin-bottom:0;font-size:12px;padding:7px 8px;" />
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">
+          <div style="display:flex;gap:4px;align-items:center;">
+            <input type="text" class="p-spec-imei1" inputmode="numeric" maxlength="20" value="${imei1}" placeholder="IMEI 1 (الخط الأول)" style="margin-bottom:0;font-size:12px;padding:7px 8px;font-family:monospace;font-weight:700;flex:1;min-width:0;" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="openImeiStripScanner(this.previousElementSibling, 'IMEI 1')" title="مسح سيريال IMEI 1 بشريط الكاميرا الضيق" style="padding:6px 8px;font-size:13px;flex-shrink:0;">📷</button>
+          </div>
+          <div style="display:flex;gap:4px;align-items:center;">
+            <input type="text" class="p-spec-imei2" inputmode="numeric" maxlength="20" value="${imei2}" placeholder="IMEI 2 (اختياري)" style="margin-bottom:0;font-size:12px;padding:7px 8px;font-family:monospace;font-weight:700;flex:1;min-width:0;" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="openImeiStripScanner(this.previousElementSibling, 'IMEI 2')" title="مسح سيريال IMEI 2 بشريط الكاميرا الضيق" style="padding:6px 8px;font-size:13px;flex-shrink:0;">📷</button>
+          </div>
         </div>
       `;
     }
@@ -6096,6 +6128,8 @@
     const specSubType = (row.querySelector('.p-spec-subtype') && row.querySelector('.p-spec-subtype').value.trim()) || '';
     const specCapacity = (row.querySelector('.p-spec-capacity') && row.querySelector('.p-spec-capacity').value.trim()) || '';
     const specExtra = (row.querySelector('.p-spec-extra') && row.querySelector('.p-spec-extra').value.trim()) || '';
+    const imei1 = (row.querySelector('.p-spec-imei1') && row.querySelector('.p-spec-imei1').value.trim()) || '';
+    const imei2 = (row.querySelector('.p-spec-imei2') && row.querySelector('.p-spec-imei2').value.trim()) || '';
 
     const parts = [];
     if (specSubType) parts.push(specSubType);
@@ -6104,9 +6138,13 @@
     if (specStorage) parts.push(specStorage);
     if (specColor) parts.push(specColor);
     if (specExtra) parts.push(specExtra);
+    if (imei1) parts.push(`IMEI1: ${imei1}`);
+    if (imei2) parts.push(`IMEI2: ${imei2}`);
 
     return {
       specs: parts.join(' • '),
+      imei1,
+      imei2,
       specRam,
       specStorage,
       specColor,
@@ -11096,6 +11134,21 @@
       }
       existingSerials.add(uniqueSerial.toLowerCase());
       serialsToAdd.push(uniqueSerial);
+    }
+
+    const _invWrapChk = document.getElementById('pNewSpecsWrap');
+    if (_invWrapChk) {
+      const _spChk = extractProductSpecsFromRow(_invWrapChk);
+      const _checkImeis = [_spChk.imei1, _spChk.imei2].filter(Boolean);
+      if (_checkImeis.length > 0 && qty > 1) {
+        return showToast('⚠️ عند إدخال IMEI لموبايل يجب أن تكون الكمية (1) لأن كل جهاز له سيريال فريد');
+      }
+      for (const _im of _checkImeis) {
+        const _dup = (state.products || []).find(p => p && (String(p.imei1 || '') === _im || String(p.imei2 || '') === _im));
+        if (_dup) {
+          return showToast(`⛔ الـ IMEI (${_im}) مسجّل بالفعل في المخزن للجهاز: ${_dup.name} (${_dup.serial || ''})`);
+        }
+      }
     }
 
     pushUndoSnapshot(`إضافة ${qty} قطعة: ${name}`);
@@ -20802,6 +20855,107 @@ ${rec.note} (${Number(rec.amount || 0).toLocaleString()} ج.م)`)) return;
     if (camInp) camInp.value = '';
     if (galInp) galInp.value = '';
     if (typeof showToast === 'function') showToast('🗑️ تم مسح الصورة — يمكنك اختيار أخرى');
+  }
+
+
+  // ====== Narrow Strip Camera Barcode Scanner for Mobile IMEI / Serial ======
+  var _imeiStream = null;
+  var _imeiScanTimer = null;
+  var _imeiTargetInput = null;
+  var _imeiDetector = null;
+
+  async function openImeiStripScanner(targetInputEl, labelText) {
+    _imeiTargetInput = targetInputEl || null;
+    if (!targetInputEl) return;
+    const modal = document.getElementById('imeiStripScannerModal');
+    const video = document.getElementById('imeiStripVideo');
+    const title = document.getElementById('imeiStripTitle');
+    const status = document.getElementById('imeiStripStatus');
+
+    if (!('BarcodeDetector' in window) || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showToast('ℹ️ هذا المتصفح لا يدعم قراءة الباركود بالشريط — استخدم جهاز الباركود أو الإدخال اليدوي');
+      try { targetInputEl.focus(); } catch (e) {}
+      return;
+    }
+
+    if (title) title.textContent = `📏 امسح باركود ${labelText || 'IMEI'} داخل الشريط`;
+    if (status) status.textContent = '⏳ جاري تشغيل الكاميرا والبحث داخل الشريط...';
+    if (modal) { modal.classList.remove('hidden'); modal.style.display = 'flex'; }
+
+    try {
+      stopImeiStripTracks();
+      _imeiDetector = _imeiDetector || new BarcodeDetector({ formats: ['code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'itf', 'qr_code'] });
+      _imeiStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: false
+      });
+      video.srcObject = _imeiStream;
+      await video.play();
+      if (status) status.textContent = '🔍 ضع باركود واحد فقط داخل الشريط الأخضر للالتقاط الفوري';
+
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      let busy = false;
+
+      _imeiScanTimer = setInterval(async () => {
+        if (busy || !video.videoWidth || !video.videoHeight) return;
+        const frame = document.getElementById('imeiStripGuideFrame');
+        if (!frame) return;
+        busy = true;
+        try {
+          const vRect = video.getBoundingClientRect();
+          const fRect = frame.getBoundingClientRect();
+          const vw = video.videoWidth;
+          const vh = video.videoHeight;
+          const scale = Math.max(vRect.width / vw, vRect.height / vh);
+          const offsetX = (vRect.width - vw * scale) / 2;
+          const offsetY = (vRect.height - vh * scale) / 2;
+          const sx = Math.max(0, (fRect.left - vRect.left - offsetX) / scale);
+          const sy = Math.max(0, (fRect.top - vRect.top - offsetY) / scale);
+          const sw = Math.max(10, Math.min(vw - sx, fRect.width / scale));
+          const sh = Math.max(10, Math.min(vh - sy, fRect.height / scale));
+
+          canvas.width = Math.round(sw);
+          canvas.height = Math.round(sh);
+          ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+          const codes = await _imeiDetector.detect(canvas);
+          if (codes && codes.length > 0 && codes[0].rawValue) {
+            const val = String(codes[0].rawValue).trim();
+            if (val) {
+              try { if (navigator.vibrate) navigator.vibrate(80); } catch (e) {}
+              if (_imeiTargetInput) {
+                _imeiTargetInput.value = val;
+                _imeiTargetInput.dispatchEvent(new Event('input', { bubbles: true }));
+              }
+              closeImeiStripScanner();
+              showToast(`✅ تم مسح ${labelText || 'IMEI'}: ${val}`);
+            }
+          }
+        } catch (e) {}
+        busy = false;
+      }, 220);
+    } catch (err) {
+      closeImeiStripScanner();
+      showToast('⚠️ تعذر فتح الكاميرا — تأكد من إعطاء صلاحية الكاميرا للمتصفح');
+    }
+  }
+
+  function stopImeiStripTracks() {
+    if (_imeiScanTimer) { clearInterval(_imeiScanTimer); _imeiScanTimer = null; }
+    if (_imeiStream) {
+      try { _imeiStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+      _imeiStream = null;
+    }
+    const video = document.getElementById('imeiStripVideo');
+    if (video) { try { video.srcObject = null; } catch (e) {} }
+  }
+
+  function closeImeiStripScanner() {
+    stopImeiStripTracks();
+    const modal = document.getElementById('imeiStripScannerModal');
+    if (modal) { modal.classList.add('hidden'); modal.style.display = ''; }
+    _imeiTargetInput = null;
   }
 
 </script>
