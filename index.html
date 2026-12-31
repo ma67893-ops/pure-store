@@ -2751,6 +2751,17 @@
           <label>ملاحظات / اللون / الضمان (اختياري)</label>
           <input type="text" id="pNewNote" placeholder="مثلاً: ضمان العربي - لون سيلفر" />
 
+          <div id="pNewKeepTemplateBar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.28);border-radius:10px;padding:8px 10px;margin-bottom:10px;flex-wrap:wrap;">
+            <label style="display:flex;align-items:center;gap:8px;margin:0;cursor:pointer;font-size:12.5px;font-weight:700;color:var(--text);">
+              <input type="checkbox" id="pNewKeepTemplate" onchange="onKeepTemplateToggle()" style="width:18px;height:18px;margin:0;cursor:pointer;accent-color:var(--primary);" />
+              <span>📌 تثبيت بيانات الموديل لإدخال جهاز تالي سريعاً (يمسح السيريال و IMEI فقط)</span>
+            </label>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span id="pNewKeepCountBadge" class="badge badge-info hidden" style="font-size:11px;padding:3px 8px;"></span>
+              <button type="button" id="pNewResetAllBtn" class="btn btn-outline btn-sm hidden" onclick="resetNewProductFormAll()" style="padding:3px 8px;font-size:11px;">🧹 مسح الكل</button>
+            </div>
+          </div>
+
           <button type="button" class="btn btn-primary" onclick="saveNewProductItem()">
             <svg class="svg-ic"><use href="#ic-plus-circle"></use></svg><span>حفظ المنتج في المخزن</span>
           </button>
@@ -6092,11 +6103,11 @@
         </div>
         <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">
           <div style="display:flex;gap:4px;align-items:center;">
-            <input type="text" class="p-spec-imei1" inputmode="numeric" maxlength="20" value="${imei1}" placeholder="IMEI 1 (الخط الأول)" style="margin-bottom:0;font-size:12px;padding:7px 8px;font-family:monospace;font-weight:700;flex:1;min-width:0;" />
+            <input type="text" class="p-spec-imei1" inputmode="numeric" maxlength="20" value="${imei1}" placeholder="IMEI 1 (الخط الأول)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); const _w=this.closest('.p-specs-wrap, #pNewSpecsWrap'); const _n=_w&&_w.querySelector('.p-spec-imei2'); if(_n) _n.focus(); }" style="margin-bottom:0;font-size:12px;padding:7px 8px;font-family:monospace;font-weight:700;flex:1;min-width:0;" />
             <button type="button" class="btn btn-outline btn-sm" onclick="openImeiStripScanner(this.previousElementSibling, 'IMEI 1')" title="مسح سيريال IMEI 1 بشريط الكاميرا الضيق" style="padding:6px 8px;font-size:13px;flex-shrink:0;">📷</button>
           </div>
           <div style="display:flex;gap:4px;align-items:center;">
-            <input type="text" class="p-spec-imei2" inputmode="numeric" maxlength="20" value="${imei2}" placeholder="IMEI 2 (اختياري)" style="margin-bottom:0;font-size:12px;padding:7px 8px;font-family:monospace;font-weight:700;flex:1;min-width:0;" />
+            <input type="text" class="p-spec-imei2" inputmode="numeric" maxlength="20" value="${imei2}" placeholder="IMEI 2 (اختياري)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); if(document.getElementById('pNewKeepTemplate')&&document.getElementById('pNewKeepTemplate').checked&&this.closest('#pNewSpecsWrap')){ saveNewProductItem(); } }" style="margin-bottom:0;font-size:12px;padding:7px 8px;font-family:monospace;font-weight:700;flex:1;min-width:0;" />
             <button type="button" class="btn btn-outline btn-sm" onclick="openImeiStripScanner(this.previousElementSibling, 'IMEI 2')" title="مسح سيريال IMEI 2 بشريط الكاميرا الضيق" style="padding:6px 8px;font-size:13px;flex-shrink:0;">📷</button>
           </div>
         </div>
@@ -11062,6 +11073,12 @@
     if (exists) {
       showToast(`⚠️ هذا السيريال مسجل مسبقاً (${exists.name} - ${exists.status === 'available' ? 'متاح' : 'مباع'})`);
     }
+    const keepOn = Boolean(document.getElementById('pNewKeepTemplate') && document.getElementById('pNewKeepTemplate').checked);
+    const curCat = (document.getElementById('pNewCategory') && document.getElementById('pNewCategory').value) || '';
+    if (keepOn && curCat === 'mobiles') {
+      const imei1El = document.querySelector('#pNewSpecsWrap .p-spec-imei1');
+      if (imei1El) { imei1El.focus(); return; }
+    }
     const nameEl = document.getElementById('pNewName');
     if (nameEl) nameEl.focus();
   }
@@ -11180,14 +11197,30 @@
       }, specObj));
     }
 
+    const keepTemplate = Boolean(document.getElementById('pNewKeepTemplate') && document.getElementById('pNewKeepTemplate').checked);
     document.getElementById('pNewSerial').value = '';
     if (qtyEl) qtyEl.value = '1';
     const batchQtyEl = document.getElementById('pNewBatchQty');
     if (batchQtyEl) batchQtyEl.value = '1';
-    document.getElementById('pNewCost').value = '';
-    document.getElementById('pNewPrice').value = '';
-    document.getElementById('pNewNote').value = '';
-    onNewInventoryCategoryChange(category);
+
+    if (keepTemplate) {
+      const _w = document.getElementById('pNewSpecsWrap');
+      if (_w) {
+        const _i1 = _w.querySelector('.p-spec-imei1');
+        const _i2 = _w.querySelector('.p-spec-imei2');
+        if (_i1) _i1.value = '';
+        if (_i2) _i2.value = '';
+      }
+      _pNewKeepSessionCount += qty;
+      updateKeepTemplateBadge();
+    } else {
+      document.getElementById('pNewCost').value = '';
+      document.getElementById('pNewPrice').value = '';
+      document.getElementById('pNewNote').value = '';
+      onNewInventoryCategoryChange(category);
+      _pNewKeepSessionCount = 0;
+      updateKeepTemplateBadge();
+    }
     previewProductMargin();
     document.getElementById('pNewSerial').focus();
 
@@ -11195,9 +11228,60 @@
     syncWithCloud(false, true);
     renderProductsTab();
     refreshStockDropdowns();
-    showToast(qty > 1
-      ? `✅ تم إضافة ${qty} قطع من "${name}" للمخزن بنجاح`
-      : `✅ تم إضافة "${name}" (${serialsToAdd[0]}) للمخزن`);
+    if (keepTemplate) {
+      showToast(`📌 تم إضافة "${name}" (${serialsToAdd[0]}) — البيانات ثابتة، امسح الجهاز التالي (#${_pNewKeepSessionCount})`);
+    } else {
+      showToast(qty > 1
+        ? `✅ تم إضافة ${qty} قطع من "${name}" للمخزن بنجاح`
+        : `✅ تم إضافة "${name}" (${serialsToAdd[0]}) للمخزن`);
+    }
+  }
+
+  var _pNewKeepSessionCount = 0;
+
+  function updateKeepTemplateBadge() {
+    const chk = document.getElementById('pNewKeepTemplate');
+    const badge = document.getElementById('pNewKeepCountBadge');
+    const rstBtn = document.getElementById('pNewResetAllBtn');
+    const isOn = Boolean(chk && chk.checked);
+    if (rstBtn) rstBtn.classList.toggle('hidden', !isOn);
+    if (badge) {
+      if (isOn && _pNewKeepSessionCount > 0) {
+        badge.textContent = `تم إدخال: ${_pNewKeepSessionCount}`;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+  }
+
+  function onKeepTemplateToggle() {
+    const chk = document.getElementById('pNewKeepTemplate');
+    if (chk && !chk.checked) {
+      _pNewKeepSessionCount = 0;
+    }
+    updateKeepTemplateBadge();
+    const sEl = document.getElementById('pNewSerial');
+    if (chk && chk.checked && sEl) sEl.focus();
+  }
+
+  function resetNewProductFormAll() {
+    const cat = (document.getElementById('pNewCategory') && document.getElementById('pNewCategory').value) || 'appliances';
+    const chk = document.getElementById('pNewKeepTemplate');
+    if (chk) chk.checked = false;
+    _pNewKeepSessionCount = 0;
+    updateKeepTemplateBadge();
+    if (document.getElementById('pNewSerial')) document.getElementById('pNewSerial').value = '';
+    if (document.getElementById('pNewQty')) document.getElementById('pNewQty').value = '1';
+    if (document.getElementById('pNewBatchQty')) document.getElementById('pNewBatchQty').value = '1';
+    if (document.getElementById('pNewName')) document.getElementById('pNewName').value = '';
+    if (document.getElementById('pNewCost')) document.getElementById('pNewCost').value = '';
+    if (document.getElementById('pNewPrice')) document.getElementById('pNewPrice').value = '';
+    if (document.getElementById('pNewNote')) document.getElementById('pNewNote').value = '';
+    onNewInventoryCategoryChange(cat);
+    previewProductMargin();
+    if (document.getElementById('pNewName')) document.getElementById('pNewName').focus();
+    showToast('🧹 تم مسح جميع الحقول لبدء موديل جديد');
   }
 
   let lowStockFilter = 'alerts';
