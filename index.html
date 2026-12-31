@@ -2769,7 +2769,7 @@
             </div>
           </div>
 
-          <input type="text" id="productsSearchInput" placeholder="🔍 بحث بالسيريال / QR أو اسم المنتج أو اسم المشتري..." oninput="renderProductsTab()" />
+          <input type="text" id="productsSearchInput" placeholder="🔍 بحث بالماركة أو الاسم أو السيريال / IMEI أو المشتري..." oninput="renderProductsTab()" />
 
           <div class="tab-pills">
             <button class="pill active" onclick="setProductsFilter('available', this)">متاح للبيع</button>
@@ -6079,8 +6079,13 @@
     const imei2 = prefill ? String(prefill.imei2 || '').replace(/"/g, '&quot;') : '';
 
     if (cat === 'mobiles') {
+      const mobileBrands = ['آيفون','سامسونج','أوبو','شاومي','ريلمي','هونور','إنفنكس','فيفو','تكنو','نوكيا','هواوي','ون بلس','جوجل بيكسل','موتورولا','إيتل','أخرى'];
+      const brandOpts = ['<option value="">نوع / ماركة الموبايل</option>'].concat(
+        mobileBrands.map(b => `<option value="${b}" ${subType===b?'selected':''}>${b}</option>`)
+      ).join('');
       return `
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px;">
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:6px;">
+          <select class="p-spec-subtype" style="margin-bottom:0;font-size:12px;padding:7px 6px;font-weight:700;">${brandOpts}</select>
           <input type="text" class="p-spec-ram" list="dlMobileRam" value="${ram}" placeholder="الرام (8GB)" style="margin-bottom:0;font-size:12px;padding:7px 8px;" />
           <input type="text" class="p-spec-storage" list="dlMobileStorage" value="${storage}" placeholder="المساحة (256GB)" style="margin-bottom:0;font-size:12px;padding:7px 8px;" />
           <input type="text" class="p-spec-color" value="${color}" placeholder="اللون (أسود)" style="margin-bottom:0;font-size:12px;padding:7px 8px;" />
@@ -13213,7 +13218,7 @@
     const filtered = all.filter(p => {
       if (productsFilter !== 'all' && p.status !== productsFilter) return false;
       if (q) {
-        const hay = `${p.name} ${p.serial} ${p.soldTo || ''} ${p.note || ''}`.toLowerCase();
+        const hay = `${p.name} ${p.serial} ${p.specSubType || ''} ${p.imei1 || ''} ${p.imei2 || ''} ${p.soldTo || ''} ${p.note || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
