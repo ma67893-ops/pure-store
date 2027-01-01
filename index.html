@@ -3502,6 +3502,90 @@
 
     <!-- TAB 2.6: External Employee Reports (Scoped Daily Journal for Assigned Clients) -->
     <div id="tab-ext-reports" class="tab-view hidden">
+      <div id="extRepSharedHost">
+      <div class="card" id="extRepSettlementCard" style="border-top:3px solid var(--accent);margin-bottom:14px;">
+        <div class="card-title" style="flex-wrap:wrap;gap:8px;">
+          <span class="title-with-ic">
+            <span class="title-ic-badge" style="background:rgba(16,185,129,0.14);color:var(--accent);">🛵</span>
+            <span>حساب وتصفية الموظف الخارجي (الشهر الحالي)</span>
+          </span>
+          <span class="badge badge-info" id="extRepViewModeBadge">عرض فقط</span>
+        </div>
+
+        <div id="extRepEmpSelectWrap" class="admin-only" style="margin-bottom:10px;">
+          <label style="font-size:12px;">اختر الموظف الخارجي</label>
+          <select id="extRepEmpSelect" onchange="renderExternalReportsTab()" style="margin-bottom:0;font-weight:700;"></select>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px;">
+          <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 10px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted);">كاش بيد الموظف</div>
+            <div id="extSettleCash" style="font-size:16px;font-weight:800;color:var(--text);">0 ج.م</div>
+          </div>
+          <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 10px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted);">تحصيل إلكتروني</div>
+            <div id="extSettleElec" style="font-size:16px;font-weight:800;color:#8b5cf6;">0 ج.م</div>
+          </div>
+          <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 10px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted);">دُفع بالمحل / المدير</div>
+            <div id="extSettleStorePaid" style="font-size:16px;font-weight:800;color:var(--primary);">0 ج.م</div>
+          </div>
+          <div style="background:var(--bg);border:1px solid rgba(59,130,246,0.4);border-radius:10px;padding:8px 10px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted);">إجمالي التحصيل المحتسب</div>
+            <div id="extSettleTotalCredit" style="font-size:16px;font-weight:800;color:var(--primary);">0 ج.م</div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px;">
+          <div style="background:var(--bg);border:1px solid rgba(16,185,129,0.4);border-radius:10px;padding:8px 10px;text-align:center;">
+            <div id="extSettleCommLbl" style="font-size:11px;color:var(--muted);">العمولة المستحقة</div>
+            <div id="extSettleCommVal" style="font-size:16px;font-weight:800;color:var(--accent);">0 ج.م</div>
+          </div>
+          <div style="background:var(--bg);border:1px solid rgba(239,68,68,0.35);border-radius:10px;padding:8px 10px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted);">إجمالي السُلف</div>
+            <div id="extSettleAdvancesVal" style="font-size:16px;font-weight:800;color:var(--danger);">- 0 ج.م</div>
+          </div>
+          <div style="background:var(--bg);border:1px solid rgba(16,185,129,0.5);border-radius:10px;padding:8px 10px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted);">صافي العمولة بعد السُلف</div>
+            <div id="extSettleNetCommVal" style="font-size:17px;font-weight:900;color:var(--accent);">0 ج.م</div>
+          </div>
+          <div style="background:var(--bg);border:1px solid rgba(14,165,233,0.45);border-radius:10px;padding:8px 10px;text-align:center;">
+            <div style="font-size:11px;color:var(--muted);">صافي الكاش المطلوب توريده</div>
+            <div id="extSettleHandoverVal" style="font-size:17px;font-weight:900;color:var(--primary);">0 ج.م</div>
+          </div>
+        </div>
+
+        <div class="admin-only" style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:10px;">
+          <div style="font-size:12px;font-weight:800;color:var(--primary);margin-bottom:6px;">⚙️ نسبة / قيمة عمولة الموظف</div>
+          <div style="display:grid;grid-template-columns:1.2fr 1fr auto;gap:6px;align-items:center;">
+            <select id="extRepCommType" style="margin-bottom:0;font-size:12.5px;">
+              <option value="percent">نسبة مئوية (%)</option>
+              <option value="fixed">مبلغ ثابت لكل قسط</option>
+            </select>
+            <input type="number" id="extRepCommValue" step="0.5" min="0" placeholder="القيمة" style="margin-bottom:0;font-size:12.5px;text-align:center;font-weight:700;" />
+            <button type="button" class="btn btn-primary btn-sm" onclick="saveExtRepCommConfig()">💾 حفظ</button>
+          </div>
+        </div>
+
+        <div class="admin-only" style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:10px;">
+          <div style="font-size:12px;font-weight:800;color:var(--danger);margin-bottom:6px;">➖ تسجيل سُلفة تُخصم وقت التصفية</div>
+          <div style="display:grid;grid-template-columns:1fr 1.4fr auto;gap:6px;align-items:center;">
+            <input type="number" id="extRepAdvAmount" min="1" placeholder="المبلغ (ج.م)" style="margin-bottom:0;font-size:12.5px;" />
+            <input type="text" id="extRepAdvNote" placeholder="ملاحظة (اختياري)" style="margin-bottom:0;font-size:12.5px;" />
+            <button type="button" class="btn btn-danger btn-sm" onclick="addExtRepAdvance()">➕ سُلفة</button>
+          </div>
+        </div>
+
+        <div style="margin-bottom:8px;">
+          <div style="font-size:12px;font-weight:800;color:var(--muted);margin-bottom:4px;">📋 السُلف المسجّلة لهذا الشهر (غير المُصفّاة):</div>
+          <div id="extRepAdvancesList" style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 10px;max-height:180px;overflow-y:auto;"></div>
+        </div>
+
+        <button type="button" class="btn btn-success admin-only" onclick="settleExtRepAndStartNewMonth()" style="width:100%;">
+          ✅ تصفية الشهر وبدء شهر جديد
+        </button>
+      </div>
+
       <div class="card" style="border-top:3px solid var(--primary);">
         <div class="card-title">
           <span class="title-with-ic">
@@ -3563,11 +3647,17 @@
         </div>
         <div id="extRepListContainer"></div>
       </div>
+      </div>
     </div>
 
     <!-- TAB 3: External Collector Assignment -->
     <div id="tab-assign" class="tab-view hidden">
-      <div class="card">
+      <div class="tab-pills" style="margin-bottom:12px;">
+        <button type="button" class="pill active" id="assignSubTabAssignBtn" onclick="setAssignSubTab('assign')">👥 تعيين العملاء للموظف</button>
+        <button type="button" class="pill" id="assignSubTabReportsBtn" onclick="setAssignSubTab('reports')">💰 الحساب والتقارير والعمولة</button>
+      </div>
+      <div id="assignExtRepSlot" class="hidden"></div>
+      <div class="card" id="assignClientsCard">
         <div class="card-title">
           <span>تخصيص عملاء الموظف الخارجي</span>
           <span class="badge badge-info" id="assignedCountBadge">0 عميل</span>
@@ -3588,98 +3678,6 @@
           <button class="pill" onclick="setAssignFilter('assigned', this)">المُعيّنون حالياً</button>
         </div>
         <div id="assignListContainer"></div>
-      </div>
-    </div>
-
-    <!-- TAB 4: Custody & Advances Settlement -->
-    <div id="tab-custody" class="tab-view hidden">
-      <div class="section-cfg-bar admin-only">
-        <button type="button" class="section-cfg-btn" onclick="openSectionSettings('custody')">⚙️ إعدادات العهدة والسُلف</button>
-      </div>
-      <div class="card">
-        <div class="card-title">تسجيل سُلفة جديدة على موظف</div>
-        <div class="row-2">
-          <div>
-            <label>الموظف</label>
-            <select id="advEmployee">
-              <option value="internal">موظف داخل المحل</option>
-              <option value="external">موظف خارجي</option>
-            </select>
-          </div>
-          <div>
-            <label>مبلغ السلفة (ج.م)</label>
-            <input type="number" id="advAmount" placeholder="0" />
-          </div>
-        </div>
-        <div class="row-2">
-          <div>
-            <label>التاريخ</label>
-            <input type="date" id="advDate" />
-          </div>
-          <div>
-            <label>ملاحظة</label>
-            <input type="text" id="advNote" placeholder="سبب السلفة (اختياري)" />
-          </div>
-        </div>
-        <button class="btn btn-warning" onclick="addAdvance()">➕ إضافة سلفة</button>
-      </div>
-
-      <div class="contracts-grid">
-        <div class="card">
-          <div class="card-title">تصفية حساب: موظف / شريك</div>
-          <label>اختر الموظف</label>
-          <select id="settleIntEmployeeSelect" onchange="onCustodyEmployeeChanged()">
-            <option value="internal">موظف داخل المحل</option>
-          </select>
-          <label>المرتب الشهري الأساسي (ج.م)</label>
-          <input type="number" id="internalSalaryInput" value="3000" oninput="savePayrollConfig()" />
-          <table class="summary-table">
-            <tr><td>المرتب الأساسي</td><td id="settleIntSalary">0 ج.م</td></tr>
-            <tr><td>إجمالي السُلف المسحوبة</td><td id="settleIntAdvances" style="color:var(--danger);">0 ج.م</td></tr>
-            <tr><td>صافي المرتب المستحق للدفع</td><td id="settleIntNet" style="color:var(--accent);font-size:16px;">0 ج.م</td></tr>
-          </table>
-          <button class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="clearEmployeeAdvances()">✅ تصفية وتصفير سُلف الموظف المحدد</button>
-        </div>
-
-        <div class="card">
-          <div class="card-title">تصفية عهدة: تحصيل وسُلف</div>
-          <label>اختر الموظف</label>
-          <select id="settleExtEmployeeSelect" onchange="onCustodyEmployeeChanged()">
-            <option value="external">موظف خارجي</option>
-          </select>
-          <div class="row-2">
-            <div>
-              <label>نوع العمولـة</label>
-              <select id="extCommType" onchange="savePayrollConfig()">
-                <option value="percent">نسبة مئوية (%) من التحصيل</option>
-                <option value="fixed">مبلغ ثابت لكل قسط محصّل</option>
-              </select>
-            </div>
-            <div>
-              <label>قيمة النسبة / المبلغ</label>
-              <input type="number" id="extCommValue" value="5" oninput="savePayrollConfig()" />
-            </div>
-          </div>
-          <table class="summary-table">
-            <tr><td>تحصيل نقدي (كاش بيد الموظف)</td><td id="settleExtCashCollected">0 ج.م</td></tr>
-            <tr><td>تحصيل إلكتروني (إنستاباي / محفظة)</td><td id="settleExtElectronicCollected" style="color:#8b5cf6;">0 ج.م</td></tr>
-            <tr><td>تحصيل عملائه بالمحل / المدير (محتسب للعمولة)</td><td id="settleExtStorePaid" style="color:var(--primary);font-weight:700;">0 ج.م</td></tr>
-            <tr><td>إجمالي التحصيلات المحتسبة للعمولة</td><td id="settleExtCollected">0 ج.م</td></tr>
-            <tr><td>عمولة التحصيل المستحقة له</td><td id="settleExtComm">0 ج.م</td></tr>
-            <tr><td>إجمالي السُلف المسحوبة عليه</td><td id="settleExtAdvances" style="color:var(--danger);">0 ج.م</td></tr>
-            <tr><td>صافي عمولة الموظف بعد خصم السلفة</td><td id="settleExtNetComm" style="color:var(--accent);font-size:16px;">0 ج.م</td></tr>
-            <tr><td>صافي النقدية (الكاش) المطلوب توريدها للمحل</td><td id="settleExtHandover" style="color:var(--primary);font-size:16px;">0 ج.م</td></tr>
-          </table>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
-            <button class="btn btn-outline btn-sm" style="flex:1;min-width:170px;" onclick="clearExternalCustody()">✅ إتمام تصفية عهدة وسُلف الموظف المحدد</button>
-            <button class="btn btn-primary btn-sm" style="flex:1;min-width:140px;" onclick="openCustodyCollectionReportModal()">📋 تقرير التحصيل</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="card" style="margin-top:14px;">
-        <div class="card-title">سجل السُلف المسجلة</div>
-        <div id="advancesHistoryList"></div>
       </div>
     </div>
 
@@ -4215,10 +4213,6 @@
           <button type="button" class="sec-hub-card" onclick="openSectionSettings('profits')">
             <div class="sec-hub-title">📈 تقارير الأرباح</div>
             <div class="sec-hub-desc">تضمين العمولات والمصروفات الثابتة الشهرية</div>
-          </button>
-          <button type="button" class="sec-hub-card" onclick="openSectionSettings('custody')">
-            <div class="sec-hub-title">💼 العهدة والسُلف</div>
-            <div class="sec-hub-desc">احتساب عمولة الإلكتروني، الراتب الافتراضي، وسقف السلفة</div>
           </button>
           <button type="button" class="sec-hub-card" onclick="openSectionSettings('cards')">
             <div class="sec-hub-title">📶 كروت الإنترنت</div>
@@ -4928,9 +4922,6 @@
     </button>
     <button class="nav-item admin-only pc-only-nav" data-tab="profits" onclick="switchTab('profits', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-trending"></use></svg></span><span class="nav-label-txt">تقارير الأرباح</span>
-    </button>
-    <button class="nav-item admin-only pc-only-nav" data-tab="custody" onclick="switchTab('custody', this)">
-      <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-wallet"></use></svg></span><span class="nav-label-txt">العهدة والسُلف</span>
     </button>
     <button class="nav-item perm-cards-tab pc-only-nav" data-tab="cards" onclick="switchTab('cards', this)">
       <span class="nav-ico-wrap"><svg class="svg-ic"><use href="#ic-cash"></use></svg></span><span class="nav-label-txt">كروت الإنترنت والدرج</span>
@@ -8073,6 +8064,7 @@
   }
 
   function renderCustody() {
+    if (!document.getElementById('internalSalaryInput')) return;
     refreshDynamicEmployeeDropdowns();
 
     const intSel = document.getElementById('settleIntEmployeeSelect');
@@ -19589,13 +19581,44 @@
     container.innerHTML = htmlOut;
   }
 
-  function getFilteredExternalReportData() {
-    const curEmp = findEmployeeById(state.role);
-    const assignedIds = (curEmp && curEmp.type === 'external')
-      ? (curEmp.assignedClientIds || [])
-      : (state.settings.assignedClientIds || []);
+  function getActiveExtReportEmpId() {
+    if (state.role === 'admin') {
+      const sel = document.getElementById('extRepEmpSelect');
+      if (sel && sel.value) return sel.value;
+      const firstExt = getCustomEmployees().find(e => e && e.type === 'external' && e.active !== false);
+      return firstExt ? firstExt.id : 'external';
+    }
+    return state.role || 'external';
+  }
 
-    const assignedSet = new Set(assignedIds);
+  function refreshExtRepEmpSelect() {
+    const sel = document.getElementById('extRepEmpSelect');
+    if (!sel || state.role !== 'admin') return;
+    const prev = sel.value;
+    const extEmps = getCustomEmployees().filter(e => e && e.type === 'external' && e.active !== false);
+    let opts = extEmps.map(e => `<option value="${e.id}">🛵 ${escapeHtml(e.name)}</option>`).join('');
+    opts += `<option value="external">🛵 الموظف الخارجي (الافتراضي)</option>`;
+    sel.innerHTML = opts;
+    if (prev && Array.from(sel.options).some(o => o.value === prev)) {
+      sel.value = prev;
+    } else if (extEmps.length > 0) {
+      sel.value = extEmps[0].id;
+    } else {
+      sel.value = 'external';
+    }
+  }
+
+  function getExtEmpAssignedSet(empId) {
+    const empObj = empId !== 'external' ? findEmployeeById(empId) : null;
+    const arr = (empObj && empObj.type === 'external')
+      ? (empObj.assignedClientIds || [])
+      : ((state.settings && state.settings.assignedClientIds) || []);
+    return new Set(arr);
+  }
+
+  function getFilteredExternalReportData() {
+    const empId = getActiveExtReportEmpId();
+    const assignedSet = getExtEmpAssignedSet(empId);
     const assignedContracts = (state.contracts || []).filter(c => assignedSet.has(c.id));
     const contractMap = {};
     assignedContracts.forEach(c => { contractMap[c.id] = c; });
@@ -19616,7 +19639,7 @@
         const hay = `${e.clientName || ''} ${cObj ? cObj.clientPhone1 : ''} ${e.title || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
-      const isMine = e.actor === state.role;
+      const isMine = e.actor === empId;
       const m = e.payMethod || (String(e.title || '').includes('إنستاباي') ? 'instapay' : (String(e.title || '').includes('محفظة') ? 'wallet' : 'cash'));
       if (extRepFilter === 'store_paid') return e.type === 'payment' && !isMine;
       if (extRepFilter === 'my_collect') return e.type === 'payment' && isMine;
@@ -19624,14 +19647,228 @@
       return true;
     });
 
-    return { assignedContracts, filtered, dateFilter };
+    return { empId, assignedContracts, filtered, dateFilter };
+  }
+
+  function renderExtRepSettlementCard(empId) {
+    const isAdmin = state.role === 'admin';
+    const badgeEl = document.getElementById('extRepViewModeBadge');
+    if (badgeEl) badgeEl.textContent = isAdmin ? 'وضع الإدارة (تعديل وتصفية)' : '👁️ عرض فقط';
+
+    const assignedSet = getExtEmpAssignedSet(empId);
+    const cfg = getEmployeePayrollConfig(empId);
+
+    const ctEl = document.getElementById('extRepCommType');
+    const cvEl = document.getElementById('extRepCommValue');
+    if (isAdmin && ctEl && document.activeElement !== ctEl) ctEl.value = cfg.commType;
+    if (isAdmin && cvEl && document.activeElement !== cvEl) cvEl.value = cfg.commValue;
+
+    let cashDirect = 0, elecDirect = 0, storeCash = 0, storeElec = 0, countInst = 0;
+    (state.contracts || []).forEach(c => {
+      const isAssigned = assignedSet.has(c.id);
+      (c.payments || []).forEach(p => {
+        if (p.settled) return;
+        const isDirect = p.collectedBy === empId;
+        if (!isDirect && !isAssigned) return;
+        const amt = Number(p.amount) || 0;
+        const isElec = (p.method === 'instapay' || p.method === 'wallet');
+        if (isDirect) {
+          if (isElec) elecDirect += amt; else cashDirect += amt;
+        } else {
+          if (isElec) storeElec += amt; else storeCash += amt;
+        }
+        countInst += 1;
+      });
+    });
+
+    const storeTotal = storeCash + storeElec;
+    const secCustCfg = typeof getSectionConfig === 'function' ? getSectionConfig('custody') : { includeElectronicInComm: true };
+    const totalCredit = secCustCfg.includeElectronicInComm !== false
+      ? (cashDirect + elecDirect + storeTotal)
+      : (cashDirect + storeCash);
+
+    const grossComm = cfg.commType === 'percent'
+      ? Math.round(totalCredit * (cfg.commValue / 100))
+      : Math.round(countInst * cfg.commValue);
+
+    const activeAdvs = (state.advances || []).filter(a => a && a.employee === empId && !a.settled);
+    const advTotal = activeAdvs.reduce((s, a) => s + (Number(a.amount) || 0), 0);
+    const netComm = grossComm - advTotal;
+    const handover = cashDirect - Math.max(0, netComm);
+
+    if (document.getElementById('extSettleCash')) document.getElementById('extSettleCash').textContent = cashDirect.toLocaleString() + ' ج.م';
+    if (document.getElementById('extSettleElec')) document.getElementById('extSettleElec').textContent = elecDirect.toLocaleString() + ' ج.م';
+    if (document.getElementById('extSettleStorePaid')) document.getElementById('extSettleStorePaid').textContent = storeTotal.toLocaleString() + ' ج.م';
+    if (document.getElementById('extSettleTotalCredit')) document.getElementById('extSettleTotalCredit').textContent = totalCredit.toLocaleString() + ' ج.م';
+    if (document.getElementById('extSettleCommLbl')) {
+      document.getElementById('extSettleCommLbl').textContent = cfg.commType === 'percent'
+        ? `العمولة (${cfg.commValue}%)`
+        : `العمولة (${cfg.commValue} ج.م × ${countInst})`;
+    }
+    if (document.getElementById('extSettleCommVal')) document.getElementById('extSettleCommVal').textContent = grossComm.toLocaleString() + ' ج.م';
+    if (document.getElementById('extSettleAdvancesVal')) document.getElementById('extSettleAdvancesVal').textContent = '- ' + advTotal.toLocaleString() + ' ج.م';
+    if (document.getElementById('extSettleNetCommVal')) document.getElementById('extSettleNetCommVal').textContent = netComm.toLocaleString() + ' ج.م';
+    if (document.getElementById('extSettleHandoverVal')) document.getElementById('extSettleHandoverVal').textContent = handover.toLocaleString() + ' ج.م';
+
+    const advListEl = document.getElementById('extRepAdvancesList');
+    if (advListEl) {
+      if (activeAdvs.length === 0) {
+        advListEl.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;padding:4px;">لا توجد سُلف قائمة في هذا الشهر.</div>`;
+      } else {
+        advListEl.innerHTML = activeAdvs.map(a => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-size:12.5px;">
+            <div>
+              <b>${(Number(a.amount) || 0).toLocaleString()} ج.م</b>
+              <span style="color:var(--muted);font-size:11px;margin-right:6px;">${formatDateDMY(a.date)}${a.note ? ' • ' + escapeHtml(a.note) : ''}</span>
+            </div>
+            ${isAdmin ? `<button type="button" class="btn btn-outline btn-sm" style="padding:2px 7px;font-size:11px;" onclick="deleteExtRepAdvance('${a.id}')">🗑️</button>` : ''}
+          </div>
+        `).join('');
+      }
+    }
+  }
+
+  function saveExtRepCommConfig() {
+    if (state.role !== 'admin') return showToast('⛔ متاح للمدير فقط');
+    const empId = getActiveExtReportEmpId();
+    const commTypeVal = (document.getElementById('extRepCommType') && document.getElementById('extRepCommType').value) || 'percent';
+    const commVal = parseFloat((document.getElementById('extRepCommValue') && document.getElementById('extRepCommValue').value) || '0') || 0;
+    state.settings = state.settings || {};
+    state.settings.payrollConfigs = state.settings.payrollConfigs || {};
+    state.settings.payrollConfigs[empId] = Object.assign({}, state.settings.payrollConfigs[empId] || {}, {
+      commType: commTypeVal,
+      commValue: commVal
+    });
+    if (empId === 'external') {
+      state.settings.extCommType = commTypeVal;
+      state.settings.extCommValue = commVal;
+    }
+    state.settings.updatedAt = new Date().toISOString();
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderExternalReportsTab();
+    if (typeof renderCustody === 'function') renderCustody();
+    showToast('✅ تم حفظ نسبة العمولة وتحديث الحساب');
+  }
+
+  function addExtRepAdvance() {
+    if (state.role !== 'admin') return showToast('⛔ متاح للمدير فقط');
+    const empId = getActiveExtReportEmpId();
+    const amtEl = document.getElementById('extRepAdvAmount');
+    const noteEl = document.getElementById('extRepAdvNote');
+    const amount = parseFloat((amtEl && amtEl.value) || '0') || 0;
+    if (amount <= 0) return showToast('⚠️ أدخل مبلغ السلفة أولاً');
+    const note = ((noteEl && noteEl.value) || '').trim();
+    const empLabel = getActorArabicLabel(empId);
+    const todayIso = (typeof getLocalTodayIso === 'function') ? getLocalTodayIso() : new Date().toISOString().split('T')[0];
+    state.advances = state.advances || [];
+    state.advances.unshift({
+      id: 'ADV_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      employee: empId,
+      amount: amount,
+      date: todayIso,
+      note: note,
+      settled: false,
+      updatedAt: new Date().toISOString()
+    });
+    if (typeof logActivity === 'function') {
+      logActivity('advance', `سُلفة موظف خارجي: ${empLabel}`, `${amount.toLocaleString()} ج.م${note ? ' • ' + note : ''}`, amount, empLabel, '');
+    }
+    if (amtEl) amtEl.value = '';
+    if (noteEl) noteEl.value = '';
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderExternalReportsTab();
+    if (typeof renderCustody === 'function') renderCustody();
+    showToast(`✅ تم تسجيل سُلفة ${amount.toLocaleString()} ج.م على ${empLabel}`);
+  }
+
+  async function deleteExtRepAdvance(id) {
+    if (state.role !== 'admin') return showToast('⛔ متاح للمدير فقط');
+    if (!await appConfirm('هل تريد حذف هذه السلفة؟')) return;
+    deleteAdvance(id);
+    renderExternalReportsTab();
+  }
+
+  async function settleExtRepAndStartNewMonth() {
+    if (state.role !== 'admin') return showToast('⛔ متاح للمدير فقط');
+    const empId = getActiveExtReportEmpId();
+    const empLabel = getActorArabicLabel(empId);
+    if (!await appConfirm(`هل تريد تصفية حساب الشهر الحالي للموظف (${empLabel}) وبدء شهر جديد؟\n\nسيتم تصفير التحصيلات والسُلف القائمة لهذا الشهر مع حفظها في السجل.`)) return;
+    const assignedSet = getExtEmpAssignedSet(empId);
+    const _nowIso = new Date().toISOString();
+    (state.contracts || []).forEach(c => {
+      let _changed = false;
+      const isAssigned = assignedSet.has(c.id);
+      (c.payments || []).forEach(p => {
+        if (!p.settled && (p.collectedBy === empId || isAssigned)) {
+          p.settled = true;
+          _changed = true;
+        }
+      });
+      if (_changed) c.updatedAt = _nowIso;
+    });
+    (state.advances || []).forEach(a => {
+      if (a && a.employee === empId && !a.settled) {
+        a.settled = true;
+        a.updatedAt = _nowIso;
+      }
+    });
+    if (typeof logActivity === 'function') {
+      logActivity('advance', `تصفية شهرية وبدء شهر جديد: ${empLabel}`, `تم تصفية تحصيلات وسُلف (${empLabel}) وبدء دورة شهر جديدة`, 0, empLabel, '');
+    }
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderExternalReportsTab();
+    if (typeof renderCustody === 'function') renderCustody();
+    showToast(`✅ تمت تصفية الشهر لـ (${empLabel}) وبدأ شهر جديد`);
+  }
+
+  function mountExtRepHost(target) {
+    const host = document.getElementById('extRepSharedHost');
+    if (!host) return;
+    if (target === 'assign') {
+      const slot = document.getElementById('assignExtRepSlot');
+      if (slot && host.parentElement !== slot) slot.appendChild(host);
+    } else {
+      const tab = document.getElementById('tab-ext-reports');
+      if (tab && host.parentElement !== tab) tab.appendChild(host);
+    }
+  }
+
+  function setAssignSubTab(sub) {
+    const isRep = sub === 'reports';
+    const bAssign = document.getElementById('assignSubTabAssignBtn');
+    const bRep = document.getElementById('assignSubTabReportsBtn');
+    const cCard = document.getElementById('assignClientsCard');
+    const rSlot = document.getElementById('assignExtRepSlot');
+    if (bAssign) bAssign.classList.toggle('active', !isRep);
+    if (bRep) bRep.classList.toggle('active', isRep);
+    if (cCard) cCard.classList.toggle('hidden', isRep);
+    if (rSlot) rSlot.classList.toggle('hidden', !isRep);
+    if (isRep) {
+      mountExtRepHost('assign');
+      // Sync selected external employee from assignment dropdown if available
+      const aSel = document.getElementById('assignTargetEmployeeSelect');
+      const rSel = document.getElementById('extRepEmpSelect');
+      refreshExtRepEmpSelect();
+      if (aSel && rSel && aSel.value && Array.from(rSel.options).some(o => o.value === aSel.value)) {
+        rSel.value = aSel.value;
+      }
+      renderExternalReportsTab();
+    }
   }
 
   function renderExternalReportsTab() {
+    if (state.role !== 'admin') {
+      mountExtRepHost('ext-reports');
+    }
     const container = document.getElementById('extRepListContainer');
     if (!container) return;
+    if (state.role === 'admin') refreshExtRepEmpSelect();
 
-    const { assignedContracts, filtered } = getFilteredExternalReportData();
+    const { empId, assignedContracts, filtered } = getFilteredExternalReportData();
+    renderExtRepSettlementCard(empId);
 
     let storePaidSum = 0;
     let myCollectSum = 0;
@@ -19640,7 +19877,7 @@
       if (e.type === 'payment') {
         const amt = Number(e.amount) || 0;
         totalPaidSum += amt;
-        if (e.actor === state.role) myCollectSum += amt;
+        if (e.actor === empId) myCollectSum += amt;
         else storePaidSum += amt;
       }
     });
