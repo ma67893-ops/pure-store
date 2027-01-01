@@ -9051,6 +9051,52 @@
       });
     });
 
+    // 3. Backfill historical warehouse stock additions from state.products (grouped by addedDate + model)
+    //    so items added before product_add logging was enabled (e.g. yesterday) still appear cleanly.
+    const existingProdLogs = (state.activityLog || []).filter(l => l && l.type === 'product_add');
+    const prodGroupMap = {};
+    (state.products || []).forEach(p => {
+      if (!p || !p.addedDate) return;
+      const pDate = String(p.addedDate).split('T')[0];
+      if (!pDate) return;
+      const bName = String(p.baseName || p.name || '').trim();
+      if (!bName) return;
+      const cat = String(p.category || 'appliances');
+      const gKey = `${pDate}__${cat}__${bName.toLowerCase()}`;
+      if (!prodGroupMap[gKey]) {
+        prodGroupMap[gKey] = { date: pDate, cat, name: bName, fullName: String(p.name || bName), cost: Number(p.costPrice) || 0, price: Number(p.price) || 0, qty: 0, sampleSerial: String(p.serial || '') };
+      }
+      prodGroupMap[gKey].qty += 1;
+      if (!prodGroupMap[gKey].price && Number(p.price) > 0) prodGroupMap[gKey].price = Number(p.price);
+      if (!prodGroupMap[gKey].cost && Number(p.costPrice) > 0) prodGroupMap[gKey].cost = Number(p.costPrice);
+    });
+    Object.keys(prodGroupMap).forEach(gKey => {
+      const g = prodGroupMap[gKey];
+      const alreadyLogged = existingProdLogs.some(l => {
+        const lDate = String(l.date || '').split('T')[0];
+        return lDate === g.date && String(l.title || '').toLowerCase().includes(g.name.toLowerCase());
+      });
+      if (alreadyLogged) return;
+      const synthId = 'SYNTH_PRD_' + gKey.replace(/[^a-zA-Z0-9_؀-ۿ]/g, '_');
+      const catLbl = (typeof getProductCategoryLabel === 'function') ? getProductCategoryLabel(g.cat) : g.cat;
+      const costTxt = g.cost > 0 ? ` • التكلفة: ${g.cost.toLocaleString()} ج.م` : '';
+      const codeTxt = g.qty === 1 && g.sampleSerial ? ` • كود: ${g.sampleSerial}` : '';
+      map[synthId] = {
+        id: synthId,
+        type: 'product_add',
+        actor: 'admin',
+        actorLabel: 'سجل المخزن',
+        title: `إضافة بضاعة للمخزن: ${g.name}${g.qty > 1 ? ` (×${g.qty})` : ''}`,
+        details: `${catLbl}${costTxt} • سعر البيع: ${g.price.toLocaleString()} ج.م${codeTxt}`,
+        amount: 0,
+        clientName: 'إضافة للمخزن',
+        contractId: '',
+        date: g.date,
+        time: '-',
+        timestamp: g.date + 'T12:00:00'
+      };
+    });
+
     if (typeof _enrichJournalReturnEntries === 'function') _enrichJournalReturnEntries(map);
     return Object.values(map).sort((a, b) => String(b.timestamp || b.date).localeCompare(String(a.timestamp || a.date)));
   }
