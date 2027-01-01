@@ -3639,6 +3639,7 @@
           <table class="summary-table">
             <tr><td>تحصيل نقدي (كاش بيد الموظف)</td><td id="settleExtCashCollected">0 ج.م</td></tr>
             <tr><td>تحصيل إلكتروني (إنستاباي / محفظة)</td><td id="settleExtElectronicCollected" style="color:#8b5cf6;">0 ج.م</td></tr>
+            <tr><td>تحصيل عملائه بالمحل / المدير (محتسب للعمولة)</td><td id="settleExtStorePaid" style="color:var(--primary);font-weight:700;">0 ج.م</td></tr>
             <tr><td>إجمالي التحصيلات المحتسبة للعمولة</td><td id="settleExtCollected">0 ج.م</td></tr>
             <tr><td>عمولة التحصيل المستحقة له</td><td id="settleExtComm">0 ج.م</td></tr>
             <tr><td>إجمالي السُلف المسحوبة عليه</td><td id="settleExtAdvances" style="color:var(--danger);">0 ج.م</td></tr>
@@ -4678,6 +4679,15 @@
           </div>
         </div>
 
+        <div style="margin-top:8px;">
+          <label>نص التنبيه أسفل فاتورة / إيصال التقسيط (قابل للتعديل)</label>
+          <textarea id="receiptFooterNoteInput" rows="3" placeholder="مثال: يرجى الانتباه إلى أنه في حالة عدم سداد قسطين متتاليين يُعتبر العقد مع المحل لاغياً وسيتم اتخاذ الإجراءات القانونية تجاهك أنت والضامن." style="margin-bottom:6px;font-size:12.5px;line-height:1.6;"></textarea>
+          <label style="display:flex;align-items:center;gap:8px;margin:0 0 10px 0;cursor:pointer;font-size:12px;font-weight:700;color:var(--muted);">
+            <input type="checkbox" id="receiptFooterOnCashInput" style="width:16px;height:16px;margin:0;cursor:pointer;" />
+            <span>إظهار نفس النص أيضاً على فواتير الكاش</span>
+          </label>
+        </div>
+
         <div style="background:rgba(14,165,233,0.08);border:1px solid rgba(14,165,233,0.25);border-radius:10px;padding:8px 12px;font-size:12px;color:var(--muted);margin-bottom:10px;">
           🔒 تم إلغاء الحسابات الافتراضية (الداخلي/الخارجي) — الدخول متاح فقط لـ <b>المدير</b> و<b>الموظفين المحددة صلاحياتهم</b> من قائمة إدارة الموظفين بالأسفل.
         </div>
@@ -5055,6 +5065,8 @@
       storePhone: '01064343259',
       storeInstapay: '',
       storeWallet: '',
+      receiptFooterNote: 'يرجى الانتباه إلى أنه في حالة عدم سداد قسطين متتاليين يُعتبر العقد مع المحل لاغياً وسيتم اتخاذ الإجراءات القانونية تجاهك أنت والضامن.',
+      receiptFooterOnCash: false,
       learnedPayerPhones: {}, 
       adminPin: '0000',
       internalPin: '1234',
@@ -7901,11 +7913,12 @@
       list.splice(idx, 1);
       showToast('🗑️ تم إخفاء العميل من قائمة الموظف الخارجي');
     }
-    const selEl = document.getElementById('assignTargetEmpSelect');
+    const selEl = document.getElementById('assignTargetEmployeeSelect');
     if (selEl && selEl.value && selEl.value !== 'external') {
       const targetEmp = findEmployeeById(selEl.value);
       if (targetEmp) targetEmp.updatedAt = new Date().toISOString();
     }
+    state.settings.updatedAt = new Date().toISOString();
     persistLocal(true);
     syncWithCloud(false, true);
     renderAssignList();
@@ -8060,25 +8073,44 @@
     document.getElementById('settleIntAdvances').textContent = '- ' + intAdvances.toLocaleString() + ' ج.م';
     document.getElementById('settleIntNet').textContent = netSalary.toLocaleString() + ' ج.م';
 
+    const _extEmpObj = extEmpId !== 'external' ? findEmployeeById(extEmpId) : null;
+    const _extAssignedSet = new Set(
+      _extEmpObj
+        ? (_extEmpObj.assignedClientIds || [])
+        : ((state.settings && state.settings.assignedClientIds) || [])
+    );
+
     let extCashCollected = 0;
     let extElectronicCollected = 0;
+    let extStorePaidCollected = 0;
+    let extStorePaidElectronic = 0;
     let extInstallmentsCount = 0;
     state.contracts.forEach(c => {
+      const isAssignedToExt = _extAssignedSet.has(c.id);
       (c.payments || []).forEach(p => {
-        if (p.collectedBy === extEmpId && !p.settled) {
-          const amt = Number(p.amount) || 0;
-          if (p.method === 'instapay' || p.method === 'wallet') {
-            extElectronicCollected += amt;
-          } else {
-            extCashCollected += amt;
-          }
-          extInstallmentsCount += 1;
+        if (p.settled) return;
+        const isDirect = p.collectedBy === extEmpId;
+        if (!isDirect && !isAssignedToExt) return;
+        const amt = Number(p.amount) || 0;
+        const isElec = (p.method === 'instapay' || p.method === 'wallet');
+        if (isDirect) {
+          if (isElec) extElectronicCollected += amt;
+          else extCashCollected += amt;
+        } else {
+          // Paid at store / to manager for a client assigned to this external employee:
+          // Does NOT add to cash-on-hand handover, DOES count toward commission/credit.
+          if (isElec) extStorePaidElectronic += amt;
+          else extStorePaidCollected += amt;
         }
+        extInstallmentsCount += 1;
       });
     });
 
+    const extStorePaidTotal = extStorePaidCollected + extStorePaidElectronic;
     const secCustCfg = typeof getSectionConfig === 'function' ? getSectionConfig('custody') : { includeElectronicInComm: true };
-    const extTotalCollected = secCustCfg.includeElectronicInComm !== false ? (extCashCollected + extElectronicCollected) : extCashCollected;
+    const extTotalCollected = secCustCfg.includeElectronicInComm !== false
+      ? (extCashCollected + extElectronicCollected + extStorePaidTotal)
+      : (extCashCollected + extStorePaidCollected);
     const commType = extCfg.commType;
     const commVal = extCfg.commValue;
     const grossComm = commType === 'percent'
@@ -8094,6 +8126,9 @@
 
     document.getElementById('settleExtCashCollected').textContent = extCashCollected.toLocaleString() + ' ج.م';
     document.getElementById('settleExtElectronicCollected').textContent = extElectronicCollected.toLocaleString() + ' ج.م';
+    if (document.getElementById('settleExtStorePaid')) {
+      document.getElementById('settleExtStorePaid').textContent = extStorePaidTotal.toLocaleString() + ' ج.م';
+    }
     document.getElementById('settleExtCollected').textContent = extTotalCollected.toLocaleString() + ' ج.م';
     document.getElementById('settleExtComm').textContent = grossComm.toLocaleString() + ' ج.م';
     document.getElementById('settleExtAdvances').textContent = '- ' + extAdvances.toLocaleString() + ' ج.م';
@@ -8149,10 +8184,17 @@
     const empId = (document.getElementById('settleExtEmployeeSelect') && document.getElementById('settleExtEmployeeSelect').value) || 'external';
     const empLabel = getActorArabicLabel(empId);
     if (!await appConfirm(`هل تريد إتمام تصفية عهدة التحصيل وسُلف (${empLabel})؟`)) return;
+    const _clearEmpObj = empId !== 'external' ? findEmployeeById(empId) : null;
+    const _clearAssignedSet = new Set(
+      _clearEmpObj
+        ? (_clearEmpObj.assignedClientIds || [])
+        : ((state.settings && state.settings.assignedClientIds) || [])
+    );
     state.contracts.forEach(c => {
       let _cChanged = false;
+      const isAssigned = _clearAssignedSet.has(c.id);
       (c.payments || []).forEach(p => {
-        if (p.collectedBy === empId) { p.settled = true; _cChanged = true; }
+        if (!p.settled && (p.collectedBy === empId || isAssigned)) { p.settled = true; _cChanged = true; }
       });
       if (_cChanged) c.updatedAt = new Date().toISOString();
     });
@@ -8363,6 +8405,13 @@
     document.getElementById('storePhoneInput').value = state.settings.storePhone || '01064343259';
     if (document.getElementById('storeInstapayInput')) document.getElementById('storeInstapayInput').value = state.settings.storeInstapay || '';
     if (document.getElementById('storeWalletInput')) document.getElementById('storeWalletInput').value = state.settings.storeWallet || '';
+    if (document.getElementById('receiptFooterNoteInput')) {
+      const _defNote = 'يرجى الانتباه إلى أنه في حالة عدم سداد قسطين متتاليين يُعتبر العقد مع المحل لاغياً وسيتم اتخاذ الإجراءات القانونية تجاهك أنت والضامن.';
+      document.getElementById('receiptFooterNoteInput').value = (state.settings.receiptFooterNote !== undefined) ? state.settings.receiptFooterNote : _defNote;
+    }
+    if (document.getElementById('receiptFooterOnCashInput')) {
+      document.getElementById('receiptFooterOnCashInput').checked = Boolean(state.settings.receiptFooterOnCash);
+    }
     if (document.getElementById('userAdminInput')) document.getElementById('userAdminInput').value = state.settings.adminUsername || 'admin';
     if (document.getElementById('userInternalInput')) document.getElementById('userInternalInput').value = state.settings.internalUsername || 'internal';
     if (document.getElementById('userExternalInput')) document.getElementById('userExternalInput').value = state.settings.externalUsername || 'external';
@@ -9197,6 +9246,9 @@
     state.settings.storePhone = document.getElementById('storePhoneInput').value.trim() || '01064343259';
     if (document.getElementById('storeInstapayInput')) state.settings.storeInstapay = document.getElementById('storeInstapayInput').value.trim();
     if (document.getElementById('storeWalletInput')) state.settings.storeWallet = document.getElementById('storeWalletInput').value.trim();
+    if (document.getElementById('receiptFooterNoteInput')) state.settings.receiptFooterNote = document.getElementById('receiptFooterNoteInput').value.trim();
+    if (document.getElementById('receiptFooterOnCashInput')) state.settings.receiptFooterOnCash = Boolean(document.getElementById('receiptFooterOnCashInput').checked);
+    state.settings.updatedAt = new Date().toISOString();
     if (document.getElementById('userAdminInput')) state.settings.adminUsername = document.getElementById('userAdminInput').value.trim() || 'admin';
     if (document.getElementById('userInternalInput')) state.settings.internalUsername = document.getElementById('userInternalInput').value.trim();
     if (document.getElementById('userExternalInput')) state.settings.externalUsername = document.getElementById('userExternalInput').value.trim();
@@ -10926,6 +10978,7 @@
   .r-tbl .num { text-align: left; white-space: nowrap; }
   .r-total { font-size: 13px; font-weight: 900; display: flex; justify-content: space-between; gap: 4px; padding: 3px 0; }
   .r-foot { text-align: center; font-size: 10.5px; font-weight: 700; margin-top: 8px; }
+  .r-legal { text-align: center; font-size: 9.5px; font-weight: 800; line-height: 1.5; margin-top: 7px; padding: 5px 6px; border: 1px solid #000; border-radius: 4px; white-space: pre-wrap; }
 </style>
 </head>
 <body>
@@ -10993,6 +11046,7 @@
       <div class="r-total"><span>الإجمالي المدفوع:</span><span>${(Number(cs.totalAmount) || 0).toLocaleString()} ج.م</span></div>
       <div class="r-row"><span>طريقة الدفع:</span><b>${escapeHtml(methodLabel)}</b></div>
       <div class="r-hr"></div>
+      ${(function(){ if(!(state.settings&&state.settings.receiptFooterOnCash)) return ''; const _txt=String(state.settings.receiptFooterNote||'').trim(); return _txt ? `<div class="r-legal">${escapeHtml(_txt)}</div>` : ''; })()}
       <div class="r-foot">شكراً لتعاملكم مع Pure Store</div>
     `;
     _printThermal80mmHtml(html, `فاتورة كاش #${invNo} - Pure Store`);
@@ -11049,6 +11103,7 @@
       <div class="r-sub r-center" style="margin-bottom:3px;">سجل كل الدفعات المسددة (${allPayments.length} دفعة)</div>
       ${paysHtml}
       <div class="r-hr"></div>
+      ${(function(){ const _def='يرجى الانتباه إلى أنه في حالة عدم سداد قسطين متتاليين يُعتبر العقد مع المحل لاغياً وسيتم اتخاذ الإجراءات القانونية تجاهك أنت والضامن.'; const _txt=(state.settings&&state.settings.receiptFooterNote!==undefined)?String(state.settings.receiptFooterNote).trim():_def; return _txt ? `<div class="r-legal">${escapeHtml(_txt)}</div>` : ''; })()}
       <div class="r-foot">شكراً لتعاملكم مع Pure Store</div>
     `;
     _printThermal80mmHtml(html, `إيصال تقسيط ${c.clientName || ''} - Pure Store`);
@@ -11176,9 +11231,11 @@
     pushUndoSnapshot(`إضافة ${qty} قطعة: ${name}`);
     const todayIso = new Date().toISOString().split('T')[0];
 
+    let _lastAddedSpecs = '';
     for (let i = serialsToAdd.length - 1; i >= 0; i--) {
       const invSpecsWrap = document.getElementById('pNewSpecsWrap');
       const specObj = invSpecsWrap ? extractProductSpecsFromRow(invSpecsWrap) : { specs: '', specRam: '', specStorage: '', specColor: '', specSubType: '', specCapacity: '', specExtra: '' };
+      if (specObj && specObj.specs) _lastAddedSpecs = specObj.specs;
       const fullName = specObj.specs ? `${name} (${specObj.specs})` : name;
       state.products.unshift(Object.assign({
         id: 'PRD_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 1000),
@@ -11193,8 +11250,24 @@
         addedDate: todayIso,
         soldDate: '',
         soldTo: '',
-        contractId: ''
+        contractId: '',
+        updatedAt: new Date().toISOString()
       }, specObj));
+    }
+
+    if (typeof logActivity === 'function') {
+      const _catLbl = (typeof getProductCategoryLabel === 'function') ? getProductCategoryLabel(category) : category;
+      const _specPart = _lastAddedSpecs ? ` • ${_lastAddedSpecs}` : '';
+      const _costPart = costPrice > 0 ? ` • التكلفة: ${costPrice.toLocaleString()} ج.م` : '';
+      const _codePart = serialsToAdd.length === 1 ? ` • كود: ${serialsToAdd[0]}` : ` • بادئة: ${getBaseProductCode(serialsToAdd[0])}`;
+      logActivity(
+        'product_add',
+        `إضافة بضاعة للمخزن: ${name}${qty > 1 ? ` (×${qty})` : ''}`,
+        `${_catLbl}${_specPart}${_costPart} • سعر البيع: ${price.toLocaleString()} ج.م${_codePart}`,
+        0,
+        'إضافة للمخزن',
+        ''
+      );
     }
 
     const keepTemplate = Boolean(document.getElementById('pNewKeepTemplate') && document.getElementById('pNewKeepTemplate').checked);
