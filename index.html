@@ -1951,6 +1951,28 @@
 </div>
 
 <!-- Quick Product Lookup Modal (للمدير والموظفين - عرض سري وآمن أمام العميل) -->
+<!-- Sold Products Detail Modal (مباع تقسيط / مباع كاش بكل التفاصيل) -->
+<div id="soldProductsDetailModal" class="modal-overlay hidden" onclick="if(event.target===this) closeSoldProductsDetailModal()" style="z-index:10600;">
+  <div class="modal-box" style="max-width:760px;width:95%;">
+    <div class="modal-header" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+      <h3 id="soldDetailModalTitle" style="margin:0;font-size:16px;font-weight:800;">📋 تفاصيل المبيعات</h3>
+      <button type="button" class="icon-btn" onclick="closeSoldProductsDetailModal()" title="إغلاق">✕</button>
+    </div>
+
+    <div class="tab-pills" style="margin-bottom:10px;">
+      <button type="button" class="pill" id="spdPillInst" onclick="openSoldProductsDetailModal('sold_installment')">🔵 مباع تقسيط</button>
+      <button type="button" class="pill" id="spdPillCash" onclick="openSoldProductsDetailModal('sold_cash')">🟡 مباع كاش</button>
+      <button type="button" class="pill" id="spdPillAll" onclick="openSoldProductsDetailModal('all_sold')">📊 الكل</button>
+    </div>
+
+    <div id="soldDetailSummaryBar" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:10px;"></div>
+
+    <input type="text" id="soldDetailSearchInput" placeholder="🔍 بحث باسم الجهاز أو الماركة أو السيريال / IMEI أو اسم العميل أو التاريخ..." oninput="renderSoldProductsDetailModal()" style="margin-bottom:10px;" />
+
+    <div id="soldDetailListWrap" style="max-height:56vh;overflow-y:auto;padding-left:2px;"></div>
+  </div>
+</div>
+
 <div id="imeiStripScannerModal" class="hidden" style="position:fixed;inset:0;z-index:10960;background:#000;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">
   <video id="imeiStripVideo" autoplay playsinline muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;"></video>
 
@@ -2659,19 +2681,21 @@
         </div>
       </div>
       <div class="stat-grid" style="grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-bottom:12px;">
-        <div class="stat-box" style="padding:10px 12px;">
+        <div class="stat-box" onclick="openSoldProductsDetailModal('sold_installment')" title="اضغط لعرض كل تفاصيل القطع المباعة تقسيط" style="padding:10px 12px;cursor:pointer;border:1px solid rgba(139,92,246,0.35);transition:transform 0.12s,border-color 0.12s;" onmouseover="this.style.borderColor='#8b5cf6'" onmouseout="this.style.borderColor='rgba(139,92,246,0.35)'">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <span class="lbl" style="margin:0;">مباع تقسيط</span>
             <span class="val" id="prodStatSoldInstallment" style="color:#8b5cf6;font-size:19px;margin:0;">0</span>
           </div>
           <div id="prodStatSoldInstallmentSub" style="font-size:11px;color:var(--muted);margin-top:4px;text-align:right;">قيمة/ربح القطع المباعة</div>
+          <div style="font-size:10.5px;color:#8b5cf6;font-weight:700;margin-top:4px;text-align:left;">عرض التفاصيل ←</div>
         </div>
-        <div class="stat-box" style="padding:10px 12px;">
+        <div class="stat-box" onclick="openSoldProductsDetailModal('sold_cash')" title="اضغط لعرض كل تفاصيل القطع المباعة كاش" style="padding:10px 12px;cursor:pointer;border:1px solid rgba(245,158,11,0.35);transition:transform 0.12s,border-color 0.12s;" onmouseover="this.style.borderColor='var(--warning)'" onmouseout="this.style.borderColor='rgba(245,158,11,0.35)'">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <span class="lbl" style="margin:0;">مباع كاش</span>
             <span class="val" id="prodStatSoldCash" style="color:var(--warning);font-size:19px;margin:0;">0</span>
           </div>
           <div id="prodStatSoldCashSub" style="font-size:11px;color:var(--muted);margin-top:4px;text-align:right;">قيمة/ربح القطع المباعة</div>
+          <div style="font-size:10.5px;color:var(--warning);font-weight:700;margin-top:4px;text-align:left;">عرض التفاصيل ←</div>
         </div>
         <div class="stat-box admin-only" style="padding:10px 12px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -9064,7 +9088,7 @@
       const cat = String(p.category || 'appliances');
       const gKey = `${pDate}__${cat}__${bName.toLowerCase()}`;
       if (!prodGroupMap[gKey]) {
-        prodGroupMap[gKey] = { date: pDate, cat, name: bName, fullName: String(p.name || bName), cost: Number(p.costPrice) || 0, price: Number(p.price) || 0, qty: 0, sampleSerial: String(p.serial || '') };
+        prodGroupMap[gKey] = { date: pDate, cat, name: bName, fullName: String(p.name || bName), specTxt: String(p.specs || p.specSubType || ''), cost: Number(p.costPrice) || 0, price: Number(p.price) || 0, qty: 0, sampleSerial: String(p.serial || '') };
       }
       prodGroupMap[gKey].qty += 1;
       if (!prodGroupMap[gKey].price && Number(p.price) > 0) prodGroupMap[gKey].price = Number(p.price);
@@ -9087,7 +9111,7 @@
         actor: 'admin',
         actorLabel: 'سجل المخزن',
         title: `إضافة بضاعة للمخزن: ${g.name}${g.qty > 1 ? ` (×${g.qty})` : ''}`,
-        details: `${catLbl}${costTxt} • سعر البيع: ${g.price.toLocaleString()} ج.م${codeTxt}`,
+        details: `${catLbl}${g.specTxt ? ' • ' + g.specTxt : ''}${costTxt} • سعر البيع: ${g.price.toLocaleString()} ج.م${codeTxt}`,
         amount: 0,
         clientName: 'إضافة للمخزن',
         contractId: '',
@@ -19440,7 +19464,9 @@
         const amt = Number(e.amount) || 0;
         const amtTxt = amt > 0 ? `${amt.toLocaleString()} ج.م` : '—';
         const remTxt = meta.remAmt !== null ? `${meta.remAmt.toLocaleString()} ج.م` : '—';
-        const clientLabel = e.clientName || e.title || '—';
+        const _isProdAdd = e.type === 'product_add';
+        const clientLabel = _isProdAdd ? (e.title || 'إضافة بضاعة للمخزن') : (e.clientName || e.title || '—');
+        const subDetails = meta.prodNames || (_isProdAdd ? (e.details || '') : '');
         return `
           <tr>
             <td style="text-align:center;color:var(--muted);font-weight:700;">${idx + 1}</td>
@@ -19449,8 +19475,8 @@
               <div style="font-size:11px;color:var(--muted);">${e.time && e.time !== '-' ? e.time : ''}</div>
             </td>
             <td>
-              <div style="font-weight:800;">${clientLabel}</div>
-              ${meta.prodNames ? `<div style="font-size:11px;color:var(--muted);">${meta.prodNames}</div>` : ''}
+              <div style="font-weight:800;">${escapeHtml(clientLabel)}</div>
+              ${subDetails ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;">${escapeHtml(subDetails)}</div>` : ''}
             </td>
             <td>${meta.badgeHtml}</td>
             <td>
@@ -19524,7 +19550,7 @@
           <div class="rep-card ${meta.cardClass}">
             <div class="rep-card-top">
               <div class="rep-card-client">
-                <span>${e.clientName ? '👤 ' + e.clientName : e.title}</span>
+                <span>${e.type === 'product_add' ? '📦 ' + escapeHtml(e.title) : (e.clientName ? '👤 ' + escapeHtml(e.clientName) : escapeHtml(e.title))}</span>
                 ${meta.badgeHtml}
                 ${e.type === 'payment' ? `<span class="badge" style="background:var(--card);color:var(--text);border:1px solid var(--border);">${meta.methodLabel}</span>` : ''}
               </div>
@@ -19534,7 +19560,7 @@
             <div class="rep-meta-grid">
               <div class="rep-meta-cell">
                 <span class="rep-meta-lbl">البيان / الصنف</span>
-                <span class="rep-meta-val">${meta.prodNames || e.title}</span>
+                <span class="rep-meta-val">${escapeHtml(e.type === 'product_add' ? (e.details || e.title) : (meta.prodNames || e.title))}</span>
               </div>
               <div class="rep-meta-cell">
                 <span class="rep-meta-lbl">المسؤول عن التسجيل</span>
@@ -21071,6 +21097,142 @@ ${rec.note} (${Number(rec.amount || 0).toLocaleString()} ج.م)`)) return;
   var _imeiScanTimer = null;
   var _imeiTargetInput = null;
   var _imeiDetector = null;
+
+  var _spdMode = 'sold_installment';
+
+  function openSoldProductsDetailModal(mode) {
+    _spdMode = mode || 'sold_installment';
+    const modal = document.getElementById('soldProductsDetailModal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    const pInst = document.getElementById('spdPillInst');
+    const pCash = document.getElementById('spdPillCash');
+    const pAll = document.getElementById('spdPillAll');
+    if (pInst) pInst.classList.toggle('active', _spdMode === 'sold_installment');
+    if (pCash) pCash.classList.toggle('active', _spdMode === 'sold_cash');
+    if (pAll) pAll.classList.toggle('active', _spdMode === 'all_sold');
+    const titleEl = document.getElementById('soldDetailModalTitle');
+    if (titleEl) {
+      titleEl.textContent = _spdMode === 'sold_installment'
+        ? '🔵 تفاصيل المباع تقسيط'
+        : (_spdMode === 'sold_cash' ? '🟡 تفاصيل المباع كاش' : '📊 كل القطع المباعة (تقسيط + كاش)');
+    }
+    const srch = document.getElementById('soldDetailSearchInput');
+    if (srch) srch.value = '';
+    renderSoldProductsDetailModal();
+  }
+
+  function closeSoldProductsDetailModal() {
+    const modal = document.getElementById('soldProductsDetailModal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function renderSoldProductsDetailModal() {
+    const sumEl = document.getElementById('soldDetailSummaryBar');
+    const listEl = document.getElementById('soldDetailListWrap');
+    if (!listEl) return;
+
+    const canSeeCost = state.role === 'admin';
+    const q = ((document.getElementById('soldDetailSearchInput') && document.getElementById('soldDetailSearchInput').value) || '').trim().toLowerCase();
+
+    const items = (state.products || []).filter(p => {
+      if (!p) return false;
+      if (_spdMode === 'sold_installment' && p.status !== 'sold_installment') return false;
+      if (_spdMode === 'sold_cash' && p.status !== 'sold_cash') return false;
+      if (_spdMode === 'all_sold' && p.status !== 'sold_installment' && p.status !== 'sold_cash') return false;
+      if (q) {
+        const hay = `${p.name || ''} ${p.baseName || ''} ${p.serial || ''} ${p.specSubType || ''} ${p.specs || ''} ${p.imei1 || ''} ${p.imei2 || ''} ${p.soldTo || ''} ${p.soldDate || ''} ${p.note || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }).sort((a, b) => String(b.soldDate || '').localeCompare(String(a.soldDate || '')));
+
+    const totalRetail = items.reduce((s, p) => s + (Number(p.price) || 0), 0);
+    const totalCost = items.reduce((s, p) => s + (Number(p.costPrice) || 0), 0);
+    const totalProfit = items.reduce((s, p) => (Number(p.costPrice) > 0 ? s + ((Number(p.price) || 0) - (Number(p.costPrice) || 0)) : s), 0);
+
+    if (sumEl) {
+      sumEl.innerHTML = `
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 10px;text-align:center;">
+          <div style="font-size:11px;color:var(--muted);">عدد القطع</div>
+          <div style="font-size:17px;font-weight:800;color:var(--text);">${items.length.toLocaleString()}</div>
+        </div>
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 10px;text-align:center;">
+          <div style="font-size:11px;color:var(--muted);">إجمالي المبيعات</div>
+          <div style="font-size:17px;font-weight:800;color:var(--primary);">${Math.round(totalRetail).toLocaleString()} ج.م</div>
+        </div>
+        ${canSeeCost ? `
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 10px;text-align:center;">
+          <div style="font-size:11px;color:var(--muted);">إجمالي التكلفة</div>
+          <div style="font-size:17px;font-weight:800;color:var(--text);">${Math.round(totalCost).toLocaleString()} ج.م</div>
+        </div>
+        <div style="background:var(--bg);border:1px solid rgba(16,185,129,0.4);border-radius:10px;padding:8px 10px;text-align:center;">
+          <div style="font-size:11px;color:var(--muted);">صافي الربح</div>
+          <div style="font-size:17px;font-weight:800;color:var(--accent);">${Math.round(totalProfit).toLocaleString()} ج.م</div>
+        </div>` : ''}
+      `;
+    }
+
+    if (items.length === 0) {
+      listEl.innerHTML = `<div style="text-align:center;color:var(--muted);padding:26px;font-size:13px;">لا توجد قطع مباعة مطابقة.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = items.map(p => {
+      const isInst = p.status === 'sold_installment';
+      const price = Number(p.price) || 0;
+      const cost = Number(p.costPrice) || 0;
+      const profit = cost > 0 ? (price - cost) : null;
+      const catLbl = (typeof getProductCategoryLabel === 'function') ? getProductCategoryLabel(p.category) : (p.category || '');
+      const statusBadge = isInst
+        ? `<span class="badge badge-info">🔵 تقسيط</span>`
+        : `<span class="badge" style="background:rgba(245,158,11,0.16);color:var(--warning);">🟡 كاش</span>`;
+
+      const matchingCash = !isInst
+        ? (state.cashSales || []).find(cs => cs && (
+            (p.contractId && cs.id === p.contractId) ||
+            (Array.isArray(cs.items) && cs.items.some(it => it && p.serial && String(it.serial || '').toLowerCase() === String(p.serial).toLowerCase()))
+          ))
+        : null;
+
+      let actionBtn = '';
+      if (isInst && p.contractId && (state.contracts || []).some(c => c && c.id === p.contractId)) {
+        actionBtn = `<button type="button" class="btn btn-primary btn-sm" style="padding:4px 10px;font-size:11px;" onclick="closeSoldProductsDetailModal();openContractModal('${p.contractId}')">📄 فتح العقد</button>`;
+      } else if (matchingCash && typeof printThermalCashReceipt === 'function') {
+        actionBtn = `<button type="button" class="btn btn-outline btn-sm" style="padding:4px 10px;font-size:11px;" onclick="printThermalCashReceipt('${matchingCash.id}')">🖨️ طباعة الفاتورة</button>`;
+      }
+
+      const imeiParts = [];
+      if (p.imei1) imeiParts.push(`IMEI1: ${escapeHtml(p.imei1)}`);
+      if (p.imei2) imeiParts.push(`IMEI2: ${escapeHtml(p.imei2)}`);
+
+      return `
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+            <div>
+              <div style="font-weight:800;font-size:14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span>${escapeHtml(p.name || p.baseName || 'منتج')}</span>
+                ${statusBadge}
+                ${catLbl ? `<span class="badge" style="background:var(--card);color:var(--muted);border:1px solid var(--border);font-size:10.5px;">${escapeHtml(catLbl)}</span>` : ''}
+              </div>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px;line-height:1.6;">
+                ${p.soldTo ? `👤 <b>${escapeHtml(p.soldTo)}</b>` : '👤 نقدي / غير محدد'}
+                ${p.soldDate ? ` • 📅 ${formatDateDMY(p.soldDate)}` : ''}
+                ${p.serial ? ` • 🔖 <span style="font-family:monospace;">${escapeHtml(p.serial)}</span>` : ''}
+                ${imeiParts.length ? ` • <span style="font-family:monospace;color:var(--primary);font-weight:700;">${imeiParts.join(' | ')}</span>` : ''}
+              </div>
+            </div>
+            <div style="text-align:left;display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+              <div style="font-weight:800;font-size:14px;color:var(--primary);">${price.toLocaleString()} ج.م</div>
+              ${canSeeCost && profit !== null ? `<div style="font-size:11px;color:var(--muted);">تكلفة: <b>${cost.toLocaleString()}</b> • ربح: <b style="color:var(--accent);">${profit.toLocaleString()}</b></div>` : ''}
+              ${actionBtn}
+            </div>
+          </div>
+          ${p.note ? `<div style="font-size:11.5px;color:var(--muted);margin-top:4px;">📝 ${escapeHtml(p.note)}</div>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
 
   async function openImeiStripScanner(targetInputEl, labelText) {
     _imeiTargetInput = targetInputEl || null;
