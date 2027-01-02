@@ -3599,6 +3599,9 @@
             <button type="button" class="btn btn-outline btn-sm" onclick="syncWithCloud(true, state.pendingSync)">
               <svg class="svg-ic svg-ic-sm"><use href="#ic-refresh"></use></svg><span>تحديث الآن</span>
             </button>
+            <button type="button" class="btn btn-danger btn-sm admin-only" onclick="clearExtRepEntriesToTrash()" title="حذف جميع الحركات القديمة الظاهرة هنا ونقلها لسلة المحذوفات">
+              🧹 تصفير السجل
+            </button>
           </div>
         </div>
         <p style="font-size:12px;color:var(--muted);margin-top:0;">
@@ -3615,7 +3618,10 @@
           </div>
           <div>
             <label>🔍 بحث باسم العميل أو الموبايل</label>
-            <input type="text" id="extRepSearchInput" placeholder="اكتب اسم العميل أو رقمه..." oninput="renderExternalReportsTab()" style="margin-bottom:0;" />
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input type="text" id="extRepSearchInput" placeholder="اكتب اسم العميل أو رقمه..." oninput="renderExternalReportsTab()" style="margin-bottom:0;flex:1;min-width:0;" />
+              <button type="button" class="voice-search-btn" onclick="startVoiceSearch('extRepSearchInput', renderExternalReportsTab, this)" title="بحث صوتي باسم العميل">🎤</button>
+            </div>
           </div>
         </div>
 
@@ -3627,11 +3633,11 @@
         </div>
       </div>
 
-      <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);">
+      <div class="stat-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));">
         <div class="stat-box"><div class="val" id="extRepStatClients">0</div><div class="lbl">عملائي المُعيّنون</div></div>
-        <div class="stat-box"><div class="val" id="extRepStatStorePaid" style="color:var(--primary);">0</div><div class="lbl">دُفع في المحل (ج.م)</div></div>
-        <div class="stat-box"><div class="val" id="extRepStatMyCollect" style="color:var(--accent);">0</div><div class="lbl">تحصيلي الشخصي (ج.م)</div></div>
-        <div class="stat-box"><div class="val" id="extRepStatTotalPaid" style="color:#8b5cf6;">0</div><div class="lbl">إجمالي مدفوعات عملائي</div></div>
+        <div class="stat-box admin-only"><div class="val" id="extRepStatStorePaid" style="color:var(--primary);">0</div><div class="lbl">دُفع في المحل (ج.م)</div></div>
+        <div class="stat-box admin-only"><div class="val" id="extRepStatMyCollect" style="color:var(--accent);">0</div><div class="lbl">تحصيلي الشخصي (ج.م)</div></div>
+        <div class="stat-box admin-only"><div class="val" id="extRepStatTotalPaid" style="color:#8b5cf6;">0</div><div class="lbl">إجمالي مدفوعات عملائي</div></div>
       </div>
 
       <div class="card">
@@ -3671,7 +3677,10 @@
             <option value="external">الموظف الخارجي (الافتراضي)</option>
           </select>
         </div>
-        <input type="text" id="assignSearchInput" placeholder="🔍 ابحث عن عميل لإضافته أو إزالته..." oninput="renderAssignList()" />
+        <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px;">
+          <input type="text" id="assignSearchInput" placeholder="🔍 ابحث عن عميل لإضافته أو إزالته..." oninput="renderAssignList()" style="margin-bottom:0;flex:1;min-width:0;" />
+          <button type="button" class="voice-search-btn" onclick="startVoiceSearch('assignSearchInput', renderAssignList, this)" title="بحث صوتي باسم العميل">🎤</button>
+        </div>
         <div class="tab-pills">
           <button class="pill active" onclick="setAssignFilter('all', this)">جميع العملاء</button>
           <button class="pill" onclick="setAssignFilter('overdue', this)">عليهم متأخرات</button>
@@ -4056,6 +4065,20 @@
 
     <!-- TAB: Trash Bin & Manager Audit Log (Admin Only) -->
     <div id="tab-audit" class="tab-view hidden">
+      <div class="card admin-only" id="loginLogsSecurityCard" style="border-top:3px solid var(--primary);margin-bottom:14px;">
+        <div class="card-title" style="flex-wrap:wrap;gap:8px;">
+          <span class="title-with-ic">
+            <span class="title-ic-badge" style="background:rgba(59,130,246,0.14);color:var(--primary);">🔐</span>
+            <span>سجل محاولات الدخول والأمان</span>
+          </span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="loadCloudLoginLogs()">🔄 تحديث من السحابة</button>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-top:0;">
+          يسجّل كل محاولة دخول (ناجحة أو فاشلة) مع نوع الجهاز/المتصفح ومقاس الشاشة وعنوان IP والموقع التقريبي (المدينة)، ويبعتلك إيميل تحذير عند أي محاولة فاشلة لحساب المدير.
+        </p>
+        <div id="loginLogsSummaryBadges" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;"></div>
+        <div id="loginLogsListWrap" style="max-height:300px;overflow-y:auto;"></div>
+      </div>
       <div class="card" style="border-top:3px solid var(--danger);">
         <div class="card-title">
           <span class="title-with-ic">
@@ -5797,20 +5820,185 @@
     }
   }
 
+  function getLoginDeviceSummary() {
+    const ua = navigator.userAgent || '';
+    let os = 'غير معروف';
+    if (/Android/i.test(ua)) {
+      const m = ua.match(/Android\s+([0-9.]+)(?:;\s*([^;)]+))?/i);
+      os = m && m[2] && !/^wv$|^Mobile$/i.test(m[2].trim()) ? `Android ${m[1]} (${m[2].trim()})` : (m ? `Android ${m[1]}` : 'Android');
+    } else if (/iPhone/i.test(ua)) os = 'iPhone (iOS)';
+    else if (/iPad/i.test(ua)) os = 'iPad (iOS)';
+    else if (/Windows NT/i.test(ua)) os = 'Windows';
+    else if (/Mac OS X/i.test(ua)) os = 'macOS';
+    else if (/Linux/i.test(ua)) os = 'Linux';
+
+    let browser = 'متصفح';
+    if (/Edg\//i.test(ua)) browser = 'Edge';
+    else if (/OPR\/|Opera/i.test(ua)) browser = 'Opera';
+    else if (/Chrome\//i.test(ua)) browser = 'Chrome';
+    else if (/Safari\//i.test(ua)) browser = 'Safari';
+    else if (/Firefox\//i.test(ua)) browser = 'Firefox';
+
+    const form = /Mobi|Android|iPhone/i.test(ua) ? 'موبايل' : (/iPad|Tablet/i.test(ua) ? 'تابلت' : 'كمبيوتر');
+    return `${os} • ${browser} • ${form}`;
+  }
+
+  async function reportLoginAttempt(username, role, success, attemptNo, note) {
+    const device = getLoginDeviceSummary();
+    const screenStr = (window.screen && window.screen.width) ? `${window.screen.width}×${window.screen.height}` : '-';
+    const now = new Date();
+    const localStamp = now.toISOString().replace('T', ' ').slice(0, 19);
+    let ip = 'غير متاح';
+    let location = 'غير متاح';
+
+    try {
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 2500);
+      const r = await fetch('https://ipwho.is/', { signal: ctrl.signal });
+      clearTimeout(tid);
+      if (r && r.ok) {
+        const j = await r.json();
+        if (j && j.ip) ip = String(j.ip);
+        const locParts = [j && j.city, j && j.country, j && j.connection && j.connection.isp].filter(Boolean);
+        if (locParts.length) location = locParts.join(' • ');
+      }
+    } catch (e) {}
+
+    const entry = {
+      timestamp: localStamp,
+      username: String(username || ''),
+      role: String(role || 'unknown'),
+      success: Boolean(success),
+      attemptNo: Number(attemptNo) || 1,
+      device,
+      screen: screenStr,
+      ip,
+      location,
+      note: String(note || '')
+    };
+
+    try {
+      state.settings = state.settings || {};
+      state.settings.loginLogs = Array.isArray(state.settings.loginLogs) ? state.settings.loginLogs : [];
+      state.settings.loginLogs.unshift(entry);
+      if (state.settings.loginLogs.length > 100) state.settings.loginLogs.length = 100;
+      localStorage.setItem('ps_login_logs_local', JSON.stringify(state.settings.loginLogs));
+    } catch (e) {}
+
+    const url = (typeof getScriptUrl === 'function' ? getScriptUrl() : '') || (state.settings && state.settings.scriptUrl) || '';
+    if (url) {
+      try {
+        fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(Object.assign({ action: 'logLoginAttempt' }, entry))
+        }).catch(() => {});
+      } catch (e) {}
+    }
+  }
+
+  function renderLoginLogsCard(cloudLogs) {
+    const wrap = document.getElementById('loginLogsListWrap');
+    const sumEl = document.getElementById('loginLogsSummaryBadges');
+    if (!wrap) return;
+    let logs = Array.isArray(cloudLogs) ? cloudLogs : null;
+    if (!logs) {
+      try { logs = JSON.parse(localStorage.getItem('ps_login_logs_local') || '[]'); } catch (e) { logs = []; }
+      if (!Array.isArray(logs) || logs.length === 0) logs = (state.settings && state.settings.loginLogs) || [];
+    }
+    const failCount = logs.filter(l => l && !l.success).length;
+    const okCount = logs.filter(l => l && l.success).length;
+    if (sumEl) {
+      sumEl.innerHTML = `
+        <span class="badge badge-info">الإجمالي: ${logs.length}</span>
+        <span class="badge badge-late">فاشلة: ${failCount}</span>
+        <span class="badge badge-ok">ناجحة: ${okCount}</span>
+      `;
+    }
+    if (!logs.length) {
+      wrap.innerHTML = `<div style="text-align:center;color:var(--muted);padding:14px;font-size:12.5px;">لا توجد محاولات مسجّلة بعد — اضغط "تحديث من السحابة" لجلب المحاولات من الأجهزة الأخرى.</div>`;
+      return;
+    }
+    wrap.innerHTML = logs.map(l => `
+      <div style="background:var(--bg);border:1px solid ${l.success ? 'var(--border)' : 'rgba(239,68,68,0.45)'};border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <div>
+            <span class="badge ${l.success ? 'badge-ok' : 'badge-late'}">${l.success ? '✅ ناجحة' : '❌ فاشلة'}</span>
+            <b style="margin-right:6px;">${escapeHtml(l.username || l.role || '-')}</b>
+            <span style="color:var(--muted);font-size:11px;">(محاولة #${Number(l.attemptNo) || 1})</span>
+          </div>
+          <span style="color:var(--muted);font-family:monospace;font-size:11px;">${escapeHtml(l.timestamp || '')}</span>
+        </div>
+        <div style="color:var(--muted);margin-top:4px;line-height:1.55;">
+          📱 <b>${escapeHtml(l.device || '-')}</b> • 📐 ${escapeHtml(l.screen || '-')} • 🌐 <span style="font-family:monospace;">${escapeHtml(l.ip || 'غير متاح')}</span> • 📍 ${escapeHtml(l.location || 'غير متاح')}
+        </div>
+        ${l.note ? `<div style="color:${l.success ? 'var(--accent)' : 'var(--danger)'};font-size:11px;margin-top:2px;">${escapeHtml(l.note)}</div>` : ''}
+      </div>
+    `).join('');
+  }
+
+  async function loadCloudLoginLogs() {
+    if (state.role !== 'admin') return;
+    const url = (typeof getScriptUrl === 'function' ? getScriptUrl() : '') || (state.settings && state.settings.scriptUrl) || '';
+    if (!url) { renderLoginLogsCard(); return showToast('⚠️ رابط Google Apps Script غير مضبوط'); }
+    showToast('⏳ جاري جلب سجل محاولات الدخول...');
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'getLoginLogs' })
+      });
+      const data = await res.json();
+      if (data && data.status === 'success' && Array.isArray(data.logs)) {
+        state.settings.loginLogs = data.logs;
+        try { localStorage.setItem('ps_login_logs_local', JSON.stringify(data.logs)); } catch (e) {}
+        renderLoginLogsCard(data.logs);
+        showToast(`✅ تم تحديث سجل الأمان (${data.logs.length} محاولة)`);
+      } else {
+        renderLoginLogsCard();
+        showToast('⚠️ تأكد من إعادة نشر code.gs كإصدار جديد');
+      }
+    } catch (e) {
+      renderLoginLogsCard();
+      showToast('⚠️ تعذر الاتصال بالسحابة حالياً');
+    }
+  }
+
   function doLogin() {
     const uRaw = (document.getElementById('loginUsernameInput') && document.getElementById('loginUsernameInput').value) || '';
     const acc = resolveAccountByUsername(uRaw);
-    if (!acc) return showToast('❌ اسم المستخدم غير صحيح');
+    const _bumpFail = () => {
+      const n = (parseInt(localStorage.getItem('ps_login_fail_count') || '0', 10) || 0) + 1;
+      localStorage.setItem('ps_login_fail_count', String(n));
+      return n;
+    };
+    if (!acc) {
+      reportLoginAttempt(uRaw.trim(), 'unknown', false, _bumpFail(), 'اسم مستخدم غير صحيح');
+      return showToast('❌ اسم المستخدم غير صحيح');
+    }
     const pin = document.getElementById('loginPinInput').value.trim();
     if (acc === 'admin') {
       const expectedAdmin = normalizeAdminPin(state.settings.adminPin);
       const validAdminMatch = (pin === expectedAdmin) || (expectedAdmin === '0000' && pin === '0');
-      if (!validAdminMatch) return showToast('❌ الرقم السري للمدير غير صحيح');
+      if (!validAdminMatch) {
+        reportLoginAttempt(uRaw.trim() || 'admin', 'admin', false, _bumpFail(), 'رقم سري غير صحيح لحساب المدير');
+        return showToast('❌ الرقم السري للمدير غير صحيح');
+      }
     } else {
       const emp = findEmployeeById(acc);
-      if (!emp || emp.active === false) return showToast('⛔ هذا الحساب موقوف أو غير موجود');
-      if (!pin || pin !== String(emp.pin || '').trim()) return showToast('❌ الرقم السري للموظف غير صحيح');
+      if (!emp || emp.active === false) {
+        reportLoginAttempt(uRaw.trim() || acc, acc, false, _bumpFail(), 'محاولة دخول لحساب موقوف');
+        return showToast('⛔ هذا الحساب موقوف أو غير موجود');
+      }
+      if (!pin || pin !== String(emp.pin || '').trim()) {
+        reportLoginAttempt(uRaw.trim() || (emp.username || emp.name), acc, false, _bumpFail(), 'رقم سري غير صحيح للموظف');
+        return showToast('❌ الرقم السري للموظف غير صحيح');
+      }
     }
+
+    const _prevFails = parseInt(localStorage.getItem('ps_login_fail_count') || '0', 10) || 0;
+    localStorage.setItem('ps_login_fail_count', '0');
+    reportLoginAttempt(uRaw.trim() || acc, acc, true, _prevFails > 0 ? (_prevFails + 1) : 1, _prevFails > 0 ? `دخول ناجح بعد ${_prevFails} محاولة فاشلة` : 'دخول ناجح');
 
     state.role = acc;
     localStorage.setItem('ps_active_role', acc);
@@ -17251,6 +17439,14 @@
         c.remainingAmount = Math.max(0, baseToPay - totalPaid);
         c.updatedAt = new Date().toISOString();
       }
+    } else if (item.itemType === 'ext_report_clear' && item.payload) {
+      state.settings = state.settings || {};
+      state.settings.extRepHiddenIds = state.settings.extRepHiddenIds || {};
+      const _empId = item.payload.empId || 'external';
+      const _restoreSet = new Set(item.payload.clearedIds || []);
+      const _cur = Array.isArray(state.settings.extRepHiddenIds[_empId]) ? state.settings.extRepHiddenIds[_empId] : [];
+      state.settings.extRepHiddenIds[_empId] = _cur.filter(id => !_restoreSet.has(id));
+      state.settings.updatedAt = new Date().toISOString();
     }
 
     trash.splice(idx, 1);
@@ -19626,9 +19822,16 @@
     const dateFilter = (document.getElementById('extRepDateFilter') && document.getElementById('extRepDateFilter').value) || '';
     const q = ((document.getElementById('extRepSearchInput') && document.getElementById('extRepSearchInput').value) || '').trim().toLowerCase();
 
+    state.settings = state.settings || {};
+    const _hiddenIdsArr = (state.settings.extRepHiddenIds && Array.isArray(state.settings.extRepHiddenIds[empId]))
+      ? state.settings.extRepHiddenIds[empId]
+      : [];
+    const _hiddenIdSet = new Set(_hiddenIdsArr);
+
     const allEntries = buildCombinedActivityEntries().filter(e => {
       if (!e.contractId || !assignedSet.has(e.contractId)) return false;
       if (e.type !== 'payment' && e.type !== 'contract_new' && e.type !== 'return_exchange') return false;
+      if (e.id && _hiddenIdSet.has(e.id)) return false;
       return true;
     });
 
@@ -19889,6 +20092,56 @@
     if (document.getElementById('extRepCountBadge')) document.getElementById('extRepCountBadge').textContent = `${filtered.length} حركة`;
 
     renderProReportEntries(container, filtered, extRepViewMode, true);
+  }
+
+  async function clearExtRepEntriesToTrash() {
+    if (state.role !== 'admin') return showToast('⛔ هذا الإجراء متاح للمدير فقط');
+    const empId = getActiveExtReportEmpId();
+    const empLabel = getActorArabicLabel(empId);
+    const assignedSet = getExtEmpAssignedSet(empId);
+    state.settings = state.settings || {};
+    state.settings.extRepHiddenIds = state.settings.extRepHiddenIds || {};
+    const prevHidden = Array.isArray(state.settings.extRepHiddenIds[empId]) ? state.settings.extRepHiddenIds[empId].slice() : [];
+    const prevSet = new Set(prevHidden);
+
+    const toClear = buildCombinedActivityEntries().filter(e => {
+      if (!e || !e.id) return false;
+      if (!e.contractId || !assignedSet.has(e.contractId)) return false;
+      if (e.type !== 'payment' && e.type !== 'contract_new' && e.type !== 'return_exchange') return false;
+      if (prevSet.has(e.id)) return false;
+      return true;
+    });
+
+    if (toClear.length === 0) {
+      return showToast('لا توجد حركات حالية لتصفيرها');
+    }
+
+    if (!await appConfirm(`هل تريد تصفير وحذف جميع الحركات الظاهرة (${toClear.length} حركة) من سجل الموظف (${empLabel}) ونقلها إلى سلة المحذوفات؟\n\nملاحظة آمنة: عقود وأرصدة العملاء لن تتأثر، ويمكنك استعادة السجل في أي وقت من السلة.`)) return;
+
+    pushUndoSnapshot(`تصفير سجل تقارير: ${empLabel}`);
+    const clearedIds = toClear.map(e => e.id);
+    moveItemToTrash(
+      'ext_report_clear',
+      {
+        empId: empId,
+        empLabel: empLabel,
+        prevHiddenIds: prevHidden,
+        clearedIds: clearedIds,
+        count: clearedIds.length
+      },
+      `تصفير سجل تقارير (${empLabel}) — ${clearedIds.length} حركة`
+    );
+
+    state.settings.extRepHiddenIds[empId] = Array.from(new Set([...prevHidden, ...clearedIds])).slice(-2000);
+    state.settings.updatedAt = new Date().toISOString();
+    if (typeof recordAuditEvent === 'function') {
+      recordAuditEvent('ext_report_clear', `تصفير سجل تقارير الموظف الخارجي: ${empLabel}`, `${clearedIds.length} حركة`, 'منقول إلى السلة');
+    }
+    persistLocal(true);
+    syncWithCloud(false, true);
+    renderExternalReportsTab();
+    if (typeof renderAuditTab === 'function') renderAuditTab();
+    showToast(`🧹 تم تصفير ${clearedIds.length} حركة ونقلها لسلة المحذوفات`);
   }
 
   function exportExternalReportWhatsApp() {
@@ -20422,7 +20675,7 @@
     const today = new Date().toISOString().split('T')[0];
     document.getElementById('contractDate').value = today;
     if (document.getElementById('unifiedCashDate')) document.getElementById('unifiedCashDate').value = today;
-    document.getElementById('advDate').value = today;
+    if (document.getElementById('advDate')) document.getElementById('advDate').value = today;
     const jDateEl = document.getElementById('journalDateFilter');
     if (jDateEl) jDateEl.value = today;
     const extRepDateEl = document.getElementById('extRepDateFilter');
